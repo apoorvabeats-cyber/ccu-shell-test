@@ -20,7 +20,7 @@ import { LABEL, createVitals, createSweep, ecg } from "./vitals.js?v=20261129p3"
 import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261129p3";
 
 const url = (p) => new URL(p, import.meta.url).href;
-const CSS_URL = url("./home.css?v=20261130b2");
+const CSS_URL = url("./home.css?v=20261130d1");
 
 export const GREETING_END = 8.8;
 export const ENTER_LABEL = "Enter the Critical Care Universe";

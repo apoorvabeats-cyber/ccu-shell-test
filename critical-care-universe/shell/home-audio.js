@@ -48,7 +48,7 @@ export function rampLinear(from, to, ms, set, done) {
   return () => { stop = true; };
 }
 
-export function createHomeAudio({ audio, ctx: ctxArg = null, storage = null, ramp = rampLinear, onState = () => {} }) {
+export function createHomeAudio({ audio, ctx: ctxArg = null, storage = null, ramp = rampLinear, onState = () => {}, autoplay = true }) {
   let ctx = ctxArg;                                  // an audio context, or a function that makes one (made inside the first user gesture)
   let prefs = parsePrefs(storage ? safeGet(storage, AUDIO_KEY) : null);
   let state = prefs.muted ? "muted" : "idle";     // idle | waiting | playing | paused | muted  (ended is no longer reached: the track loops)
@@ -135,7 +135,7 @@ export function createHomeAudio({ audio, ctx: ctxArg = null, storage = null, ram
       if (state === "playing") { fadeTo(1, RESUME_MS); return; }     // coming back from the quiet background: swell, never restart
       if (started) { play(false); return; }
       set("waiting");
-      tryAutoplay();
+      if (autoplay) tryAutoplay();
     },
     /* another tab's scene or list is showing: if the track has been started it carries on, quietly */
     ambient() {
@@ -183,11 +183,17 @@ export function createBrowserHomeAudio(opts = {}) {
   audio.loop = true;
   audio.setAttribute("playsinline", "");
   audio.src = new URL(AUDIO_SRC, import.meta.url).href;
+  /* iPhone and iPad never start sound without a touch, so there nothing is attempted before the first touch: a refused play() on the element, ahead of the
+     first touch, is the one thing that differs from the way the music worked before, and it can leave the element silent once it is routed through the gain node. */
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== "undefined" && navigator.maxTouchPoints > 1);
+  /* iOS 16.4+: Web Audio is silenced by the ringer switch unless the page says it is playing media */
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (err) { /* older iOS: nothing to set */ }
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = AC ? () => new AC() : null;          // created lazily, inside the user's first gesture
   let storage = null;
   try { storage = window.localStorage; } catch (err) { storage = null; }
-  const ctl = createHomeAudio({ audio, ctx, storage, onState: opts.onState });
+  const ctl = createHomeAudio({ audio, ctx, storage, onState: opts.onState, autoplay: !isIOS });
   document.addEventListener("visibilitychange", () => ctl.visibility(document.hidden));
   ctl.element = audio;
   return ctl;

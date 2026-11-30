@@ -114,3 +114,8 @@
 .ccu-shell .hl-act { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 .ccu-shell .hl-open { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px; font-weight: 650; text-decoration: none; color: #fff; background: linear-gradient(135deg, rgba(30, 150, 255, .7), rgba(20, 90, 220, .7)); border: 1px solid rgba(120, 220, 255, .65); }
 .ccu-shell .hl-close { min-height: 46px; border-radius: 12px; padding: 0 18px; font-weight: 650; background: transparent; border: 1px solid var(--line); color: var(--mute); }
+
+/* Music is waiting for a first touch (iPhone): the speaker button breathes gently, so it is clear that a tap anywhere starts the music. */
+.ccu-shell [data-audio="waiting"] .hs-btn { animation: hs-nudge 1.8s ease-in-out infinite; }
+@keyframes hs-nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(120, 210, 255, 0); } 50% { box-shadow: 0 0 0 7px rgba(120, 210, 255, .28); } }
+@media (prefers-reduced-motion: reduce) { .ccu-shell [data-audio="waiting"] .hs-btn { animation: none; } }

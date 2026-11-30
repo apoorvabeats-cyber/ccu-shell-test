@@ -33,7 +33,7 @@ async function boot() {
   /* Phase 2: the cinematic Home. Loaded the first time Home is shown, never otherwise. Music belongs to the shell and plays only here. */
   async function ensureHome() {
     if (homeEnv) return homeEnv;
-    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130b3"), import("./home-audio.js?v=20261130a9")]).then(([env, au]) => {
+    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130d1"), import("./home-audio.js?v=20261130d1")]).then(([env, au]) => {
       const audio = au.createBrowserHomeAudio({ onState: (s) => homeEnv && homeEnv.audioState(s) });
       shellAudio = audio;
       /* Home no longer decides what happens to the music when it is left: the shell does (syncAudio), so the track can carry on quietly behind the other tabs. */
