@@ -12,7 +12,7 @@
    from a destination skips the introduction. Reduced motion, a blocked video or a failed video fall back to the still frame. */
 
 import { layoutTeams, INTRO_END } from "./teams-layout.js?v=20261129t1";
-import { TABS, DEST_BY_ID } from "./routes.js?v=20261129q1";
+import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c1";
 import { svg } from "./icons.js?v=20261129p1";
 
 const A = (p) => new URL(`./assets/${p}`, import.meta.url).href;
@@ -55,7 +55,7 @@ export function createTeamsEnv({ root, onOpen, onTab }) {
   /* ------------------------------------------------------------ the doctors (loaded after the scene is up) */
   function ensureStage() {
     if (stg) return Promise.resolve(stg);
-    if (!stgLoading) stgLoading = import("./teams-stage.js?v=20261129t6").then((m) => { stg = m.createStage({ host: vidIn }); return stg; }).catch((e) => { console.warn("teams: doctors unavailable", e && e.message); return null; });
+    if (!stgLoading) stgLoading = import("./teams-stage.js?v=20261130b1").then((m) => { stg = m.createStage({ host: vidIn }); return stg; }).catch((e) => { console.warn("teams: doctors unavailable", e && e.message); return null; });
     return stgLoading;
   }
   function startStage(resume) {

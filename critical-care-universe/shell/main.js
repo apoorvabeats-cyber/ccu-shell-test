@@ -17,9 +17,9 @@ if (!flag.on) {
 async function boot() {
   const [{ createRouter, showsAvatar }, { createTabbar }, { createLanding }, { createFrame }, { createBridge }, { createAvatar }, { DEST_BY_ID, matchDestination }] =
     await Promise.all([
-      import("./router.js?v=20261130b8"), import("./tabbar.js?v=20261129q1"), import("./landing.js?v=20261130b8"),
-      import("./frame.js?v=20261129p1"), import("./bridge.js?v=20261130b9"), import("./avatar.js?v=20261129p1"),
-      import("./routes.js?v=20261129q1"),
+      import("./router.js?v=20261130c1"), import("./tabbar.js?v=20261129q1"), import("./landing.js?v=20261130b8"),
+      import("./frame.js?v=20261129p1"), import("./bridge.js?v=20261130c1"), import("./avatar.js?v=20261129p1"),
+      import("./routes.js?v=20261130c1"),
     ]);
 
   const $ = (id) => document.getElementById(id);
@@ -33,7 +33,7 @@ async function boot() {
   /* Phase 2: the cinematic Home. Loaded the first time Home is shown, never otherwise. Music belongs to the shell and plays only here. */
   async function ensureHome() {
     if (homeEnv) return homeEnv;
-    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261129p5"), import("./home-audio.js?v=20261130a8")]).then(([env, au]) => {
+    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130b3"), import("./home-audio.js?v=20261130a9")]).then(([env, au]) => {
       const audio = au.createBrowserHomeAudio({ onState: (s) => homeEnv && homeEnv.audioState(s) });
       shellAudio = audio;
       /* Home no longer decides what happens to the music when it is left: the shell does (syncAudio), so the track can carry on quietly behind the other tabs. */
@@ -98,7 +98,7 @@ async function boot() {
   /* Phase 5: the cinematic Teams scene. Loaded the first time it is shown. Like the Command Center it brings its own pill navigation. */
   function ensureTeams() {
     if (teamsEnv) return Promise.resolve(teamsEnv);
-    if (!teamsLoading) teamsLoading = import("./teams-env.js?v=20261129t1").then((env) => {
+    if (!teamsLoading) teamsLoading = import("./teams-env.js?v=20261130b1").then((env) => {
       teamsEnv = env.createTeamsEnv({ root: teamsEl, onOpen: openFrom("teams"), onTab: (id) => router.dispatch({ type: "tab", id }) });
       return teamsEnv;
     });
@@ -175,7 +175,7 @@ async function boot() {
       window.addEventListener("pagehide", () => held.clear());
     } catch (err) { sim = null; }
   }
-  createBridge({ getFrameWindow: () => frame.window, onTab: (id) => router.dispatch({ type: "tab", id }), onClose: () => router.up(), sim });
+  createBridge({ getFrameWindow: () => frame.window, onTab: (id) => router.dispatch({ type: "tab", id }), onOpen: (id) => router.dispatch({ type: "open", id }), onClose: () => router.up(), sim });
 
   function apply(state, opts) {
     tabbar.setActive(state.tab);

@@ -2,7 +2,8 @@
 
    One controller, owned by the shell. It never touches the logo/startup audio or any other page's audio.
    Rules:
-   - Nothing is downloaded or played until the user does something (a tap, click or key) while Home is showing.
+   - When Home opens it tries to start at once. Browsers that allow that (desktop, Android) play it with no touch; iPhone Safari does not allow sound
+     without a touch, so there the first tap, click or key anywhere on Home starts it (the tap on the doctor sheet or on Enter counts).
    - One <audio> element, played once through, no loop. When it ends it stays silent until the user presses play.
    - Leaving Home fades the music out and pauses it; coming back resumes from where it stopped.
    - A hidden browser tab pauses it.
@@ -12,7 +13,7 @@
    The controller takes its audio element, audio context, storage and fade function as inputs so it can be tested in Node. */
 
 export const AUDIO_KEY = "ccu.shell.audio";
-export const AUDIO_SRC = "./audio/universe-ambient-loop.m4a";
+export const AUDIO_SRC = "./audio/universe-ambient-loop-v2.m4a";   // v2: 63 s loop cut from the steady F section (the v1 file wandered off key from about 1:28)
 export const DEFAULT_PREFS = { muted: false, volume: 0.6 };      // the track measures -14 LUFS, quieter than the existing Home music (-9.5), so 0.6 is a calm default
 export const FADE_IN_MS = 2500, FADE_OUT_MS = 600, RESUME_MS = 1200;
 /* Phase 8: away from Home (on another tab's scene or list) the same track keeps playing, quietly, behind the tab tone:
@@ -75,7 +76,21 @@ export function createHomeAudio({ audio, ctx: ctxArg = null, storage = null, ram
     cancel = ramp(fade, level, ms, (v) => { fade = v; applyGain(); }, () => { cancel = null; if (done) done(); });
   }
 
-  async function play(fromStart) {
+  let playing = null;                                // one start at a time: a gesture during a pending start must not start it twice
+  function play(fromStart) { if (playing) return playing; playing = startPlay(fromStart).finally(() => { playing = null; }); return playing; }
+  /* Try to start without a touch. Nothing is wired to the audio context here (a suspended context would silence the element), the element's own
+     volume does the fade. If the browser refuses (iPhone), nothing is lost: the state stays "waiting" and the first gesture starts it as before. */
+  async function tryAutoplay() {
+    if (!active || prefs.muted || started || finished || playing) return false;
+    const v0 = audio.volume;
+    try { audio.volume = 0; await audio.play(); }
+    catch (err) { audio.volume = v0; return false; }
+    if (!active || prefs.muted) { try { audio.pause(); } catch (e) { /* ignore */ } return false; }
+    started = true; hiddenPause = false; wired = true;    // wired: this session fades by element volume, never through a context
+    fade = 0.0001; applyGain(); set("playing"); fadeTo(level, FADE_IN_MS);
+    return true;
+  }
+  async function startPlay(fromStart) {
     if (!active || prefs.muted) return false;
     const first = !started;
     try {
@@ -120,6 +135,7 @@ export function createHomeAudio({ audio, ctx: ctxArg = null, storage = null, ram
       if (state === "playing") { fadeTo(1, RESUME_MS); return; }     // coming back from the quiet background: swell, never restart
       if (started) { play(false); return; }
       set("waiting");
+      tryAutoplay();
     },
     /* another tab's scene or list is showing: if the track has been started it carries on, quietly */
     ambient() {

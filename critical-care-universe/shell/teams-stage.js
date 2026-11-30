@@ -78,17 +78,17 @@ export function createStage({ host }) {
   try { R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); }
   catch (e) { canvas.remove(); return { start() {}, stop() {}, resize() {}, ready: Promise.resolve(false), supported: false, people: () => [] }; }
   R.setClearColor(0x000000, 0); R.localClippingEnabled = true; R.outputColorSpace = T.SRGBColorSpace;
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+  R.toneMapping = T.NeutralToneMapping || T.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;   /* neutral: keeps coats white and skin natural */
 
   const S = new T.Scene();
   const cam = new T.PerspectiveCamera(FOV, VW / VH, 0.5, 60);
   cam.position.set(0, DIST * Math.sin(ELEV), DIST * Math.cos(ELEV)); cam.lookAt(0, 0, 0);
   cam.setViewOffset(VW, VH, -(PX_X - VW / 2), -(PX_Y - VH / 2), VW, VH);
-  S.add(new T.HemisphereLight(0xbcd6ff, 0x1b3558, 1.15));
-  const key = new T.DirectionalLight(0xe6f0ff, 2.3); key.position.set(-3, 5, 6); S.add(key);
-  const rim = new T.DirectionalLight(0x36d6ff, 2.0); rim.position.set(3, 3.5, -5); S.add(rim);
-  const rimL = new T.DirectionalLight(0x6aa8ff, 1.2); rimL.position.set(-4, 2.5, -4); S.add(rimL);
-  const under = new T.PointLight(0x2f9cff, 3.2, 6, 1.6); under.position.set(0, 0.15, 1.2); S.add(under);
+  S.add(new T.HemisphereLight(0xd9e4f4, 0x2a3446, 1.0));
+  const key = new T.DirectionalLight(0xfff3e6, 2.3); key.position.set(-3, 5, 6); S.add(key);
+  const rim = new T.DirectionalLight(0x8fdcff, 0.9); rim.position.set(3, 3.5, -5); S.add(rim);
+  const rimL = new T.DirectionalLight(0x9cbcff, 0.55); rimL.position.set(-4, 2.5, -4); S.add(rimL);
+  const under = new T.PointLight(0x6fb4ff, 1.1, 6, 1.6); under.position.set(0, 0.15, 1.2); S.add(under);
 
   /* soft contact shadow and a faint cyan pool under each person */
   const blobTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, "rgba(0,8,20,.62)"); r.addColorStop(1, "rgba(0,8,20,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); return t; })();
@@ -272,7 +272,7 @@ export function createStage({ host }) {
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / (w * h))) * quality;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5, Math.sqrt(3.6e6 / (w * h))) * quality;
     R.setPixelRatio(dpr); R.setSize(w, h, false); canvas.style.width = "100%"; canvas.style.height = "100%";
     if (!running) R.render(S, cam);
   }

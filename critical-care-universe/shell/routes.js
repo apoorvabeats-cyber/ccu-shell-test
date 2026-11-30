@@ -68,7 +68,11 @@ export function flatten() {
   return out;
 }
 
-export const DESTINATIONS = flatten();
+/* Doors that are not tiles: reached only from a scene, never listed on a tab. The building's hub gate lands in the door lobby (radiology, microbiology, pathophysiology, ICU doors) exactly as it did before the shell; the Hub tab's own tile screen stays a separate way in. */
+export const GATES = [
+  { id: "hub.doors", name: "The hub", sub: "Walk the doors: radiology, microbiology, pathophysiology and the ICU", icon: "hub", href: R + "index.html?home=1&from=auditorium&v=20261128a", tab: "hub", group: null, section: null },
+];
+export const DESTINATIONS = flatten().concat(GATES);
 export const DEST_BY_ID = Object.fromEntries(DESTINATIONS.map((d) => [d.id, d]));
 
 /* Find the container item (a Learning Lab-style second level) by id. */

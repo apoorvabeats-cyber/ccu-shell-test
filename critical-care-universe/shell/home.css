@@ -84,3 +84,33 @@
   .ccu-shell .home-flash, .ccu-shell .home.is-entering .hs-stage, .ccu-shell .home-enter { transition: none; }
   .ccu-shell .hc-glow { animation: none; opacity: .3; }
 }
+
+/* ---- Live Updates strip (moving ticker over the photograph's footer) */
+.ccu-shell .home-live { position: absolute; z-index: 6; pointer-events: auto; display: flex; align-items: center; overflow: hidden; box-sizing: border-box;
+  background: linear-gradient(180deg, #081e3e, #041026); border: 1px solid rgba(80, 180, 255, .5); box-shadow: 0 0 18px rgba(40, 150, 255, .28), inset 0 0 14px rgba(40, 150, 255, .12); }
+.ccu-shell .hl-badge { flex: 0 0 auto; display: flex; align-items: center; gap: .5em; padding: 0 .9em 0 1em; height: 100%; font-size: inherit; color: #bfe9ff; white-space: nowrap; border-right: 1px solid rgba(80, 180, 255, .35); background: rgba(10, 44, 88, .55); }
+.ccu-shell .hl-badge b { font-weight: 700; letter-spacing: .01em; }
+.ccu-shell .hl-dot { width: .6em; height: .6em; border-radius: 50%; background: #3ff0b0; box-shadow: 0 0 0 0 rgba(63, 240, 176, .7); animation: hl-pulse 1.6s ease-out infinite; }
+@keyframes hl-pulse { 70% { box-shadow: 0 0 0 .7em rgba(63, 240, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 240, 176, 0); } }
+.ccu-shell .hl-win { flex: 1 1 auto; min-width: 0; height: 100%; overflow: hidden; position: relative;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); }
+.ccu-shell .hl-track { display: inline-flex; align-items: center; height: 100%; white-space: nowrap; will-change: transform; animation: hl-run var(--hl-dur, 60s) linear infinite; }
+.ccu-shell .home-live:hover .hl-track, .ccu-shell .home-live:focus-within .hl-track, .ccu-shell .home-live.is-held .hl-track { animation-play-state: paused; }
+@keyframes hl-run { from { transform: translateX(0); } to { transform: translateX(var(--hl-shift, -50%)); } }
+.ccu-shell .hl-item { display: inline-flex; align-items: center; gap: .5em; height: 100%; padding: 0 .4em; background: transparent; border: 0; color: #e8f6ff; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ccu-shell .hl-item:active .hl-ttl { text-decoration: underline; }
+.ccu-shell .hl-lanetag { padding: .12em .5em; border-radius: .5em; font-size: .78em; font-weight: 700; color: #04223f; background: #6fd6ff; }
+.ccu-shell .hl-new { padding: .12em .45em; border-radius: .5em; font-size: .7em; font-weight: 800; color: #3a2400; background: #ffc65c; }
+.ccu-shell .hl-ttl { font-weight: 560; }
+.ccu-shell .hl-sep { color: rgba(120, 200, 255, .55); padding: 0 .7em; font-size: .7em; }
+@media (prefers-reduced-motion: reduce) { .ccu-shell .hl-track { animation: none; } .ccu-shell .hl-win { overflow-x: auto; } .ccu-shell .hl-dot { animation: none; } }
+.ccu-shell .home-livesheet { position: absolute; inset: 0; z-index: 22; display: grid; align-items: end; justify-items: center; background: rgba(2, 6, 15, .5); }
+.ccu-shell .home-livesheet[hidden] { display: none; }
+.ccu-shell .hl-card { width: min(100%, 480px); padding: 18px 16px calc(env(safe-area-inset-bottom) + 16px); border-radius: 20px 20px 0 0; background: linear-gradient(180deg, rgba(13, 36, 68, .97), rgba(6, 18, 40, .99)); border: 1px solid rgba(110, 190, 255, .3); border-bottom: 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .55); }
+.ccu-shell .hl-lane { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6fd6ff; }
+.ccu-shell .hl-card h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.ccu-shell .hl-detail { margin: 0 0 4px; font-size: 13.5px; line-height: 1.4; color: var(--mute); }
+.ccu-shell .hl-when { margin: 0 0 14px; font-size: 12px; color: var(--mute); }
+.ccu-shell .hl-act { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.ccu-shell .hl-open { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 12px; font-weight: 650; text-decoration: none; color: #fff; background: linear-gradient(135deg, rgba(30, 150, 255, .7), rgba(20, 90, 220, .7)); border: 1px solid rgba(120, 220, 255, .65); }
+.ccu-shell .hl-close { min-height: 46px; border-radius: 12px; padding: 0 18px; font-weight: 650; background: transparent; border: 1px solid var(--line); color: var(--mute); }

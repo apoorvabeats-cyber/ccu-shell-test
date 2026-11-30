@@ -11,6 +11,8 @@
 
 import * as THREE from "../universe/three.module.js";
 import { GLTFLoader } from "../universe/vendor/GLTFLoader.js";
+import { liveUpdates } from "../universe/live-updates.js?v=20261128a";
+import { createLiveStrip } from "./home-live.js?v=20261130b1";
 import { createHero as createWaveHero } from "../home/hero-wave.js?v=3";
 import { createHero as createDefaultHero } from "../home/hero-doctor.js?v=3";
 import { AVATARS as RIG_AVATARS, createRigDoctor, loadAvatar as loadRigAvatar } from "../universe/doctor-rig.js?v=20261126m";
@@ -18,7 +20,7 @@ import { LABEL, createVitals, createSweep, ecg } from "./vitals.js?v=20261129p3"
 import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261129p3";
 
 const url = (p) => new URL(p, import.meta.url).href;
-const CSS_URL = url("./home.css?v=20261129p5");
+const CSS_URL = url("./home.css?v=20261130b2");
 
 export const GREETING_END = 8.8;
 export const ENTER_LABEL = "Enter the Critical Care Universe";
@@ -85,7 +87,7 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
       `<img class="home-poster" alt="" src="${url("../home/hero-wave.jpg")}" decoding="async" aria-hidden="true" hidden>` +
       `<canvas class="home-cv" aria-hidden="true"></canvas>` +
       `<h1 class="hb-sr">Critical Care Universe</h1>` +
-      `<div class="hc-ctl"><button type="button" class="home-enter"><span class="he-tx">${ENTER_LABEL}</span></button></div>` +
+      `<div class="hc-ctl"><button type="button" class="home-enter"><span class="he-tx">${ENTER_LABEL}</span></button><div class="hc-live"></div></div>` +
       `<p class="hm-label" role="note">${LABEL}</p>` +
     `</div>` +
     `<div class="home-sound"><button type="button" class="hs-btn" aria-label="Music" aria-haspopup="dialog" aria-expanded="false">${SOUND_SVG}</button>` +
@@ -105,6 +107,9 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
   const core = $(".hc"), bgImg = $(".hc-bg"), glowImg = $(".hc-glow"), ecgCv = $(".hc-ecg"), cv = $(".home-cv"), poster = $(".home-poster");
   const enterBtn = $(".home-enter"), enterTx = $(".he-tx"), soundWrap = $(".home-sound"), picker = $(".home-picker"), ctl = $(".hc-ctl");
   const shellAvatar = () => document.querySelector(".ccu-shell .avatar");
+  /* Live Updates: a moving, tappable ticker over the photograph's static footer strip */
+  const liveEl = $(".hc-live");
+  try { createLiveStrip({ host: liveEl, sheetHost: root, source: liveUpdates() }); } catch (err) { liveEl.hidden = true; }
 
   /* ================================================================ sound control (state comes from the shell's audio controller) */
   const sBtn = $(".hs-btn"), sPop = $(".hs-pop"), sToggle = $(".hs-toggle"), sState = $(".hs-state"), sVol = $(".hs-vol input");
@@ -183,6 +188,9 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
     ctl.style.cssText = `left:${c.x.toFixed(2)}px;top:${c.y.toFixed(2)}px;width:${c.w.toFixed(2)}px;height:${c.h.toFixed(2)}px`;
     enterBtn.style.cssText = `left:${(bx0 * s).toFixed(2)}px;top:${(by0 * s).toFixed(2)}px;width:${((bx1 - bx0) * s).toFixed(2)}px;height:${((by1 - by0) * s).toFixed(2)}px;border-radius:${(((by1 - by0) / 2) * s).toFixed(2)}px`;
     enterTx.style.cssText = `left:${((tx0 - bx0) * s).toFixed(2)}px;top:${((ty0 - by0) * s).toFixed(2)}px;width:${((tx1 - tx0) * s).toFixed(2)}px;height:${((ty1 - ty0) * s).toFixed(2)}px;font-size:${(P.textPx * s).toFixed(2)}px`;
+    /* Live Updates ticker: covers the photograph's footer strip (a little larger, so none of the printed strip shows) */
+    { const [fx0, fy0b, fx1, fy1] = P.footer, pad = 3, fh = (fy1 - fy0b + pad * 2) * s;
+      liveEl.style.cssText = `left:${((fx0 - pad) * s).toFixed(2)}px;top:${((fy0b - pad) * s).toFixed(2)}px;width:${((fx1 - fx0 + pad * 2) * s).toFixed(2)}px;height:${fh.toFixed(2)}px;border-radius:${(fh * 0.3).toFixed(2)}px;font-size:${Math.max(11, fh * 0.26).toFixed(2)}px`; }
     /* sound: over the photograph's speaker icon */
     const gap = Math.abs(P.profile[0] - P.sound[0]) * s - 1, [sx, sy, sr] = P.sound, [spx, spy] = px(P, sx, sy), d = Math.min(Math.max(sr * 2 * s, 42), gap);       // a thumb-sized target, never overlapping its neighbour
     soundWrap.style.cssText = `left:${(spx - d / 2).toFixed(1)}px;top:${(spy - d / 2).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px`;
@@ -207,16 +215,16 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
 
   /* ================================================================ 3D scene: only the doctor */
   function initScene() {
-    try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: !small, alpha: true, powerPreference: "high-performance" }); }
+    try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" }); }
     catch (err) { R = null; root.dataset.scene = "fallback"; poster.hidden = false; stateEl.textContent = "3D preview is not available on this device. You can still choose your doctor."; return false; }
-    R.setClearColor(0x000000, 0); R.autoClear = false; R.info.autoReset = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
+    R.setClearColor(0x000000, 0); R.autoClear = false; R.info.autoReset = false; R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping || THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;   /* neutral tone mapping keeps skin and coat colours; ACES pushed them blue-green */
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
     /* the photograph's room: a cool ambient, a soft warm key from the front left, the hologram's cyan light from the right */
-    scene.add(new THREE.HemisphereLight(0x8fb0dc, 0x0a1224, 0.9));
-    const key = new THREE.DirectionalLight(0xfff0de, 2.0); key.position.set(-2.5, 4, 5); scene.add(key);
+    scene.add(new THREE.HemisphereLight(0xc4d2e6, 0x161d2c, 0.9));
+    const key = new THREE.DirectionalLight(0xfff1e2, 2.1); key.position.set(-2.5, 4, 5); scene.add(key);
     const fill = new THREE.DirectionalLight(0xcfe0ff, 0.55); fill.position.set(3, 1.5, 4); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x4cc9ff, 1.5); rim.position.set(4, 2.5, -2); scene.add(rim);
-    holoLight = new THREE.PointLight(0x46c8ff, 10, 0, 2); scene.add(holoLight);
+    const rim = new THREE.DirectionalLight(0x8fdcff, 0.75); rim.position.set(4, 2.5, -2); scene.add(rim);
+    holoLight = new THREE.PointLight(0x9fdcff, 3.2, 0, 2); scene.add(holoLight);
     docHolder = new THREE.Group(); scene.add(docHolder);
     resize(); selectDoctor(current.id);
     return true;
@@ -237,7 +245,7 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
   function resize() {
     const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
     if (!R) { placeUI(); return; }
-    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.75 : 2) * dprScale); R.setSize(w, h, false); place();
+    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5) * dprScale);   /* phones render at their real density (was capped at 1.75 and unsmoothed) */ R.setSize(w, h, false); place();
   }
   const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (R) { resize(); renderOnce(); } else placeUI(); }) : null;
   if (ro) ro.observe(root);
@@ -370,7 +378,7 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
     setTimeout(() => { onEnter(); setTimeout(() => { root.classList.remove("is-entering"); entering = false; }, 300); }, 650);
   });
 
-  const gestureEvents = ["pointerdown", "keydown", "touchend"], onGesture = () => audio.gesture();
+  const gestureEvents = ["pointerdown", "keydown", "touchend", "click"], onGesture = () => audio.gesture();
   let sceneTried = false;
   return {
     audioState, openPicker,

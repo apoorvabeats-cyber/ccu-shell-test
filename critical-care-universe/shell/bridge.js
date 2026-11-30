@@ -12,6 +12,8 @@
    changes nothing else: the existing tab and close messages work exactly as before whether or not `sim` is given. */
 
 const TARGETS = { "universe-home": "home", "universe-team": "teams", "universe-hub": "hub" };
+/* The building's hub gate opens the door lobby itself (when the shell can open destinations); only the tab bar's Hub shows the tile screen. */
+const OPENS = { "universe-hub": "hub.doors" };
 /* Phase 8: the close buttons of two modules (Pathodynamics, Memory Lab) already tell their parent to close them; in the shell that now returns to where the module was opened from. */
 const CLOSES = new Set(["ccpatho-close", "ccmem-close"]);
 
@@ -69,7 +71,7 @@ export function handleSimMessage({ origin, source, data, fw, ownOrigin, sim, bas
   }
 }
 
-export function createBridge({ getFrameWindow, onTab, onClose = () => {}, sim = null }) {
+export function createBridge({ getFrameWindow, onTab, onOpen = null, onClose = () => {}, sim = null }) {
   window.addEventListener("message", (ev) => {
     const d = ev.data;
     if (sim && d && typeof d === "object" && (d.type === SIM_CAPTURE || d.type === SIM_REQUEST)) {
@@ -81,7 +83,8 @@ export function createBridge({ getFrameWindow, onTab, onClose = () => {}, sim = 
     if (!fw || ev.source !== fw) return;
     const key = typeof d === "string" ? d : d && typeof d.type === "string" ? d.type : "";
     const tab = TARGETS[key];
-    if (tab) onTab(tab);
+    if (OPENS[key] && onOpen) onOpen(OPENS[key]);
+    else if (tab) onTab(tab);
     else if (CLOSES.has(key)) onClose();
   });
 }
