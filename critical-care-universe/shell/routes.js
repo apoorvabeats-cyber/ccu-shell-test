@@ -26,25 +26,12 @@ export const TABS = [
       { id: "command.shock", name: "Shock Bay", sub: "Phenotypes of shock, and a ventilator you control", icon: "cmd", href: R + "Shock_Bay.html" }] },
   { id: "teams", label: "Teams", icon: "team", accent: "#b48cff", heading: "Teams",
     items: [
-      { id: "teams.room", name: "Team room", sub: "The multidisciplinary consultation room", icon: "team", href: C + "index.html?to=team" },
-      { id: "teams.surgery", name: "Surgery", sub: "The surgeon's seat in the team room", icon: "team", href: C + "index.html?to=team" },
-      { id: "teams.radiology", name: "Radiology", sub: "X-ray, CT, MRI and ultrasound", icon: "radio", href: R + "radiology.html" }] },
+      { id: "teams.room", name: "Team room", sub: "The multidisciplinary consultation room", icon: "team", href: C + "index.html?to=team" }] },
   { id: "learning", label: "Learning", icon: "edu", accent: "#ff7ad9", heading: "Learning",
     items: [
       { id: "learning.patho", name: "Pathodynamics", sub: "Organs that move and respond", icon: "patho", href: U + "pathodynamics/index.html" },
       { id: "learning.visual", name: "Visual Learning", sub: "Video library: procedures and bedside skills", icon: "vid", href: U + "living-command.html?at=video" },
-      { id: "learning.lab", name: "Learning Lab", sub: "Memory Lab and the specialised labs", icon: "edu", children: [
-        { id: "lab.memory", name: "Memory Lab", sub: "Spaced-repetition recall", icon: "mem", href: U + "memory-lab/index.html" },
-        { id: "lab.nephro", name: "Nephrology", sub: "Kidney to nephron to urine", icon: "edu", href: R + "nephrology-lab.html" },
-        { id: "lab.dialysis", name: "Dialysis", sub: "Ten modalities, the circuit and the dose", icon: "edu", href: R + "Dialysis_Learning_Lab.html" },
-        { id: "lab.liver", name: "Liver", sub: "Anatomy, physiology, disease and management", icon: "edu", href: R + "liver-learning-lab.html" },
-        { id: "lab.cardiac", name: "Cardiac anatomy", sub: "Conduction, the cycle and the ECG", icon: "edu", href: R + "cardiac-lab.html" },
-        { id: "lab.echo", name: "Echo bay", sub: "Probe, territory, wall motion and trace", icon: "edu", href: R + "echo-lab.html" },
-        { id: "lab.brain", name: "Brain disease", sub: "Procedures and mechanisms on a 3D brain", icon: "edu", href: R + "brain-disease-lab.html" },
-        { id: "lab.neuro", name: "Neuroanatomy", sub: "Structures, pathways and localisation", icon: "edu", href: R + "neuro-lab.html" },
-        { id: "lab.septic", name: "Septic circulation", sub: "Sepsis physiology in motion", icon: "edu", href: R + "septic-circulation-lab.html" },
-        { id: "lab.osce", name: "OSCE", sub: "Stations and scored practice", icon: "edu", href: R + "osce.html" },
-        { id: "lab.equipment", name: "Equipment", sub: "Devices at the bedside", icon: "edu", href: R + "equipment-lab.html" }] }] },
+      { id: "learning.lab", name: "Memory Lab", sub: "Spaced-repetition recall", icon: "mem", href: U + "memory-lab/index.html" }] },
   { id: "quick", label: "Quick Actions", icon: "bolt", accent: "#7bd96a", heading: "Quick Actions",
     items: [
       { id: "quick.abg", name: "ABG Photo Simulator", sub: "Read the gas, then the patient", icon: "abg", href: R + "ABG_Photo_Interpreter_Simulator.html" },
@@ -70,6 +57,7 @@ export function flatten() {
 
 /* Doors that are not tiles: reached only from a scene, never listed on a tab. The building's hub gate lands in the door lobby (radiology, microbiology, pathophysiology, ICU doors) exactly as it did before the shell; the Hub tab's own tile screen stays a separate way in. */
 export const GATES = [
+  { id: "hub.lobby", name: "The hub", sub: "The door lobby: radiology, microbiology, pathophysiology and the ICU", icon: "hub", href: R + "index.html?home=1", tab: "hub", group: null, section: null },
   { id: "hub.doors", name: "The hub", sub: "Walk the doors: radiology, microbiology, pathophysiology and the ICU", icon: "hub", href: R + "index.html?home=1&from=auditorium&v=20261128a", tab: "hub", group: null, section: null },
 ];
 export const DESTINATIONS = flatten().concat(GATES);

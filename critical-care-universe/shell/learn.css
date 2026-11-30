@@ -85,3 +85,9 @@
 
 .ccu-shell .learn-gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .ccu-shell .learn.is-chosen .learn-gl { opacity: .85; transition: opacity .28s; }
+
+/* The Memory Lab label: drawn over the tile after the video has painted the old words out. It appears as the tiles settle in the intro (about 4.7 s),
+   and at once when the intro is skipped or the video is not playing. */
+.ccu-shell .learn-label { position: absolute; z-index: 3; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .6s ease;
+  font-weight: 600; letter-spacing: -.01em; line-height: 1; color: #eaf2f3; text-shadow: 0 1px 8px rgba(0, 40, 50, .55); }
+.ccu-shell .learn.is-labelled .learn-label, .ccu-shell .learn.is-looping .learn-label, .ccu-shell .learn.is-still .learn-label, .ccu-shell .learn.is-resumed .learn-label { opacity: 1; }

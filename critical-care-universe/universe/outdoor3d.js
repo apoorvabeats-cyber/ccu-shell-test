@@ -243,12 +243,13 @@ export function buildOutdoor(T, S, opt = {}) {
   {
     /* topiary pairs outside the lamps and inside the hedges, each pair turned along the path; groves far out on the open lawn */
     const topi = [], groves = [], oaks = [];
-    [-1, 1].forEach((sd) => (LOW ? [5.5] : [5.5, 17]).forEach((dz) => { const x = cx + sd * 7.2, z = cz - RS - dz; place(x, z, 2.6); topi.push([x, z, 2.0, Math.PI / 2]); }));
-    [[40, -48], [-56, -60], [62, -16]].slice(0, LOW ? 1 : 3).forEach(([dx, dz]) => { const x = cx + dx, z = cz + dz; if (Math.hypot(x - pondAt[0], z - pondAt[1]) > 24) { place(x, z, 13); groves.push([x, z, 11.5, rnd() * 6.28]); } });
-    for (let tries = 0; oaks.length < (LOW ? 7 : 16) && tries < 900; tries++) {
-      const x = cx + (rnd() - 0.5) * 150, z = cz - 3 - rnd() * 95, k = 3.7 + rnd() * 1.3;
-      if (inWalk(x, z) || Math.abs(x - cx) < 4.5 || Math.hypot(x - pondAt[0], z - pondAt[1]) < 14 || !free(x, z, 4.5)) continue;
-      place(x, z, 4.5); oaks.push([x, z, k, rnd() * 6.28]);
+    [-1, 1].forEach((sd) => ([5.5, 17]).forEach((dz) => { const x = cx + sd * 7.2, z = cz - RS - dz; place(x, z, 2.6); topi.push([x, z, 2.0, Math.PI / 2]); }));
+    [[40, -48], [-56, -60], [62, -16]].slice(0, 3).forEach(([dx, dz]) => { const x = cx + dx, z = cz + dz; if (Math.hypot(x - pondAt[0], z - pondAt[1]) > 24) { place(x, z, 13); groves.push([x, z, 11.5, rnd() * 6.28]); } });
+    /* more trees than the first version (7 on a phone, 16 elsewhere looked bare): 28 on a phone, 50 elsewhere, instanced, trunks at least 5.8 m apart */
+    for (let tries = 0; oaks.length < (LOW ? 28 : 50) && tries < 3600; tries++) {
+      const x = cx + (rnd() - 0.5) * 112, z = cz - 3 - rnd() * 76, k = 2.8 + rnd() * 2.2;      /* packed into the part of the lawn you can see from the walk */
+      if (inWalk(x, z) || Math.abs(x - cx) < 4.5 || Math.hypot(x - pondAt[0], z - pondAt[1]) < 14 || !free(x, z, 2.9)) continue;
+      place(x, z, 2.9); oaks.push([x, z, k, rnd() * 6.28]);
     }
     Promise.all([loadGLB("tree"), loadGLB("topiary"), loadGLB("grove")]).then(([t1, t2, t3]) => {
       instance(t1, oaks, 1.2); instance(t2, topi, 1.1); if (groves.length) instance(t3, groves, 1.2);

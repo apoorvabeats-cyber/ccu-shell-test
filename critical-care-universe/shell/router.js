@@ -7,13 +7,18 @@
      group  id of a second-level landing (Learning Lab) or null
      item   destination id when view is "page" */
 
-import { TAB_BY_ID, DEST_BY_ID, findGroup } from "./routes.js?v=20261130c1";
+import { TAB_BY_ID, DEST_BY_ID, findGroup } from "./routes.js?v=20261130c2";
 
 export const initialState = () => ({ tab: "home", view: "landing", group: null, item: null });
+
+/* The Hub tab has no tile screen of its own any more: it is the hub's door lobby (the picture with the five doors), opened in the frame. */
+export const HUB_LOBBY = "hub.lobby", HUB_DOORS = "hub.doors";
+const hubLobby = () => ({ tab: "hub", view: "page", group: null, item: HUB_LOBBY });
 
 export function reduce(state, action) {
   switch (action.type) {
     case "tab":                                                  // any tab tap (active or not) lands on that tab's landing
+      if (action.id === "hub") return hubLobby();
       return TAB_BY_ID[action.id] ? { tab: action.id, view: "landing", group: null, item: null } : state;
     case "group": {                                              // open a second-level landing
       const g = findGroup(action.id);
@@ -24,6 +29,7 @@ export function reduce(state, action) {
       return d ? { tab: d.tab, view: "page", group: d.group, item: d.id } : state;
     }
     case "up":                                                   // Esc: page -> its landing, second level -> first level
+      if (state.tab === "hub" && state.view === "page") return state.item === HUB_LOBBY ? state : hubLobby();   // a hub page goes back to the hall; the hall has nothing above it
       if (state.view === "page") return { ...state, view: "landing", item: null };
       if (state.group) return { ...state, group: null };
       return state;

@@ -18,8 +18,8 @@ async function boot() {
   const [{ createRouter, showsAvatar }, { createTabbar }, { createLanding }, { createFrame }, { createBridge }, { createAvatar }, { DEST_BY_ID, matchDestination }] =
     await Promise.all([
       import("./router.js?v=20261130c1"), import("./tabbar.js?v=20261129q1"), import("./landing.js?v=20261130b8"),
-      import("./frame.js?v=20261129p1"), import("./bridge.js?v=20261130c1"), import("./avatar.js?v=20261129p1"),
-      import("./routes.js?v=20261130c1"),
+      import("./frame.js?v=20261130c2"), import("./bridge.js?v=20261130c1"), import("./avatar.js?v=20261129p1"),
+      import("./routes.js?v=20261130c2"),
     ]);
 
   const $ = (id) => document.getElementById(id);
@@ -50,7 +50,10 @@ async function boot() {
     if (!shellAudio) return;
     const onHome = state.view === "landing" && state.tab === "home";
     if (onHome) return;                                        // Home's own activation brings it up (audio.enter)
-    if (state.view === "landing") shellAudio.ambient(); else shellAudio.leave();
+    /* The building and the hub's door lobby are pages, but they are part of the walk and have no soundtrack that plays on a phone before a touch
+       inside them, so the music carries on quietly there. Every other module page brings its own sound and the music pauses. */
+    const walk = state.view === "page" && (state.item === "home.universe" || state.item === "hub.lobby" || state.item === "hub.doors");
+    if (state.view === "landing" || walk) shellAudio.ambient(); else shellAudio.leave();
   }
   let wantHome = false;
   function showHome(on) {
@@ -81,7 +84,7 @@ async function boot() {
   /* Phase 4: the cinematic Command Center. Loaded the first time it is shown. Its own pill navigation replaces the tab bar while it is on screen. */
   function ensureCmd() {
     if (cmdEnv) return Promise.resolve(cmdEnv);
-    if (!cmdLoading) cmdLoading = import("./cmd-env.js?v=20261130c8").then((env) => {
+    if (!cmdLoading) cmdLoading = import("./cmd-env.js?v=20261130c9").then((env) => {
       cmdEnv = env.createCmdEnv({ root: cmdEl, onOpen: openFrom("command"), onTab: (id) => router.dispatch({ type: "tab", id }) });
       return cmdEnv;
     });
@@ -98,7 +101,7 @@ async function boot() {
   /* Phase 5: the cinematic Teams scene. Loaded the first time it is shown. Like the Command Center it brings its own pill navigation. */
   function ensureTeams() {
     if (teamsEnv) return Promise.resolve(teamsEnv);
-    if (!teamsLoading) teamsLoading = import("./teams-env.js?v=20261130b1").then((env) => {
+    if (!teamsLoading) teamsLoading = import("./teams-env.js?v=20261130c2").then((env) => {
       teamsEnv = env.createTeamsEnv({ root: teamsEl, onOpen: openFrom("teams"), onTab: (id) => router.dispatch({ type: "tab", id }) });
       return teamsEnv;
     });
@@ -114,7 +117,7 @@ async function boot() {
   /* Phase 6: the Learning scene, the supplied video as it is with three tiles to tap. Loaded the first time it is shown; it brings its own pill navigation. */
   function ensureLearn() {
     if (learnEnv) return Promise.resolve(learnEnv);
-    if (!learnLoading) learnLoading = import("./learn-env.js?v=20261129l2").then((env) => {
+    if (!learnLoading) learnLoading = import("./learn-env.js?v=20261130c2").then((env) => {
       learnEnv = env.createLearnEnv({ root: learnEl, onOpen: openFrom("learning"), onGroup: (id) => router.dispatch({ type: "group", id }), onTab: (id) => router.dispatch({ type: "tab", id }) });
       return learnEnv;
     });

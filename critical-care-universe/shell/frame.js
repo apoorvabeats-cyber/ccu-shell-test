@@ -23,8 +23,11 @@ export function createFrame({ frame, progress, fail, onLoaded, onBack }) {
     current = url;
     const mine = ++token;
     fail.hidden = true;
+    /* page -> page (the building's hub gate): the page on show stays up, still drawing its last picture, until the next one has loaded.
+       Only a frame coming from a landing starts hidden; that is what used to flash black between the two. */
+    const warm = !frame.hidden && frame.classList.contains("is-ready");
     frame.hidden = false;
-    frame.classList.remove("is-ready");
+    if (!warm) frame.classList.remove("is-ready");
     slowTimer = setTimeout(() => { if (mine === token) progress.hidden = false; }, SLOW_MS);
     failTimer = setTimeout(() => { if (mine === token) { progress.hidden = true; fail.hidden = false; } }, TIMEOUT_MS);
     navigate(url);

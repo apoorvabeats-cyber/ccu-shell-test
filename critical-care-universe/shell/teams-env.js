@@ -12,15 +12,16 @@
    from a destination skips the introduction. Reduced motion, a blocked video or a failed video fall back to the still frame. */
 
 import { layoutTeams, INTRO_END } from "./teams-layout.js?v=20261129t1";
-import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c1";
+import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c2";
 import { svg } from "./icons.js?v=20261129p1";
 
-const A = (p) => new URL(`./assets/${p}`, import.meta.url).href;
+const A = (p) => new URL(`./assets/${p}?v=20261130c2`, import.meta.url).href;
 const CSS_URL = new URL("./teams.css?v=20261129t1", import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-export const MAIN = "teams.room", SURGERY = "teams.surgery", RADIOLOGY = "teams.radiology";
-const HOT = [["enter", MAIN, "Enter Teams"], ["surgery", SURGERY, "Surgery"], ["radiology", RADIOLOGY, "Radiology"]];
+export const MAIN = "teams.room";
+/* The Surgery and Radiology entries are gone from the scene (and painted out of the poster and both videos); only Enter Teams remains. */
+const HOT = [["enter", MAIN, "Enter Teams"]];
 
 export function createTeamsEnv({ root, onOpen, onTab }) {
   const reduce = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -84,8 +85,6 @@ export function createTeamsEnv({ root, onOpen, onTab }) {
     vid.style.setProperty("--fx", lay.video.x > 1 ? "1" : "0"); vid.style.setProperty("--fy", lay.video.y > 1 ? "1" : "0");
     set(nav, lay.nav); nav.style.fontSize = lay.nav.font + "px"; nav.classList.toggle("is-compact", lay.nav.compact);
     set(hots.enter, lay.enter); hots.enter.style.borderRadius = lay.enter.h / 2 + "px";
-    set(hots.surgery, lay.surgery); set(hots.radiology, lay.radiology);
-    hots.surgery.style.borderRadius = hots.radiology.style.borderRadius = Math.round(lay.surgery.h * 0.16) + "px";
     if (stg) stg.resize();
   }
 

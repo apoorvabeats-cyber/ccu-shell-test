@@ -9,7 +9,7 @@
    video fall back to the still frame. */
 
 import { layoutCmd, INTRO_END } from "./cmd-layout.js?v=20261129c1";
-import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c1";
+import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c2";
 import { svg } from "./icons.js?v=20261129p1";
 
 const A = (p) => new URL(`./assets/${p}`, import.meta.url).href;
@@ -17,9 +17,7 @@ const CSS_URL = new URL("./cmd.css?v=20261129c1", import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export const MAIN = "command.icu";
-/* The other rooms the Command Center already had. They are not in the reference video, so they are reached from one small control
-   at the bottom corner rather than from anything drawn into the scene. */
-export const MORE = ["command.lab", "command.arena", "command.shock"];
+/* The "More simulators" control that used to sit in the bottom corner has been removed; the three rooms it listed are no longer offered here. */
 
 export function createCmdEnv({ root, onOpen, onTab }) {
   const reduce = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -39,13 +37,10 @@ export function createCmdEnv({ root, onOpen, onTab }) {
       `<button type="button" class="cmd-tab${t.id === "command" ? " is-active" : ""}" data-tab="${t.id}"${t.id === "command" ? ' aria-current="page"' : ""} aria-label="${esc(t.label)}">` +
       `${svg(t.icon)}<span>${esc(t.label)}</span></button>`).join("")}</nav>` +
     `<button type="button" class="cmd-enter" data-id="${MAIN}" aria-label="${esc(DEST_BY_ID[MAIN].name)}"><span class="ce-glow"></span><span class="ce-ring"></span></button>` +
-    `<button type="button" class="cmd-more" aria-haspopup="menu" aria-expanded="false"><span>More simulators</span><i aria-hidden="true">⌃</i></button>` +
-    `<div class="cmd-pop" role="menu" aria-label="More simulators" hidden>${MORE.map((id) =>
-      `<button type="button" role="menuitem" data-id="${id}"><b>${esc(DEST_BY_ID[id].name)}</b><small>${esc(DEST_BY_ID[id].sub || "")}</small></button>`).join("")}</div>` +
     `</div>`;
 
   const $ = (sel) => root.querySelector(sel);
-  const stage = $(".cmd-stage"), safe = $(".cmd-safe"), vid = $(".cmd-vid"), nav = $(".cmd-nav"), enter = $(".cmd-enter"), more = $(".cmd-more"), pop = $(".cmd-pop");
+  const stage = $(".cmd-stage"), safe = $(".cmd-safe"), vid = $(".cmd-vid"), nav = $(".cmd-nav"), enter = $(".cmd-enter");
   const vIntro = $(".cmd-v-intro"), vLoop = $(".cmd-v-loop");
   let lay = null, active = false, videoOn = false, loopOn = false, chosen = false, ready = false, wasIntro = false;
 
@@ -74,10 +69,6 @@ export function createCmdEnv({ root, onOpen, onTab }) {
     vid.style.setProperty("--fx", lay.video.x > 1 ? "1" : "0"); vid.style.setProperty("--fy", lay.video.y > 1 ? "1" : "0");
     set(nav, lay.nav); nav.style.fontSize = lay.nav.font + "px"; nav.classList.toggle("is-compact", lay.nav.compact);
     set(enter, lay.btn); enter.style.borderRadius = lay.btn.h / 2 + "px";
-    /* the corner control: bottom right of the stage, clear of the button */
-    const mh = 38, mw = Math.min(170, Math.max(120, W * 0.2));
-    more.style.cssText = `left:${W - mw - 14}px;top:${H - mh - 12}px;width:${mw}px;height:${mh}px`;
-    if (!pop.hidden) placePop();
   }
 
   /* ------------------------------------------------------------ video */
@@ -118,37 +109,24 @@ export function createCmdEnv({ root, onOpen, onTab }) {
   });
 
   /* ------------------------------------------------------------ interaction */
-  function closePop() { pop.hidden = true; more.setAttribute("aria-expanded", "false"); }
-  function placePop() {
-    const W = lay.W, H = lay.H, w = Math.min(300, W - 24);
-    pop.style.width = w + "px";
-    const h = pop.offsetHeight || 200;
-    pop.style.left = Math.max(12, Math.min(W - w - 12, parseFloat(more.style.left) + parseFloat(more.style.width) - w)) + "px";
-    pop.style.top = Math.max(lay.nav.y + lay.nav.h + 8, parseFloat(more.style.top) - h - 8) + "px";
-  }
-  function openPop() { pop.hidden = false; more.setAttribute("aria-expanded", "true"); placePop(); const f = pop.querySelector("button"); if (f) f.focus({ preventScroll: true }); }
   function go(id, el) {
     if (chosen) return;
-    chosen = true; closePop();
+    chosen = true;
     root.classList.add("is-chosen"); if (el) el.classList.add("is-chosen");
     setTimeout(() => onOpen(id), reduce() ? 0 : 280);
   }
 
   enter.addEventListener("click", () => go(MAIN, enter));
-  more.addEventListener("click", () => { if (chosen) return; if (pop.hidden) openPop(); else closePop(); });
-  pop.addEventListener("click", (ev) => { const b = ev.target.closest("button[data-id]"); if (b) go(b.dataset.id, more); });
   nav.addEventListener("click", (ev) => { const b = ev.target.closest("button[data-tab]"); if (b && b.dataset.tab !== "command") onTab(b.dataset.tab); });
-  root.addEventListener("pointerdown", (ev) => { if (!pop.hidden && !pop.contains(ev.target) && !more.contains(ev.target)) closePop(); });
-  window.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !pop.hidden && active) { closePop(); more.focus({ preventScroll: true }); ev.preventDefault(); } });
   if (window.ResizeObserver) new ResizeObserver(() => { if (active) place(); }).observe(root); else window.addEventListener("resize", () => active && place());
 
   /* ------------------------------------------------------------ public */
   return {
     setActive(on, opts = {}) {
-      if (!on) { active = false; try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ } stopVideo(); closePop(); return; }
+      if (!on) { active = false; try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ } stopVideo(); return; }
       active = true; chosen = false;
-      root.classList.remove("is-chosen"); enter.classList.remove("is-chosen"); more.classList.remove("is-chosen");
-      closePop(); place();
+      root.classList.remove("is-chosen"); enter.classList.remove("is-chosen");
+      place();
       try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); } catch (e) { /* only in fullscreen or an installed app */ }
       const resume = !!opts.resume && wasIntro;
       wasIntro = true;

@@ -2,8 +2,9 @@
    behind him, and three tiles on a glowing platform, Pathodynamics, Visual Learning and Learning Lab. The seated scientist is replaced by two doctors reading an X-ray (live 3D models, see learn-stage.js), the library behind him rebuilt. Only the video's sound is removed
    and its own pill navigation (the one drawn into the picture) is replaced by the shell's, laid exactly over it with Learning active.
 
-   Each tile opens the page the Learning tab already had: Pathodynamics and Visual Learning open their pages in the shell frame, and
-   Learning Lab opens the existing Learning Lab list (Memory Lab, Nephrology, Dialysis ...). Nothing is added and nothing is simulated.
+   Each tile opens a page in the shell frame: Pathodynamics, Visual Learning and Memory Lab. The third tile used to read Learning Lab and open
+   a list of labs; the list is gone, the tile now says Memory Lab (the old words are painted out of the poster and both videos, and the new
+   ones are drawn over them) and opens the Memory Lab directly. Nothing is added and nothing is simulated.
 
    Like Hub, Command Center and Teams: one design on every screen. A portrait screen shows the same landscape scene turned a quarter turn,
    a wide phone is filled edge to edge, the first 6 s of the video play when the tab is chosen and the rest plays forward and back with no
@@ -11,16 +12,18 @@
    or a failed video fall back to the still frame. */
 
 import { layoutLearn, INTRO_END } from "./learn-layout.js?v=20261129l1";
-import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c1";
+import { TABS, DEST_BY_ID } from "./routes.js?v=20261130c2";
 import { svg } from "./icons.js?v=20261129p1";
 
-const A = (p) => new URL(`./assets/${p}`, import.meta.url).href;
-const CSS_URL = new URL("./learn.css?v=20261129l2", import.meta.url).href;
+const A = (p) => new URL(`./assets/${p}?v=20261130c2`, import.meta.url).href;
+const CSS_URL = new URL("./learn.css?v=20261130c2", import.meta.url).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export const PATHO = "learning.patho", VISUAL = "learning.visual", LAB = "learning.lab";
 /* [key, destination id, label, opens a second-level list instead of a page] */
-const HOT = [["patho", PATHO, "Pathodynamics", false], ["visual", VISUAL, "Visual Learning", false], ["lab", LAB, "Learning Lab", true]];
+const HOT = [["patho", PATHO, "Pathodynamics", false], ["visual", VISUAL, "Visual Learning", false], ["lab", LAB, "Memory Lab", false]];
+/* where the old label sat, in the 1920 x 1080 picture: its centre, and the size of its letters */
+const LABEL_AT = { x: 1604.5, y: 820.5, font: 42 };
 
 export function createLearnEnv({ root, onOpen, onGroup, onTab }) {
   const reduce = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -39,12 +42,14 @@ export function createLearnEnv({ root, onOpen, onGroup, onTab }) {
     `<nav class="learn-nav" aria-label="Primary">${TABS.map((t) =>
       `<button type="button" class="learn-tab${t.id === "learning" ? " is-active" : ""}" data-tab="${t.id}"${t.id === "learning" ? ' aria-current="page"' : ""} aria-label="${esc(t.label)}">` +
       `${svg(t.icon)}<span>${esc(t.label)}</span></button>`).join("")}</nav>` +
+    `<span class="learn-label" aria-hidden="true">Memory Lab</span>` +
     HOT.map(([k, id, label]) => `<button type="button" class="learn-hot learn-${k}" data-id="${id}" aria-label="${esc(label)}"><span class="th-glow"></span><span class="th-ring"></span></button>`).join("") +
     `</div>`;
 
   const $ = (sel) => root.querySelector(sel);
   const stage = $(".learn-stage"), safe = $(".learn-safe"), vid = $(".learn-vid"), vidIn = $(".learn-vid-in"), nav = $(".learn-nav");
   const hots = Object.fromEntries(HOT.map(([k]) => [k, $(`.learn-${k}`)]));
+  const label = $(".learn-label");
   const vIntro = $(".learn-v-intro"), vLoop = $(".learn-v-loop");
   let lay = null, active = false, videoOn = false, loopOn = false, chosen = false, ready = false, wasIntro = false;
 
@@ -84,6 +89,7 @@ export function createLearnEnv({ root, onOpen, onGroup, onTab }) {
     vid.style.setProperty("--fx", lay.video.x > 1 ? "1" : "0"); vid.style.setProperty("--fy", lay.video.y > 1 ? "1" : "0");
     set(nav, lay.nav); nav.style.fontSize = lay.nav.font + "px"; nav.classList.toggle("is-compact", lay.nav.compact);
     HOT.forEach(([k]) => { set(hots[k], lay[k]); hots[k].style.borderRadius = Math.round(lay[k].h * 0.1) + "px"; });
+    label.style.cssText = `left:${lay.video.x + LABEL_AT.x * lay.s}px;top:${lay.video.y + LABEL_AT.y * lay.s}px;font-size:${LABEL_AT.font * lay.s}px`;
     if (stg) stg.resize();
   }
 
@@ -97,12 +103,12 @@ export function createLearnEnv({ root, onOpen, onGroup, onTab }) {
     vIntro.pause();
   }
   vIntro.addEventListener("ended", toLoop);
-  vIntro.addEventListener("timeupdate", () => { if (vIntro.duration && vIntro.currentTime >= Math.min(INTRO_END, vIntro.duration) - 0.04) toLoop(); });
+  vIntro.addEventListener("timeupdate", () => { if (vIntro.currentTime >= 4.7) root.classList.add("is-labelled"); if (vIntro.duration && vIntro.currentTime >= Math.min(INTRO_END, vIntro.duration) - 0.04) toLoop(); });
   vIntro.addEventListener("error", () => { videoOn = false; root.classList.add("is-still"); });
   vLoop.addEventListener("error", () => { if (loopOn) root.classList.remove("is-looping"); });
 
   function startVideo(resume) {
-    root.classList.remove("is-still");
+    root.classList.remove("is-still", "is-labelled");
     if (reduce()) { videoOn = false; root.classList.add("is-still"); return; }
     loopOn = false; root.classList.remove("is-looping");
     try {
