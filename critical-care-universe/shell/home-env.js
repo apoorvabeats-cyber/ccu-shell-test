@@ -17,12 +17,12 @@ import { createHero as createWaveHero } from "../home/hero-wave.js?v=3";
 import { createHero as createDefaultHero } from "../home/hero-doctor.js?v=3";
 import { AVATARS as RIG_AVATARS, createRigDoctor, loadAvatar as loadRigAvatar } from "../universe/doctor-rig.js?v=20261126m";
 import { LABEL, createVitals, createSweep, ecg } from "./vitals.js?v=20261129p3";
-import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261130f1";
+import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261130g1";
 import { svg } from "./icons.js?v=20261129p1";
 import { DEST_BY_ID } from "./routes.js?v=20261130c3";
 
 const url = (p) => new URL(p, import.meta.url).href;
-const CSS_URL = url("./home.css?v=20261130f1");
+const CSS_URL = url("./home.css?v=20261130g1");
 
 export const GREETING_END = 8.8;
 export const ENTER_LABEL = "Enter the Critical Care Universe";
@@ -299,7 +299,7 @@ export function createHomeEnv({ root, audio, onEnter, onOpen = null, storage = n
     if (token !== docToken) { disposeInst(inst); return false; }
     const old = docInst; docHolder.clear(); docInst = inst; docHolder.add(inst.root); disposeInst(old);
     if (reduced) inst.still(); else inst.update(0, clock);
-    root.dataset.doctor = "loaded"; root.dataset.doctorId = id; place(); renderOnce();
+    root.dataset.doctor = "loaded"; root.dataset.docShown = "1"; root.dataset.doctorId = id; place(); renderOnce();
     return true;
   }
 
@@ -389,7 +389,7 @@ export function createHomeEnv({ root, audio, onEnter, onOpen = null, storage = n
     setTimeout(() => { onEnter(); setTimeout(() => { root.classList.remove("is-entering"); entering = false; }, 300); }, 650);
   });
 
-  const gestureEvents = ["pointerdown", "keydown", "touchend", "click"], onGesture = () => audio.gesture();
+  const gestureEvents = ["keydown", "touchend", "click"], onGesture = () => audio.gesture();
   let sceneTried = false;
   return {
     audioState, openPicker,

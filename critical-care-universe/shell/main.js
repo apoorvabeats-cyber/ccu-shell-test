@@ -33,7 +33,7 @@ async function boot() {
   /* Phase 2: the cinematic Home. Loaded the first time Home is shown, never otherwise. Music belongs to the shell and plays only here. */
   async function ensureHome() {
     if (homeEnv) return homeEnv;
-    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130f1"), import("./home-audio.js?v=20261130d1")]).then(([env, au]) => {
+    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130g1"), import("./home-audio.js?v=20261130g1")]).then(([env, au]) => {
       const audio = au.createBrowserHomeAudio({ onState: (s) => homeEnv && homeEnv.audioState(s) });
       shellAudio = audio;
       /* Home no longer decides what happens to the music when it is left: the shell does (syncAudio), so the track can carry on quietly behind the other tabs. */
@@ -57,6 +57,8 @@ async function boot() {
     const walk = state.view === "page" && (state.item === "home.universe" || state.item === "hub.doors");
     if (state.view === "landing" || walk) shellAudio.ambient(); else shellAudio.leave();
   }
+  /* the first touch anywhere on a Home or tab screen starts the music (iPhone only allows sound from a touch) */
+  ["touchend", "click"].forEach((e) => window.addEventListener(e, () => { if (shellAudio) shellAudio.gesture(); }, { passive: true }));
   let wantHome = false;
   function showHome(on) {
     wantHome = on; homeEl.hidden = !on;

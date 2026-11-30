@@ -95,10 +95,13 @@ export function createHomeAudio({ audio, ctx: ctxArg = null, storage = null, ram
     const first = !started;
     try {
       wire();
-      if (ctx && ctx.state === "suspended") await ctx.resume();
       if (fromStart) { audio.currentTime = 0; finished = false; }
       fade = Math.min(fade, 0.0001); applyGain();
-      await audio.play();
+      /* play() is called in the same breath as the touch, before anything is awaited: iPhone Safari rejects a play() that comes after an awaited promise
+         (the old order waited for the audio context to resume first, and that is what left the music silent on iPhone) */
+      const p = audio.play();
+      if (ctx && ctx.state === "suspended") { try { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ } }
+      await p;
     } catch (err) { set("waiting"); return false; }  // the browser wants a gesture first: stay armed
     started = true; hiddenPause = false;
     set("playing");
@@ -190,7 +193,9 @@ export function createBrowserHomeAudio(opts = {}) {
   /* iOS 16.4+: Web Audio is silenced by the ringer switch unless the page says it is playing media */
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (err) { /* older iOS: nothing to set */ }
   const AC = window.AudioContext || window.webkitAudioContext;
-  const ctx = AC ? () => new AC() : null;          // created lazily, inside the user's first gesture
+  /* iPhone: the element alone, no audio context (a context created or resumed there can stay suspended and keep the element silent, and the ringer switch
+     mutes it). The volume slider does not change loudness on iPhone, as the browser does not allow it; the device's own volume does. */
+  const ctx = AC && !isIOS ? () => new AC() : null;          // created lazily, inside the user's first gesture
   let storage = null;
   try { storage = window.localStorage; } catch (err) { storage = null; }
   const ctl = createHomeAudio({ audio, ctx, storage, onState: opts.onState, autoplay: !isIOS });

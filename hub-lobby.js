@@ -380,7 +380,7 @@ if (!gate || !canvas || !document.body.classList.contains("icu-gate")) {
     const f = document.createElement("iframe");
     f.id = "aud-frame"; f.title = "Auditorium"; f.setAttribute("allow", "autoplay; fullscreen; microphone");
     f.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#050b18;opacity:0;pointer-events:none;z-index:2147482000";
-    audFrame = f; showAudPill(true);                     /* the note is painted first: the page behind it then works hard for a few seconds, and without it the screen would look frozen */
+    audFrame = f;                                          /* no note any more: the auditorium is loaded in the background as soon as the hall is up, long before a door is chosen */
     setTimeout(() => { if (audFrame === f) { f.src = AUD_URL; document.body.appendChild(f); } }, 150);
   }
   function stopHubSound() {
@@ -388,8 +388,9 @@ if (!gate || !canvas || !document.body.classList.contains("icu-gate")) {
     try { document.querySelectorAll("audio").forEach((a) => { a.pause(); }); } catch (err) {}
   }
   /* while the auditorium is still drawing its first frame, the last picture of the hall stays up; a small note says why, so it never looks stuck */
-  let audPill = null;
+  let audPill = null, audPillT = 0;
   function showAudPill(on) {
+    if (!on && audPillT) { clearTimeout(audPillT); audPillT = 0; }
     if (on && !audPill) {
       audPill = document.createElement("div"); audPill.id = "aud-pill"; audPill.setAttribute("role", "status");
       audPill.style.cssText = "position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482500;padding:10px 20px;border-radius:999px;background:rgba(5,11,24,.86);border:1px solid rgba(120,200,255,.55);color:#eaf6ff;font:600 14px system-ui,sans-serif;letter-spacing:.02em;pointer-events:none";
@@ -400,7 +401,7 @@ if (!gate || !canvas || !document.body.classList.contains("icu-gate")) {
     if (!audFrame) { prepareAud(THETA.aud); }
     if (!audReady) {                                       /* not drawn yet: hold this last frame, say so, and give a slow phone time; only after a long wait fall back to a normal page change */
       mode = "wait"; cancelAnimationFrame(raf); raf = 0;
-      showAudPill(true);
+      if (!audPillT) audPillT = setTimeout(() => { audPillT = 0; if (mode === "wait") showAudPill(true); }, 4500);   /* only a very slow phone ever sees the note */
       if (!audWait) audWait = setTimeout(() => { audWait = 0; if (!audReady) { keepFrame(); location.href = AUD_URL.replace("&embed=1", ""); } }, 24000);
       return;
     }
@@ -427,6 +428,8 @@ if (!gate || !canvas || !document.body.classList.contains("icu-gate")) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (audFrame) { audFrame.style.opacity = "0"; audFrame.style.pointerEvents = "none"; const f = audFrame; audFrame = null; audReady = false; setTimeout(() => { try { f.src = "about:blank"; f.remove(); } catch (err) {} }, 400); } }));
     if (window.playHubVoice && false) window.playHubVoice();
   }
+  /* warm the auditorium in the background a few seconds after the hall is up, so choosing its door never waits */
+  setTimeout(() => { try { if (!audFrame && mode !== "done" && mode !== "parked") prepareAud(THETA.aud); } catch (err) {} }, 3000);
   window.addEventListener("message", (ev) => {
     if (!audFrame || ev.source !== audFrame.contentWindow) return;
     if (ev.data === "ccu-aud-ready") { audReady = true; if (mode === "wait") revealAud(); }

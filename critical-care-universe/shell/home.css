@@ -130,3 +130,8 @@
 .ccu-shell .hc-qa-b span { display: block; max-width: 100%; overflow: hidden; }
 .ccu-shell .hc-qa-b:focus-visible { outline: 2px solid #9fe6ff; outline-offset: 2px; }
 .ccu-shell .home.picker-open .hc-qa { pointer-events: none; }
+
+/* the doctor appears when he is ready, with a short fade, instead of popping in over the photograph */
+.ccu-shell .home-cv { opacity: 0; }
+.ccu-shell .home[data-doc-shown] .home-cv, .ccu-shell .home[data-scene="fallback"] .home-cv { opacity: 1; transition: opacity .3s ease; }
+@media (prefers-reduced-motion: reduce) { .ccu-shell .home[data-doc-shown] .home-cv { transition: none; } }
