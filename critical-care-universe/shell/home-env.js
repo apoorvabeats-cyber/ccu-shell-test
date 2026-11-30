@@ -17,12 +17,12 @@ import { createHero as createWaveHero } from "../home/hero-wave.js?v=3";
 import { createHero as createDefaultHero } from "../home/hero-doctor.js?v=3";
 import { AVATARS as RIG_AVATARS, createRigDoctor, loadAvatar as loadRigAvatar } from "../universe/doctor-rig.js?v=20261126m";
 import { LABEL, createVitals, createSweep, ecg } from "./vitals.js?v=20261129p3";
-import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261130g1";
+import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261130h1";
 import { svg } from "./icons.js?v=20261129p1";
 import { DEST_BY_ID } from "./routes.js?v=20261130c3";
 
 const url = (p) => new URL(p, import.meta.url).href;
-const CSS_URL = url("./home.css?v=20261130g1");
+const CSS_URL = url("./home.css?v=20261130h1");
 
 export const GREETING_END = 8.8;
 export const ENTER_LABEL = "Enter the Critical Care Universe";
@@ -275,6 +275,7 @@ export function createHomeEnv({ root, audio, onEnter, onOpen = null, storage = n
       const gltf = await loadRigAvatar(id); const rig = createRigDoctor(THREE, gltf, { key: id, noTag: true });
       return { id, kind: "rig", root: rig.group, h: RIG_AVATARS[id].h, update: (dt, t) => { rig.setMoving(0); rig.setLook(Math.sin(t * 0.32) * 0.5); rig.update(dt); }, still: () => { rig.update(0); } };
     }
+    if (a.kind === "mixamo-senior" || a.kind === "mixamo-walker") return buildMixamo(id, a);
     const gltf = await new Promise((res, rej) => loader.load(url(a.glb), res, undefined, rej));
     const use = gltf.scene; use.updateMatrixWorld(true);
     const bx = new THREE.Box3().setFromObject(use), sz = bx.getSize(new THREE.Vector3()), c = bx.getCenter(new THREE.Vector3());
@@ -291,6 +292,40 @@ export function createHomeEnv({ root, audio, onEnter, onOpen = null, storage = n
         if (T >= plan.loop[idx][1]) { idx = (idx + 1) % plan.loop.length; hero.setTime(plan.loop[idx][0]); }
       },
       still() { hero.setTime(plan.still); hero.update(0); } };
+  }
+
+  /* The senior doctor and the doctor with outstretched arms (the Teams scene's two skinned models). Each stands in the same idle as in Teams: breathing, a slow look about,
+     and for the senior a little arm sway; the outstretched doctor is held at the walk cycle's standing moment. */
+  async function buildMixamo(id, a) {
+    const gltf = await new Promise((res, rej) => loader.load(url(a.glb), res, undefined, rej));
+    const model = gltf.scene, walker = a.kind === "mixamo-walker";
+    model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material.side = THREE.DoubleSide; o.material.emissive && o.material.emissive.setScalar(0); o.material.roughness = walker ? 0.8 : 0.78; if (walker) o.material.metalness = 0; } });
+    const B = {}, rest = {};
+    (walker ? ["Spine1", "Spine2", "Head", "Neck"] : ["Spine", "Spine1", "Spine2", "Head", "Neck", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm"]).forEach((n) => { const b = model.getObjectByName("mixamorig:" + n); if (b) { B[n] = b; rest[n] = b.quaternion.clone(); } });
+    const q = new THREE.Quaternion(), e = new THREE.Euler();
+    const tw = (k, x, y, z) => { if (!B[k]) return; e.set(x, y, z); q.setFromEuler(e); if (walker) B[k].quaternion.multiply(q); else B[k].quaternion.copy(rest[k]).multiply(q); };
+    let mixer = null, act = null; const STAND = 0.5;
+    if (walker) {
+      const clip = gltf.animations.find((c) => /walking/i.test(c.name)) || gltf.animations[0];
+      if (clip) { mixer = new THREE.AnimationMixer(model); act = mixer.clipAction(clip); act.play(); act.time = STAND; mixer.update(0); }
+    }
+    model.updateMatrixWorld(true);
+    const bx = new THREE.Box3().setFromObject(model), sz = bx.getSize(new THREE.Vector3()), c = bx.getCenter(new THREE.Vector3());
+    model.position.set(-c.x, -bx.min.y, -c.z);
+    const g = new THREE.Group(); g.add(model); g.scale.setScalar(a.height / sz.y);
+    const pose = (tt) => {
+      if (walker) { if (act) { act.time = STAND; mixer.update(0); } }
+      const b = Math.sin(tt * 1.5);
+      if (walker) { tw("Spine1", 0.01 * b, 0, 0); tw("Spine2", 0.013 * b, Math.sin(tt * 0.33 + 1) * 0.05, 0); tw("Head", Math.sin(tt * 0.5) * 0.02, Math.sin(tt * 0.4 + 2) * 0.3, 0); tw("Neck", 0, Math.sin(tt * 0.4 + 2) * 0.1, 0); }
+      else {
+        tw("Spine", 0.012 * b, 0, 0); tw("Spine1", 0.012 * b, 0, 0); tw("Spine2", 0.015 * b, Math.sin(tt * 0.35) * 0.05, 0);
+        tw("Head", Math.sin(tt * 0.5) * 0.02, Math.sin(tt * 0.42 + 1) * 0.3, 0); tw("Neck", 0, Math.sin(tt * 0.42 + 1) * 0.1, 0);
+        tw("LeftArm", 0, 0, 0.05 + Math.sin(tt * 0.9) * 0.025); tw("RightArm", 0, 0, -0.05 - Math.sin(tt * 0.9 + 1) * 0.025);
+        tw("LeftForeArm", 0.1 + Math.sin(tt * 0.7) * 0.03, 0, 0); tw("RightForeArm", 0.1 + Math.sin(tt * 0.7 + 2) * 0.03, 0, 0);
+      }
+    };
+    pose(0);
+    return { id, kind: a.kind, root: g, h: a.height, update: (dt, tt) => pose(tt), still: () => pose(0) };
   }
 
   async function selectDoctor(id) {

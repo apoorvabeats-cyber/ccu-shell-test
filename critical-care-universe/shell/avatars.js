@@ -24,6 +24,9 @@ export const ROSTER = [
   { id: "rt", label: "Blonde bob", sex: "f", kind: "hero-rt", glb: H + "hero-rt.glb?v=20261126e", thumb: H + "hero-rt.jpg", height: 1.68, crop: "top" },
   { id: "dr2", label: "Hair up, smiling", sex: "f", kind: "rig", glb: U + "dr2.glb", thumb: U + "dr2.jpg", height: 1.66 },
   { id: "silver", label: "Silver hair, beard", sex: "m", kind: "hero", glb: H + "hero.glb", thumb: H + "hero.jpg", height: 1.8, crop: "top" },
+  /* the two Teams doctors that could not be chosen before: the senior doctor and the doctor with outstretched arms (skinned models, idle poses done in home-env.js) */
+  { id: "senior", label: "Senior doctor", sex: "m", kind: "mixamo-senior", glb: "./assets/avatars/senior.glb", thumb: "./assets/avatars/senior-thumb.jpg", height: 1.7, crop: "top" },
+  { id: "welcome", label: "Welcoming doctor", sex: "m", kind: "mixamo-walker", glb: "./assets/avatars/outstretched.glb", thumb: "./assets/avatars/welcome-thumb.jpg", height: 1.7, crop: "top" },
 ];
 export const DEFAULT_ID = "wave";
 export const BY_ID = Object.fromEntries(ROSTER.map((a) => [a.id, a]));

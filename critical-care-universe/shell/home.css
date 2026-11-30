@@ -55,8 +55,8 @@
 }
 .ccu-shell .hp-sheet h2 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
 .ccu-shell .hp-sub { margin: 0 0 12px; font-size: 12.5px; line-height: 1.4; color: var(--mute); }
-.ccu-shell .hp-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.ccu-shell .hp-opt { aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 50%; background: #0a1c36; border: 2px solid rgba(120, 190, 255, .25); }
+.ccu-shell .hp-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
+.ccu-shell .hp-opt { flex: 0 0 calc((100% - 24px) / 4); aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 50%; background: #0a1c36; border: 2px solid rgba(120, 190, 255, .25); }
 .ccu-shell .hp-opt img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
 .ccu-shell .hp-opt img.top { object-position: 50% 8%; transform: scale(2.3); transform-origin: 50% 12%; }
 .ccu-shell .hp-opt.is-on { border-color: var(--accent); box-shadow: 0 0 16px rgba(54, 214, 255, .55); }
@@ -76,7 +76,7 @@
 .ccu-shell .home[data-mode="land"] .hp-sheet { border-radius: 20px; border-bottom: 1px solid rgba(110, 190, 255, .3); width: 460px; }
 .ccu-shell .home[data-layout="landscape"] .hp-sheet { width: min(440px, 94%); padding: 12px 14px; border-radius: 16px; }
 .ccu-shell .home[data-layout="landscape"] .hp-sheet h2 { font-size: 16px; margin-bottom: 2px; } .ccu-shell .home[data-layout="landscape"] .hp-sub { display: none; }
-.ccu-shell .home[data-layout="landscape"] .hp-row { gap: 8px; max-width: 360px; margin: 6px auto 0; }
+.ccu-shell .home[data-layout="landscape"] .hp-row { gap: 8px; max-width: 400px; margin: 6px auto 0; } .ccu-shell .home[data-layout="landscape"] .hp-opt { flex-basis: calc((100% - 48px) / 7); }
 .ccu-shell .home[data-layout="landscape"] .hp-name { margin-top: 6px; font-size: 13px; min-height: 16px; } .ccu-shell .home[data-layout="landscape"] .hp-state { min-height: 0; }
 .ccu-shell .home[data-layout="landscape"] .hp-act { margin-top: 6px; } .ccu-shell .home[data-layout="landscape"] .hp-act button { min-height: 38px; }
 

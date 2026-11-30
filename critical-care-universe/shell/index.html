@@ -19,7 +19,7 @@
   var G={wave:"../home/hero-wave-clean.glb",rt:"../home/hero-rt.glb?v=20261126e",silver:"../home/hero.glb",dr1:"../universe/avatars/dr1.glb",dr2:"../universe/avatars/dr2.glb"},id="wave",L={dr3:"rt",dr4:"wave",dr5:"silver",rt:"rt",wave:"wave",silver:"silver",dr1:"dr1",dr2:"dr2"};
   try{var r=JSON.parse(localStorage.getItem("ccu.shell.avatar")||"null");if(r&&G[r.id])id=r.id;else{var lg=localStorage.getItem("ccu.doctorAvatar");if(lg&&L[lg])id=L[lg];}}catch(e){}
   var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href=G[id];document.head.appendChild(l);
-  ["../universe/three.module.js","../universe/vendor/GLTFLoader.js","../universe/vendor/BufferGeometryUtils.js","../universe/doctor-rig.js?v=20261126m","../universe/doctor-avatar.js?v=20261126m","../home/hero-wave.js?v=3","../home/hero-doctor.js?v=3","./vitals.js?v=20261129p3","./avatars.js?v=20261130g1","./home-live.js?v=20261130b1","./home-env.js?v=20261130g1"].forEach(function(h){var m=document.createElement("link");m.rel="modulepreload";m.href=h;document.head.appendChild(m);});
+  ["../universe/three.module.js","../universe/vendor/GLTFLoader.js","../universe/vendor/BufferGeometryUtils.js","../universe/doctor-rig.js?v=20261126m","../universe/doctor-avatar.js?v=20261126m","../home/hero-wave.js?v=3","../home/hero-doctor.js?v=3","./vitals.js?v=20261129p3","./avatars.js?v=20261130h1","./home-live.js?v=20261130b1","./home-env.js?v=20261130h1"].forEach(function(h){var m=document.createElement("link");m.rel="modulepreload";m.href=h;document.head.appendChild(m);});
 }catch(e){}})();</script>
 </head>
 <!-- Six-tab shell, Phase 1. Hidden until main.js confirms the feature flag (shell/index.html?nav=v2).
