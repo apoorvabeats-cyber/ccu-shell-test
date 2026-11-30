@@ -17,9 +17,9 @@ if (!flag.on) {
 async function boot() {
   const [{ createRouter, showsAvatar }, { createTabbar }, { createLanding }, { createFrame }, { createBridge }, { createAvatar }, { DEST_BY_ID, matchDestination }] =
     await Promise.all([
-      import("./router.js?v=20261130c1"), import("./tabbar.js?v=20261129q1"), import("./landing.js?v=20261130b8"),
+      import("./router.js?v=20261130c3"), import("./tabbar.js?v=20261129q1"), import("./landing.js?v=20261130b8"),
       import("./frame.js?v=20261130c2"), import("./bridge.js?v=20261130c1"), import("./avatar.js?v=20261129p1"),
-      import("./routes.js?v=20261130c2"),
+      import("./routes.js?v=20261130c3"),
     ]);
 
   const $ = (id) => document.getElementById(id);
@@ -50,9 +50,9 @@ async function boot() {
     if (!shellAudio) return;
     const onHome = state.view === "landing" && state.tab === "home";
     if (onHome) return;                                        // Home's own activation brings it up (audio.enter)
-    /* The building and the hub's door lobby are pages, but they are part of the walk and have no soundtrack that plays on a phone before a touch
+    /* The building and the hub's door lobby (reached from the building) are pages, but they are part of the walk and have no soundtrack that plays on a phone before a touch
        inside them, so the music carries on quietly there. Every other module page brings its own sound and the music pauses. */
-    const walk = state.view === "page" && (state.item === "home.universe" || state.item === "hub.lobby" || state.item === "hub.doors");
+    const walk = state.view === "page" && (state.item === "home.universe" || state.item === "hub.doors");
     if (state.view === "landing" || walk) shellAudio.ambient(); else shellAudio.leave();
   }
   let wantHome = false;
