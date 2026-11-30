@@ -119,7 +119,7 @@ export function createStage({ host }) {
   }
 
   /* ---------------------------------------------------------- the app's rigged hero doctors (they wave and gesture) */
-  const HERO = { wave: { glb: "../home/hero-wave.glb", make: (u) => createWaveHero(T, u, {}), loop: [0.3, 8.8] },
+  const HERO = { wave: { glb: "../home/hero-wave-clean.glb", make: (u) => createWaveHero(T, u, {}), loop: [0.3, 8.8] },
                  rt: { glb: "../home/hero-rt.glb?v=20261126e", make: (u) => createWaveHero(T, u, { rest: "side" }), loop: [0.3, 8.8] },
                  silver: { glb: "../home/hero.glb", make: (u) => createSilverHero(T, u), loop: [0.0, 21.4] } };
   function addHero(spec) {

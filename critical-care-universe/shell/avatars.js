@@ -19,7 +19,7 @@ export const PROFILE_KEY = "ccu.profile";
 
 const H = "../home/", U = "../universe/avatars/";
 export const ROSTER = [
-  { id: "wave", label: "Glasses", sex: "m", kind: "hero-wave", glb: H + "hero-wave.glb", thumb: H + "hero-wave.jpg", height: 1.76, crop: "top" },
+  { id: "wave", label: "Glasses", sex: "m", kind: "hero-wave", glb: H + "hero-wave-clean.glb", thumb: H + "hero-wave.jpg", height: 1.76, crop: "top" },
   { id: "dr1", label: "Dark hair, beard", sex: "m", kind: "rig", glb: U + "dr1.glb", thumb: U + "dr1.jpg", height: 1.78 },
   { id: "rt", label: "Blonde bob", sex: "f", kind: "hero-rt", glb: H + "hero-rt.glb?v=20261126e", thumb: H + "hero-rt.jpg", height: 1.68, crop: "top" },
   { id: "dr2", label: "Hair up, smiling", sex: "f", kind: "rig", glb: U + "dr2.glb", thumb: U + "dr2.jpg", height: 1.66 },

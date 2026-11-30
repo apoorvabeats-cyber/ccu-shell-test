@@ -17,10 +17,12 @@ import { createHero as createWaveHero } from "../home/hero-wave.js?v=3";
 import { createHero as createDefaultHero } from "../home/hero-doctor.js?v=3";
 import { AVATARS as RIG_AVATARS, createRigDoctor, loadAvatar as loadRigAvatar } from "../universe/doctor-rig.js?v=20261126m";
 import { LABEL, createVitals, createSweep, ecg } from "./vitals.js?v=20261129p3";
-import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261129p3";
+import { ROSTER, BY_ID, DEFAULT_ID, resolveAvatar, saveAvatar } from "./avatars.js?v=20261130f1";
+import { svg } from "./icons.js?v=20261129p1";
+import { DEST_BY_ID } from "./routes.js?v=20261130c3";
 
 const url = (p) => new URL(p, import.meta.url).href;
-const CSS_URL = url("./home.css?v=20261130d1");
+const CSS_URL = url("./home.css?v=20261130f1");
 
 export const GREETING_END = 8.8;
 export const ENTER_LABEL = "Enter the Critical Care Universe";
@@ -72,7 +74,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const SOUND_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="hs-off" d="M3.5 20.5L20.5 3.5"/></svg>';
 const ECG_COLOR = "#27f5d4";
 
-export function createHomeEnv({ root, audio, onEnter, storage = null }) {
+/* the four Quick Actions, shown here under Live Updates and on the Quick Actions tab: the same destinations, the same pages */
+export const QA_IDS = ["quick.abg", "quick.drugs", "quick.formulas", "quick.mcq"];
+
+export function createHomeEnv({ root, audio, onEnter, onOpen = null, storage = null }) {
   const link = document.createElement("link"); link.rel = "stylesheet"; link.href = CSS_URL; document.head.appendChild(link);
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = motion.matches;
@@ -87,7 +92,8 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
       `<img class="home-poster" alt="" src="${url("../home/hero-wave.jpg")}" decoding="async" aria-hidden="true" hidden>` +
       `<canvas class="home-cv" aria-hidden="true"></canvas>` +
       `<h1 class="hb-sr">Critical Care Universe</h1>` +
-      `<div class="hc-ctl"><button type="button" class="home-enter"><span class="he-tx">${ENTER_LABEL}</span></button><div class="hc-live"></div></div>` +
+      `<div class="hc-ctl"><button type="button" class="home-enter"><span class="he-tx">${ENTER_LABEL}</span></button><div class="hc-live"></div>` +
+        `<nav class="hc-qa" aria-label="Quick Actions">${QA_IDS.map((id) => `<button type="button" class="hc-qa-b" data-id="${id}" aria-label="${esc(DEST_BY_ID[id].name)}">${svg(DEST_BY_ID[id].icon)}<span>${esc(DEST_BY_ID[id].name)}</span></button>`).join("")}</nav></div>` +
       `<p class="hm-label" role="note">${LABEL}</p>` +
     `</div>` +
     `<div class="home-sound"><button type="button" class="hs-btn" aria-label="Music" aria-haspopup="dialog" aria-expanded="false">${SOUND_SVG}</button>` +
@@ -108,7 +114,8 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
   const enterBtn = $(".home-enter"), enterTx = $(".he-tx"), soundWrap = $(".home-sound"), picker = $(".home-picker"), ctl = $(".hc-ctl");
   const shellAvatar = () => document.querySelector(".ccu-shell .avatar");
   /* Live Updates: a moving, tappable ticker over the photograph's static footer strip */
-  const liveEl = $(".hc-live");
+  const liveEl = $(".hc-live"), qaEl = $(".hc-qa");
+  qaEl.addEventListener("click", (e) => { const b = e.target.closest(".hc-qa-b"); if (b && onOpen) onOpen(b.dataset.id); });
   try { createLiveStrip({ host: liveEl, sheetHost: root, source: liveUpdates() }); } catch (err) { liveEl.hidden = true; }
 
   /* ================================================================ sound control (state comes from the shell's audio controller) */
@@ -191,6 +198,10 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
     /* Live Updates ticker: covers the photograph's footer strip (a little larger, so none of the printed strip shows) */
     { const [fx0, fy0b, fx1, fy1] = P.footer, pad = 3, fh = (fy1 - fy0b + pad * 2) * s;
       liveEl.style.cssText = `left:${((fx0 - pad) * s).toFixed(2)}px;top:${((fy0b - pad) * s).toFixed(2)}px;width:${((fx1 - fx0 + pad * 2) * s).toFixed(2)}px;height:${fh.toFixed(2)}px;border-radius:${(fh * 0.3).toFixed(2)}px;font-size:${Math.max(11, fh * 0.26).toFixed(2)}px`; }
+    /* Quick Actions: a row of four under the Live Updates strip, in whatever room the screen leaves below it (hidden when there is none, as on a phone held sideways) */
+    { const [fx0, , fx1, fy1] = P.footer, top = (fy1 + 3) * s + 12, avail = H - c.y - top - 12;
+      if (avail < 56) qaEl.hidden = true; else { qaEl.hidden = false; const hh = Math.min(avail, 86);
+        qaEl.style.cssText = `left:${((fx0 - 3) * s).toFixed(2)}px;top:${top.toFixed(2)}px;width:${((fx1 - fx0 + 6) * s).toFixed(2)}px;height:${hh.toFixed(2)}px`; } }
     /* sound: over the photograph's speaker icon */
     const gap = Math.abs(P.profile[0] - P.sound[0]) * s - 1, [sx, sy, sr] = P.sound, [spx, spy] = px(P, sx, sy), d = Math.min(Math.max(sr * 2 * s, 42), gap);       // a thumb-sized target, never overlapping its neighbour
     soundWrap.style.cssText = `left:${(spx - d / 2).toFixed(1)}px;top:${(spy - d / 2).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px`;
@@ -222,9 +233,9 @@ export function createHomeEnv({ root, audio, onEnter, storage = null }) {
     /* the photograph's room: a cool ambient, a soft warm key from the front left, the hologram's cyan light from the right */
     scene.add(new THREE.HemisphereLight(0xc4d2e6, 0x161d2c, 0.9));
     const key = new THREE.DirectionalLight(0xfff1e2, 2.1); key.position.set(-2.5, 4, 5); scene.add(key);
-    const fill = new THREE.DirectionalLight(0xcfe0ff, 0.55); fill.position.set(3, 1.5, 4); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x8fdcff, 0.75); rim.position.set(4, 2.5, -2); scene.add(rim);
-    holoLight = new THREE.PointLight(0x9fdcff, 3.2, 0, 2); scene.add(holoLight);
+    const fill = new THREE.DirectionalLight(0xe6eeff, 0.7); fill.position.set(3, 1.5, 4); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xdfeeff, 0.5); rim.position.set(4, 2.5, -2); scene.add(rim);
+    holoLight = new THREE.PointLight(0xd8ecff, 2.2, 0, 2); scene.add(holoLight);
     docHolder = new THREE.Group(); scene.add(docHolder);
     resize(); selectDoctor(current.id);
     return true;

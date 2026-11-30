@@ -56,7 +56,7 @@ export function createTeamsEnv({ root, onOpen, onTab }) {
   /* ------------------------------------------------------------ the doctors (loaded after the scene is up) */
   function ensureStage() {
     if (stg) return Promise.resolve(stg);
-    if (!stgLoading) stgLoading = import("./teams-stage.js?v=20261130b1").then((m) => { stg = m.createStage({ host: vidIn }); return stg; }).catch((e) => { console.warn("teams: doctors unavailable", e && e.message); return null; });
+    if (!stgLoading) stgLoading = import("./teams-stage.js?v=20261130f1").then((m) => { stg = m.createStage({ host: vidIn }); return stg; }).catch((e) => { console.warn("teams: doctors unavailable", e && e.message); return null; });
     return stgLoading;
   }
   function startStage(resume) {

@@ -33,17 +33,19 @@ async function boot() {
   /* Phase 2: the cinematic Home. Loaded the first time Home is shown, never otherwise. Music belongs to the shell and plays only here. */
   async function ensureHome() {
     if (homeEnv) return homeEnv;
-    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130d1"), import("./home-audio.js?v=20261130d1")]).then(([env, au]) => {
+    if (!homeLoading) homeLoading = Promise.all([import("./home-env.js?v=20261130f1"), import("./home-audio.js?v=20261130d1")]).then(([env, au]) => {
       const audio = au.createBrowserHomeAudio({ onState: (s) => homeEnv && homeEnv.audioState(s) });
       shellAudio = audio;
       /* Home no longer decides what happens to the music when it is left: the shell does (syncAudio), so the track can carry on quietly behind the other tabs. */
       const homeAudio = Object.create(audio); homeAudio.leave = () => {};
-      homeEnv = env.createHomeEnv({ root: homeEl, audio: homeAudio, storage: safeStorage(), onEnter: () => { const s = router.state; if (s.view === "landing" && s.tab === "home") router.dispatch({ type: "open", id: "home.universe" }); } });
+      homeEnv = env.createHomeEnv({ root: homeEl, audio: homeAudio, storage: safeStorage(), onEnter: () => { const s = router.state; if (s.view === "landing" && s.tab === "home") router.dispatch({ type: "open", id: "home.universe" }); },
+        onOpen: (id) => { const s = router.state; if (s.view === "landing" && s.tab === "home") { fromHomeQa = true; router.dispatch({ type: "open", id }); } } });
       return homeEnv;
     });
     return homeLoading;
   }
   function safeStorage() { try { return window.localStorage; } catch (e) { return null; } }
+  let fromHomeQa = false;   /* a Quick Action opened from the Home row returns to Home, not to the Quick Actions scene */
   let shellAudio = null, lastPage = null;          /* lastPage: the list a module was opened from (its scroll is restored on return) */
   /* one soundtrack for the shell: full on Home, quiet behind the other tabs' scenes and lists, paused on a module page (pages bring their own sound) */
   function syncAudio(state) {
@@ -101,7 +103,7 @@ async function boot() {
   /* Phase 5: the cinematic Teams scene. Loaded the first time it is shown. Like the Command Center it brings its own pill navigation. */
   function ensureTeams() {
     if (teamsEnv) return Promise.resolve(teamsEnv);
-    if (!teamsLoading) teamsLoading = import("./teams-env.js?v=20261130c2").then((env) => {
+    if (!teamsLoading) teamsLoading = import("./teams-env.js?v=20261130f1").then((env) => {
       teamsEnv = env.createTeamsEnv({ root: teamsEl, onOpen: openFrom("teams"), onTab: (id) => router.dispatch({ type: "tab", id }) });
       return teamsEnv;
     });
@@ -181,6 +183,8 @@ async function boot() {
   createBridge({ getFrameWindow: () => frame.window, onTab: (id) => router.dispatch({ type: "tab", id }), onOpen: (id) => router.dispatch({ type: "open", id }), onClose: () => router.up(), sim });
 
   function apply(state, opts) {
+    if (fromHomeQa && state.view === "landing" && state.tab === "quick") { fromHomeQa = false; Promise.resolve().then(() => router.dispatch({ type: "tab", id: "home" })); return; }
+    if (state.tab !== "quick") fromHomeQa = false;
     tabbar.setActive(state.tab);
     const isHome = state.view === "landing" && state.tab === "home";
     const isHub = state.view === "landing" && state.tab === "hub" && !state.group;

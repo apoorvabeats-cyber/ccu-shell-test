@@ -119,3 +119,14 @@
 .ccu-shell [data-audio="waiting"] .hs-btn { animation: hs-nudge 1.8s ease-in-out infinite; }
 @keyframes hs-nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(120, 210, 255, 0); } 50% { box-shadow: 0 0 0 7px rgba(120, 210, 255, .28); } }
 @media (prefers-reduced-motion: reduce) { .ccu-shell [data-audio="waiting"] .hs-btn { animation: none; } }
+
+/* ---- Quick Actions row under Live Updates (same four destinations as the Quick Actions tab) */
+.ccu-shell .hc-qa { position: absolute; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; pointer-events: auto; z-index: 6; box-sizing: border-box; }
+.ccu-shell .hc-qa[hidden] { display: none; }
+.ccu-shell .hc-qa-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 6px 3px; border-radius: 14px; color: #e6f6ff; font: 600 10.5px/1.12 system-ui, -apple-system, sans-serif; text-align: center; letter-spacing: 0;
+  background: linear-gradient(180deg, rgba(14, 52, 100, .9), rgba(5, 20, 46, .92)); border: 1px solid rgba(90, 190, 255, .55); box-shadow: 0 0 14px rgba(40, 150, 255, .28), inset 0 0 12px rgba(60, 170, 255, .12); -webkit-tap-highlight-color: transparent; cursor: pointer; transition: transform .12s ease, box-shadow .2s ease; }
+.ccu-shell .hc-qa-b:active { transform: scale(.96); box-shadow: 0 0 20px rgba(80, 210, 255, .55); }
+.ccu-shell .hc-qa-b svg { width: 26px; height: 26px; flex: 0 0 auto; fill: none; stroke: #7fe0ff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(80, 200, 255, .6)); }
+.ccu-shell .hc-qa-b span { display: block; max-width: 100%; overflow: hidden; }
+.ccu-shell .hc-qa-b:focus-visible { outline: 2px solid #9fe6ff; outline-offset: 2px; }
+.ccu-shell .home.picker-open .hc-qa { pointer-events: none; }

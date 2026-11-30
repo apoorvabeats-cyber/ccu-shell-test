@@ -26,7 +26,7 @@ try{
   if(loadEl) loadEl.textContent = "3D is unavailable in this browser.";
   throw err;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setClearColor(0x163044, 0); /* transparent: body-stage.js paints the live ICU behind it */
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -243,20 +243,21 @@ loader.load("models/anatomy/human-reference.glb", function(gltf){
       mat.side = THREE.FrontSide;
       if(part === "body"){
         mat.transparent = true;
-        mat.opacity = 0.62;
+        mat.opacity = 0.16;
         mat.depthWrite = false;
-        mat.roughness = 0.48;
-        mat.color.setHex(0x9fd8ff);
-        mat.emissive = new THREE.Color(0x2c86c8);
-        mat.emissiveIntensity = 0.55;
+        mat.roughness = 0.6;
+        mat.color.setHex(0xdfe9f2);
+        mat.emissive = new THREE.Color(0x2a3d52);
+        mat.emissiveIntensity = 0.14;
       }else if(!SKIN[part]){
         const tint = ORGAN_COLOR[part];
         if(tint != null) mat.color.setHex(tint);
         mat.roughness = 0.48;
         mat.metalness = 0.04;
         mat.emissive = mat.color.clone();
-        mat.emissiveIntensity = 0.16;
-        obj.userData.baseEmissive = 0.16;
+        mat.emissiveIntensity = 0.34;
+        obj.userData.baseEmissive = 0.34;
+        obj.renderOrder = 1;
         organMeshes.push(obj);
         const organ = TO_ORGAN[part];
         if(organ){
