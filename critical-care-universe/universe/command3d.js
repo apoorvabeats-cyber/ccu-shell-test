@@ -16,7 +16,7 @@ import { loadGLB, fit } from "./scene-models.js?v=20261129a";
 import { loadVisitorCopy, createVisitor } from "./visitor-avatar.js?v=20261124g";
 import { liveUpdates } from "./live-updates.js?v=20261128a";
 import { buildUpper } from "./upper-level.js?v=20261129a";
-import { loadAvatar, createRigDoctor } from "./doctor-rig.js?v=20261126m";
+import { loadAvatar, createRigDoctor } from "./doctor-rig.js?v=20261130i1";
 
 export function buildSuite(T, S, P, H, env, opt = {}) {
   const V = T.Vector3, G = new T.Group(); G.name = "suite"; S.add(G);

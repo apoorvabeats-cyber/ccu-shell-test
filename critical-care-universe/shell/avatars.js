@@ -31,7 +31,7 @@ export const ROSTER = [
 export const DEFAULT_ID = "wave";
 export const BY_ID = Object.fromEntries(ROSTER.map((a) => [a.id, a]));
 /* ids the old app wrote to ccu.doctorAvatar, mapped to the same person here */
-export const LEGACY_MAP = { dr1: "dr1", dr2: "dr2", dr3: "rt", rt: "rt", dr4: "wave", wave: "wave", dr5: "silver", silver: "silver", "": "silver" };
+export const LEGACY_MAP = { dr1: "dr1", dr2: "dr2", dr3: "rt", rt: "rt", dr4: "wave", wave: "wave", dr5: "silver", silver: "silver", dr6: "senior", senior: "senior", dr7: "welcome", welcome: "welcome", "": "silver" };
 
 const get = (s, k) => { try { return s ? s.getItem(k) : null; } catch (e) { return null; } };
 const set = (s, k, v) => { try { if (s) { s.setItem(k, v); return true; } } catch (e) { /* storage unavailable */ } return false; };

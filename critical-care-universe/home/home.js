@@ -2,7 +2,7 @@
    Everything that moves is driven by one clock (tween engine below), so the whole screen can also be stepped frame by frame for a recording. */
 import * as THREE from "../universe/three.module.js";
 import { GLTFLoader } from "../universe/vendor/GLTFLoader.js";
-import { AVATARS, AVATAR_KEYS, avatarThumb, loadAvatar, createRigDoctor } from "../universe/doctor-rig.js?v=20261126m";
+import { AVATARS, AVATAR_KEYS, avatarThumb, loadAvatar, createRigDoctor } from "../universe/doctor-rig.js?v=20261130i1";
 import { createHero } from "./hero-doctor.js?v=3";
 import { createHero as createWaveHero } from "./hero-wave.js?v=3";
 import { liveUpdates } from "../universe/live-updates.js?v=20261128a";

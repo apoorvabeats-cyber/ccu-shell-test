@@ -6,6 +6,7 @@
    Visual only. */
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
 import { nameTag, specInfo } from "./doctor-avatar.js?v=20261126m";
+import { createMixamoDoctor } from "./doctor-mixamo.js?v=20261130i1";
 
 export const AVATARS = {
   dr1: { sex: "m", label: "Dark hair, beard", h: 1.78 },
@@ -13,8 +14,11 @@ export const AVATARS = {
   dr3: { sex: "f", label: "Blonde bob", h: 1.68 },
   dr4: { sex: "m", label: "Glasses", h: 1.76 },
   dr5: { sex: "m", label: "Silver hair, beard", h: 1.80 },
+  dr6: { sex: "m", label: "Senior doctor", h: 1.74, mixamo: 1 },
+  dr7: { sex: "m", label: "Welcoming doctor", h: 1.74, mixamo: 1, walker: 1 },
 };
-export const AVATAR_KEYS = Object.keys(AVATARS);
+export const AVATAR_KEYS = ["dr1", "dr2", "dr3", "dr4", "dr5"];                 /* the five static-mesh doctors (default for a new member) */
+export const TEAM_AVATAR_KEYS = Object.keys(AVATARS);                           /* everyone the team room offers, with the two skinned doctors */
 export const avatarThumb = (k) => new URL("./avatars/" + k + ".jpg", import.meta.url).href;
 
 const cache = {};
@@ -91,6 +95,7 @@ function rigMaterial(T, src, U) {
 
 export function createRigDoctor(T, gltf, o) {
   const key = AVATARS[o.key] ? o.key : "dr1", A = AVATARS[key], V = T.Vector3;
+  if (A.mixamo) return createMixamoDoctor(T, gltf, { ...o, key }, A);
   const [specName, accent] = specInfo(o.spec);
   const g = new T.Group(), body = new T.Group(); g.add(body);
   const U = { uHip: { value: new T.Vector2() }, uKnee: { value: new T.Vector2() }, uSh: { value: new T.Vector2() }, uEl: { value: new T.Vector2() }, uLean: { value: 0 }, uYaw: { value: 0 },

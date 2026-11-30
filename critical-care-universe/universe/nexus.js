@@ -9,7 +9,7 @@ import { GLTFLoader } from "./vendor/GLTFLoader.js";
 import { createDevices } from "./icu-devices.js?v=20261124g";
 import { loadDoctorBody, createDoctor, specInfo, nameTag, SPEC } from "./doctor-avatar.js?v=20261126m";
 import { loadLook, sanitize as cleanLook } from "./doctor-look.js?v=20261124g";
-import { AVATARS, AVATAR_KEYS, avatarThumb, loadAvatar, createRigDoctor } from "./doctor-rig.js?v=20261126m";
+import { AVATARS, AVATAR_KEYS, TEAM_AVATAR_KEYS, avatarThumb, loadAvatar, createRigDoctor } from "./doctor-rig.js?v=20261130i1";
 import { createHallNet, localSignal, ntfySignal } from "./hall-net.js?v=20261126h";
 import { createSfx } from "./sfx.js?v=20261124g";
 import { CSS3DRenderer, CSS3DObject } from "./vendor/CSS3DRenderer.js?v=20261124g";
@@ -532,7 +532,7 @@ function hvRender() {
 /* ================================================================ the shift desk: open, join, choose a seat, begin */
 let desk = { name: "", slots: { intensivist: 1 }, code: "" }, deskKey = "";
 /* the doctor chooses one of the five avatars here, with the specialty; the others see this avatar sitting or standing */
-const avPicker = () => `<h2 style="margin:8px 0 0">Your avatar</h2><div class="avs">${AVATAR_KEYS.map((k) => `<button type="button" class="av" data-av="${k}" data-on="${k === myAv ? 1 : 0}" aria-label="${esc(AVATARS[k].label)}"><img src="${avatarThumb(k)}" alt="" width="60" height="75"><small>${esc(AVATARS[k].label)}</small></button>`).join("")}</div>`;
+const avPicker = () => `<h2 style="margin:8px 0 0">Your avatar</h2><div class="avs">${TEAM_AVATAR_KEYS.map((k) => `<button type="button" class="av" data-av="${k}" data-on="${k === myAv ? 1 : 0}" aria-label="${esc(AVATARS[k].label)}"><img src="${avatarThumb(k)}" alt="" width="60" height="75"><small>${esc(AVATARS[k].label)}</small></button>`).join("")}</div>`;
 const wireAv = (el) => el.querySelectorAll("button[data-av]").forEach((b) => { b.onclick = () => { pickAvatar(b.dataset.av); deskKey = ""; renderDesk(); }; });
 function renderDesk() {
   const el = $("#desk"), room = mdt.room, err = mdt.err ? `<p class="err">${esc(mdt.err)}</p>` : "";

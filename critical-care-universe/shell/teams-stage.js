@@ -10,7 +10,7 @@
 
 import * as T from "../universe/three.module.js";
 import { GLTFLoader } from "../universe/vendor/GLTFLoader.js";
-import { loadAvatar, createRigDoctor } from "../universe/doctor-rig.js?v=20261126m";
+import { loadAvatar, createRigDoctor } from "../universe/doctor-rig.js?v=20261130i1";
 import { createHero as createWaveHero } from "../home/hero-wave.js?v=3";
 import { createHero as createSilverHero } from "../home/hero-doctor.js?v=3";
 
