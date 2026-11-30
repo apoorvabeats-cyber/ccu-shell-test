@@ -1,0 +1,1734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111a">
+<title>Brain Disease Learning Lab</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<style>
+:root{--bg:#07111a;--fg:#e7f1f4;--muted:#93a8b3;--line:rgba(127,212,230,.28);--cyan:#7fd4e6;--warm:#e2b48a;--green:#3ee0a0;--card:rgba(10,22,32,.92)}
+*{box-sizing:border-box}
+html,body{margin:0;background:
+  radial-gradient(1200px 500px at 10% -10%, rgba(127,212,230,.08), transparent 50%),
+  var(--bg);color:var(--fg);font-family:Figtree,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+a{color:var(--cyan)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 16px 0}
+header a.back{color:var(--fg);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:rgba(12,24,34,.92)}
+h1{font-family:Fraunces,Georgia,serif;font-weight:520;font-size:clamp(26px,6vw,40px);letter-spacing:-.03em;margin:0;line-height:1.05}
+h2{font-family:Fraunces,Georgia,serif;font-weight:520;font-size:clamp(22px,4vw,30px);letter-spacing:-.03em;margin:0 0 8px}
+h3{margin:14px 0 6px;font-size:16px;letter-spacing:.02em;text-transform:none;color:var(--warm);font-weight:650}
+.kicker{margin:0 0 4px;color:var(--cyan);letter-spacing:.16em;text-transform:uppercase;font-size:11px}
+.context{margin:0;padding:0 16px 4px;color:var(--muted);font-size:13px}
+.scroller{display:flex;gap:8px;overflow:auto;padding:12px 14px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.scroller button{flex:0 0 auto;border:1px solid var(--line);background:rgba(7,17,26,.72);border-radius:999px;min-height:40px;padding:0 14px}
+.scroller button.on{border-color:var(--cyan);color:#07111a;background:var(--cyan)}
+.sections button{min-height:40px}
+#diseases,#sections{flex-direction:column;overflow:visible;align-items:stretch}
+#diseases[hidden],#sections[hidden]{display:none !important}
+#diseases button,#sections button{width:100%;max-width:32rem;border-radius:14px;text-align:left;white-space:normal;min-height:48px;flex:none}
+#diseases button{display:flex;gap:10px;align-items:center}
+#diseases button img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#05080c}
+.inset{width:88px;height:88px;object-fit:cover;border-radius:12px;border:1px solid var(--line);float:left;margin:2px 12px 8px 0;background:#05080c}
+#diseases button b{display:block;color:var(--fg);font-weight:600}
+#diseases button span span{display:block;margin-top:3px;color:var(--muted);font-size:13px;font-weight:460}
+body.list-mode .layout{display:none !important}
+.layout{display:block}
+main{padding:4px 14px 40px}
+.lead{color:#d5e4ea;line-height:1.45;font-size:18px}
+.note{color:var(--muted);font-size:13px;line-height:1.5}
+.grid{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.card{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;min-height:52px}
+.card b{display:block;font-weight:600}
+.card span{display:block;color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.4}
+.card.on{border-color:var(--green)}
+.card.bad{border-color:#e07a7a}
+.qopt{display:block;width:100%;text-align:left;background:#0c1a24;color:#e7f1f4;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:52px;line-height:1.4;font-size:17px}
+.qopt.on{border-color:var(--green);color:#d7ffe8}
+.qopt.bad{border-color:#e07a7a;color:#ffd0cb}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+.stage{display:flex;flex-direction:column;gap:10px}
+.stage .player{order:1}
+.stage .controls{order:2}
+.stage .side-l{order:3}
+.stage .side-r{order:4}
+.player{position:relative;background:#050b10;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.player canvas{width:100%;height:auto;display:block;background:#050b10;touch-action:none}
+.player:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.5) 100%)}
+.hud{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;color:#e7f1f4;font-size:13px;line-height:1.35;text-shadow:0 1px 3px #000;pointer-events:none}
+.player.clip:after{display:none}
+.player video{width:100%;max-height:72vh;display:block;background:#000;object-fit:contain}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls button,.backrow button{border:1px solid var(--line);background:#0c1a24;border-radius:999px;min-height:44px;padding:0 16px}
+.controls input[type=range]{flex:1 1 160px;min-width:140px;height:44px}
+.panel{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(8,16,24,.9)}
+.panel p{margin:6px 0;line-height:1.45}
+.step.on{border-color:var(--green);color:var(--green)}
+.step.on span{color:#cfe7df}
+.algo button{width:100%}
+.algo button.on{border-color:var(--green)}
+.warn{border-left:3px solid var(--warm);padding-left:10px}
+.backrow{margin:0 0 8px}
+.filmpick{display:flex;gap:6px;margin:0 0 10px}
+.filmpick button{flex:1;border:1px solid var(--line);background:#0c1a24;color:inherit;border-radius:999px;min-height:40px;padding:0 12px;font:inherit}
+.filmpick button.on{background:#12384a;border-color:var(--cyan);color:var(--cyan)}
+@media(min-width:980px){
+  header,main,.context,.scroller{padding-left:28px;padding-right:28px}
+  .layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:8px;align-items:start;padding-right:20px}
+  .layout:has(#sections[hidden]){grid-template-columns:minmax(0,1fr)}
+  .sections{flex-direction:column;max-height:calc(100vh - 150px);position:sticky;top:12px;padding-top:0}
+  .sections button{border-radius:12px;width:100%}
+  .stage.wide{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(220px,280px);grid-template-areas:"left player right" "controls controls controls";gap:12px}
+  .stage.wide .player{grid-area:player;order:0;align-self:start}
+  .stage.wide .side-l{grid-area:left;order:0}
+  .stage.wide .side-r{grid-area:right;order:0}
+  .stage.wide .controls{grid-area:controls;order:0}
+}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><p class="kicker">Critical care · brain</p><h1>Disease learning lab</h1></div>
+  <a class="back" id="page-back" href="index.html?lab=brain">Back to previous page</a>
+  <a class="back" id="page-doors" href="index.html?doors=brain">Back to Brain</a>
+</header>
+<label style="display:block;margin:0;padding:8px 16px 0"><span style="display:block;color:#7fd4e6;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Search</span><input id="labfind" placeholder="Search a disease" aria-label="Search this lab" autocomplete="off" style="display:block;width:100%;min-height:44px;border:0;border-bottom:1px solid rgba(127,212,230,.28);background:transparent;color:#e7f1f4;font:inherit"></label>
+<div class="scroller diseases" id="diseases" role="tablist" aria-label="Brain diseases"></div>
+<p class="context" id="context"></p>
+<div class="layout">
+  <nav class="scroller sections" id="sections" aria-label="Chapter sections"></nav>
+  <main id="work"></main>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mountFilm } from "./neuro/films.js?v=3d3";
+
+const SECTIONS = [
+  ["overview","01","Overview","Overview and definition"],
+  ["anatomy","02","Anatomy","Relevant anatomy"],
+  ["etiology","03","Etiology","Etiology and risk factors"],
+  ["path","04","Pathophysiology","Pathophysiology"],
+  ["clinical","05","Clinical","Clinical manifestations"],
+  ["invest","06","Investigations","Investigations"],
+  ["ddx","07","Differential","Differential diagnosis"],
+  ["algo","08","Management","Management algorithm"],
+  ["meds","09","Medications","Medications"],
+  ["procedures","10","Procedures","Procedures"],
+  ["monitor","11","Monitoring","Monitoring"],
+  ["complications","12","Complications","Complications"],
+  ["prognosis","13","Prognosis","Prognosis and rehabilitation"],
+  ["case","14","Case","Interactive clinical case"],
+  ["assess","15","Assessment","Assessment and references"]
+];
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const work = document.getElementById("work");
+let diseaseId = "tbi";
+let sectionId = "overview";
+let listMode = true;
+let chapterMenu = false;
+let quizAt = 0;
+let topicId = "";
+let player = null;
+let playerToken = 0;
+let brainToken = 0;
+let algoStep = 0;
+let casePick = null;
+let caseLocked = false;
+let quizPick = {};
+let quizLocked = {};
+let spotId = "";
+let anatomyCleanup = null;
+let filmCleanup = null;
+let filmAlt = false;
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+    if(c==="&") return "\u0026amp;";
+    if(c==="<") return "\u0026lt;";
+    if(c===">") return "\u0026gt;";
+    return "\u0026quot;";
+  });
+}
+function stopSpoken(){
+  if(window.speechSynthesis) speechSynthesis.cancel();
+}
+function femaleVoice(){
+  if(!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices() || [];
+  const named = /female|samantha|victoria|karen|moira|fiona|tessa|serena|zira|susan|veena|heera|sonia|catherine|allison|ava|nicky|libby/i;
+  const en = voices.filter(function(voice){ return /^en/i.test(voice.lang || ""); });
+  return en.find(function(voice){ return named.test((voice.name || "") + " " + (voice.voiceURI || "")); })
+    || en.find(function(voice){ return /en-GB|en-IN|en-AU/i.test(voice.lang) && !/male/i.test(voice.name || ""); })
+    || null;
+}
+function speakLine(text){
+  if(!text || !window.speechSynthesis) return;
+  const say = function(){
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = femaleVoice();
+    utterance.lang = voice && voice.lang ? voice.lang : "en-GB";
+    utterance.rate = 0.92;
+    utterance.pitch = 1.06;
+    if(voice) utterance.voice = voice;
+    setTimeout(function(){ speechSynthesis.speak(utterance); }, 80);
+  };
+  if(!speechSynthesis.getVoices().length){
+    const once = function(){
+      speechSynthesis.removeEventListener("voiceschanged", once);
+      say();
+    };
+    speechSynthesis.addEventListener("voiceschanged", once);
+    speechSynthesis.getVoices();
+    setTimeout(function(){ if(speechSynthesis.getVoices().length) say(); }, 300);
+    return;
+  }
+  say();
+}
+function clamp(k){ return Math.max(0, Math.min(1, k)); }
+function mix(a,b,k){ return a+(b-a)*k; }
+function phase(t,a,b){ return clamp((t-a)/(b-a)); }
+function disease(){ return DISEASES.find(function(d){ return d.id===diseaseId; }) || DISEASES[0]; }
+const INSET = {
+  tbi:{src:"scans/edh.jpg", alt:"Extradural blood on a head CT"},
+  sah:{src:"cts/sah.jpg", alt:"Subarachnoid blood on a head CT"},
+  stroke:{src:"scans/early.png", alt:"Early ischemic change on a head CT"},
+  ich:{src:"scans/ich-bg.png", alt:"Deep hemorrhage on a head CT"},
+  se:{src:"scans/dwi.png", alt:"Cortical signal on diffusion MRI"},
+  icp:{src:"scans/ich-shift.png", alt:"Mass effect and midline shift"},
+  hydro:{src:"scans/hydro.png", alt:"Enlarged ventricles"},
+  cns:{src:"mris/meningitis.jpg", alt:"Meningeal signal on MRI"},
+  cvt:{src:"mris/cvt.jpg", alt:"Cerebral venous thrombosis imaging"},
+  hie:{src:"scans/dwi.png", alt:"Restricted diffusion after hypoxia"},
+  death:{src:"scans/normal.jpg", alt:"Non-contrast head CT"}
+};
+function insetHtml(d){
+  const im = INSET[d.id];
+  if(!im) return "";
+  return '<img class="inset" src="'+esc(im.src)+'" alt="'+esc(im.alt)+'">';
+}
+function thumbHtml(d){
+  const im = INSET[d.id];
+  if(!im) return "";
+  return '<img src="'+esc(im.src)+'" alt="'+esc(im.alt)+'">';
+}
+function showDef(id){ return SHOWS[id]; }
+
+const CT_SPOTS = [
+  {id:"sdh", title:"Acute subdural", text:"A crescent of acute blood over the hemisphere. It can cross suture lines. Mass effect and shift decide the pace."},
+  {id:"shift", title:"Midline shift", text:"The septum between the frontal horns is pushed off the midline. Shift is a sign of mass effect, not a diagnosis by itself."},
+  {id:"cistern", title:"Basal cisterns", text:"Compressed or absent basal cisterns mean the brain is tight. This is a pressure emergency."},
+  {id:"contusion", title:"Contusion", text:"Hemorrhagic bruising, often frontal or temporal, and often worse on the second scan than the first."},
+  {id:"ivh", title:"Blood in the ventricle", text:"Blood inside a ventricle can block CSF flow. That is one reason an external drain is considered."}
+];
+
+const SHOWS = {
+  evdB:{dur:43.19, clip:"neuro/evd.mp4", captioned:true, steps:[
+    {t:0, title:"Entry site", text:"Identify the appropriate entry site, usually Kocher's point, followed by sterile preparation and local anesthesia."},
+    {t:9.69, title:"Incision and burr hole", text:"A small incision is made in the scalp, and a burr hole is drilled through the skull."},
+    {t:14.56, title:"Advance the catheter", text:"The dura is opened, and a catheter is carefully advanced into the lateral ventricle, typically the frontal horn, following a trajectory toward the ipsilateral medial canthus and external auditory meatus."},
+    {t:27.27, title:"Connect and level", text:"Once cerebrospinal fluid flows freely, the catheter is secured to the scalp, connected to the drainage system, and leveled to a set height relative to the external auditory canal for controlled cerebrospinal fluid drainage and intracranial pressure monitoring."}
+  ]},
+  ett:{dur:24.04, clip:"neuro/proc/ett.mp4?v=20261122g", poster:"neuro/proc/ett.jpg", steps:[
+    {t:0, title:"A secure airway", text:"Endotracheal intubation establishes a secure airway for controlled ventilation and oxygenation. The neck view shows the larynx and the trachea in front of the cervical vertebrae."},
+    {t:6, title:"See the cords", text:"After preparation and pre-oxygenation, the laryngoscope blade lifts the tongue and epiglottis and brings the glottic opening into view. The tube is advanced under direct vision, not blindly."},
+    {t:10, title:"Through the cords", text:"The tube passes between the vocal cords and into the trachea."},
+    {t:14, title:"The cuff", text:"The cuff sits just below the cords and is inflated to seal the airway."},
+    {t:18, title:"Confirm and ventilate", text:"A sustained capnography waveform confirms the tube is in the trachea. Both lungs expand. Then secure the tube and reassess ventilation. In brain injury, do not hyperventilate as a routine."}
+  ]},
+  craniB:{dur:25, clip:"neuro/crani-user.mp4?v=attach4", poster:"neuro/crani-poster.jpg", captioned:true, steps:[
+    {t:0, title:"Intracranial hypertension", text:"Severe cerebral edema can cause intracranial hypertension, compromising cerebral perfusion and risking secondary brain injury."},
+    {t:4, title:"Surgical exposure", text:"Decompressive craniectomy creates additional intracranial volume when indicated for refractory intracranial hypertension. It is a neurosurgical operation, not a bedside procedure."},
+    {t:8, title:"Bone flap", text:"A sufficiently large bone flap is removed to permit expansion of the swollen brain."},
+    {t:14, title:"Dural opening", text:"Expansile duraplasty provides additional space. In this illustration the pressure falls as the brain expands."},
+    {t:20, title:"Afterwards", text:"Postoperative care focuses on intracranial pressure, cerebral perfusion, hemodynamics, and complications, including bleeding, infection, hydrocephalus, and later the syndrome of the trephined."}
+  ]},
+  crani:{dur:15.04, clip:"neuro/proc/crani.mp4?v=20261122g", poster:"neuro/proc/crani.jpg", captioned:true, alt:"craniB", steps:[
+    {t:0, title:"Refractory intracranial pressure", text:"Pressure stays high despite medical measures, and neurosurgery has chosen surgery. The scalp incision is planned over the side that needs the most room."},
+    {t:2.5, title:"Craniectomy and bone flap removal", text:"A large bone flap is removed so the swollen brain can expand outwards instead of being pushed down through the tentorium and foramen magnum."},
+    {t:7.5, title:"Dural opening and duraplasty", text:"The dura is opened and left loose or patched (duraplasty), because a tight dura would still compress the brain."},
+    {t:12.5, title:"Scalp closure and later cranioplasty", text:"The scalp is closed over the swollen brain. The bone is replaced later, in a cranioplasty, once the swelling has settled."}
+  ]},
+  evd:{dur:15.04, clip:"neuro/proc/evd.mp4?v=20261122g", poster:"neuro/proc/evd.jpg", alt:"evdB", steps:[
+    {t:0, title:"The target", text:"The lateral ventricle is the target. A scan shows where the ventricles are and whether they are enlarged."},
+    {t:2.5, title:"Incision and burr hole", text:"A small scalp incision, usually at Kocher point, and a burr hole through the skull."},
+    {t:7.5, title:"Catheter into the ventricle", text:"The dura is opened and the catheter is advanced into the frontal horn. CSF flowing back confirms the position."},
+    {t:10, title:"Connect and drain", text:"The catheter is tunnelled, secured and connected to a closed drainage system. The chamber is levelled to a set height relative to the external auditory canal to control drainage and to measure intracranial pressure."}
+  ]},
+  lp:{dur:15.04, clip:"neuro/proc/lp.mp4?v=20261122g", poster:"neuro/proc/lp.jpg", steps:[
+    {t:0, title:"Position", text:"The patient lies on their side with knees drawn up and the back curved, so the lumbar spinous processes open apart. The level is below the end of the spinal cord."},
+    {t:2.5, title:"The needle", text:"After skin preparation and local anaesthetic, the needle passes between two spinous processes, through the ligaments, into the CSF space."},
+    {t:7.5, title:"Collect the CSF", text:"CSF drips into sterile tubes in order: cells, protein and glucose, culture. Measure the opening pressure first when it will change the decision."},
+    {t:12.5, title:"Withdraw and dress", text:"The needle is withdrawn and the site covered. Watch for headache, back pain, and any new neurological change."}
+  ]},
+  coil:{dur:15.04, clip:"neuro/proc/coil.mp4?v=20261122g", poster:"neuro/proc/coil.jpg", steps:[
+    {t:0, title:"The aneurysm", text:"A saccular aneurysm is a thin-walled sac on a branch point of the circle of Willis. After rupture it has to be secured, or it will bleed again."},
+    {t:2.5, title:"Endovascular coiling", text:"A microcatheter is passed from an arterial puncture, through the vessels, into the aneurysm sac."},
+    {t:5, title:"Packing the coils", text:"Metal coils are released into the sac until blood no longer flows into it."},
+    {t:7.5, title:"Surgical clipping", text:"The open alternative. After a craniotomy, a clip is placed across the neck of the aneurysm."},
+    {t:12.5, title:"Two ways to secure it", text:"Coiling fills the sac from within. Clipping shuts it off from outside. The neurovascular team chooses by the shape and site of the aneurysm and by the patient."}
+  ]},
+  evt:{dur:15.04, clip:"neuro/proc/evt.mp4?v=20261122g", poster:"neuro/proc/evt.jpg", steps:[
+    {t:0, title:"The occlusion", text:"A clot blocks a large intracranial artery and the territory beyond it is starving."},
+    {t:2.5, title:"Reaching the clot", text:"A wire and microcatheter are passed from an arterial puncture up to the clot and across it."},
+    {t:7.5, title:"Stent retriever", text:"The stent retriever opens inside the clot and entangles it."},
+    {t:10, title:"Retrieval", text:"The device and the clot are drawn back together into the catheter and removed."},
+    {t:12.5, title:"Reperfusion", text:"Flow returns. The time to reperfusion decides how much brain survives."}
+  ]},
+  bolt:{dur:15.04, clip:"neuro/proc/bolt.mp4?v=20261122g", poster:"neuro/proc/bolt.jpg", steps:[
+    {t:0, title:"The pressure sensor", text:"A parenchymal monitor is a thin probe that sits in brain tissue and measures pressure. It does not drain CSF."},
+    {t:3.5, title:"Small incision and burr hole", text:"A small scalp incision and a burr hole, usually frontal, after coagulation has been corrected."},
+    {t:5.5, title:"Placing the probe", text:"The probe passes through the hole and the dura into the brain substance."},
+    {t:8.75, title:"Connect", text:"The cable runs to the bedside monitor."},
+    {t:10, title:"Read the numbers", text:"An ICP of 24 mmHg with a mean arterial pressure of 85 mmHg gives a cerebral perfusion pressure of 61 mmHg. An ICP above 22 mmHg is the usual threshold to treat. The trend and the patient matter more than one number."}
+  ]},
+  shunt:{dur:15.04, clip:"neuro/proc/shunt.mp4?v=20261122g", poster:"neuro/proc/shunt.jpg", steps:[
+    {t:0, title:"Hydrocephalus", text:"CSF builds up in enlarged ventricles. An external drain is temporary. A shunt is an implanted, lasting route for the fluid."},
+    {t:2.5, title:"Burr hole", text:"A small burr hole opens the skull."},
+    {t:3.75, title:"The ventricular catheter", text:"The ventricular catheter is passed through the hole into the lateral ventricle."},
+    {t:6.25, title:"The valve", text:"A valve behind the ear controls how fast CSF leaves the ventricle."},
+    {t:7.5, title:"Tunnel under the skin", text:"The distal catheter is tunnelled under the skin, down the neck and chest, to the abdomen."},
+    {t:8.75, title:"The peritoneal end", text:"Through a small abdominal incision, the tip is placed in the peritoneal cavity."},
+    {t:11.25, title:"The complete path", text:"CSF now flows from the ventricle, through the valve, to the peritoneum, where it is absorbed."}
+  ]},
+  vent:{dur:15.04, clip:"neuro/proc/vent.mp4?v=20261122g", poster:"neuro/proc/vent.jpg", steps:[
+    {t:0, title:"The ventilated patient", text:"After intubation the patient is on controlled ventilation, with an arterial line for pressure and blood gases."},
+    {t:2.5, title:"Set the ventilator", text:"Rate and tidal volume are set to hold carbon dioxide in the target range. Hypoxia and hypotension are avoided at the same time."},
+    {t:7.5, title:"Arterial gas", text:"A sample from the arterial line gives PaCO₂, PaO₂ and pH. End-tidal CO₂ is only a guide to it."},
+    {t:10, title:"Read the PaCO₂", text:"A PaCO₂ of 62 mmHg with a pH of 7.27 is hypercapnia with acidosis. In a swollen brain it widens cerebral vessels and raises intracranial pressure."},
+    {t:12.5, title:"The target", text:"Aim for normocapnia, a PaCO₂ of about 35–45 mmHg. Hyperventilation is only a brief bridge for impending herniation, because the vessels narrow and cerebral blood flow can fall."}
+  ]},
+  ventSE:{dur:15.04, clip:"neuro/proc/vent.mp4?v=20261122g", poster:"neuro/proc/vent.jpg", steps:[
+    {t:0, title:"The ventilated patient", text:"The airway is secured for refractory status epilepticus. The patient is on controlled ventilation, with an arterial line for pressure and blood gases."},
+    {t:2.5, title:"Set the ventilator", text:"Oxygenation is secured first. Rate and tidal volume then follow the gas, and anaesthetic infusions are expected to lower the blood pressure and the respiratory drive."},
+    {t:7.5, title:"Arterial gas", text:"A sample from the arterial line gives PaCO\u2082, PaO\u2082 and pH. Prolonged seizures and low oxygen leave a lactic acidosis, which the gas shows."},
+    {t:10, title:"Read the PaCO\u2082", text:"A PaCO\u2082 of 62 mmHg with a pH of 7.27 is hypercapnia with acidosis. Fix the ventilation first, and do not blame the acidosis on the seizure alone."},
+    {t:12.5, title:"The target", text:"Aim for normal oxygen and a PaCO\u2082 of about 35\u201345 mmHg, and keep the EEG running, because the seizures may continue without any movement."}
+  ]},
+  apneaGas:{dur:15.04, clip:"neuro/proc/vent.mp4?v=20261122g", poster:"neuro/proc/vent.jpg", steps:[
+    {t:0, title:"The ventilated patient", text:"Brain death is determined in a patient on a ventilator, with an arterial line for pressure and blood gases."},
+    {t:2.5, title:"The ventilator", text:"During the apnoea test the ventilator is disconnected or set to a protocol-defined mode, with oxygen supplied. Only a credentialed examiner does this."},
+    {t:7.5, title:"Arterial gas", text:"A sample from the arterial line gives the PaCO\u2082 and the pH. A baseline value is taken first, and gases are repeated during the test."},
+    {t:10, title:"Read the PaCO\u2082", text:"The protocol target is commonly a PaCO\u2082 of 60 mmHg or more, and 20 mmHg above baseline, with a pH below 7.30. The monitor here shows 62 mmHg and 7.27."},
+    {t:12.5, title:"No effort to breathe", text:"If there is no respiratory effort at that target, the test supports brain death. Any breath means the test is negative. If the patient becomes unstable, the test is stopped and the ventilator is restored."}
+  ]},
+  cvc:{dur:15.04, clip:"neuro/proc/cvc.mp4?v=20261122g", poster:"neuro/proc/cvc.jpg", steps:[
+    {t:0, title:"Ultrasound", text:"The probe shows the internal jugular vein beside the carotid artery. The vein compresses. The artery pulses and does not."},
+    {t:2.5, title:"Needle into the vein", text:"The needle is followed on the screen as it enters the vein."},
+    {t:5, title:"Guidewire", text:"A guidewire passes through the needle into the vein (the Seldinger technique)."},
+    {t:7.5, title:"Dilate and thread", text:"A small skin nick, a dilator, then the catheter is slid over the wire. The wire is held at all times."},
+    {t:10, title:"Tip position", text:"The tip lies in the lower superior vena cava. Confirm the position and look for a pneumothorax before anything caustic is infused."}
+  ]},
+  ct:{dur:12, inspect:true, steps:CT_SPOTS.map(function(s,i){ return {t:i*2.2, title:s.title, text:s.text}; })},
+  art:{dur:15.04, clip:"neuro/proc/art.mp4?v=20261122g", poster:"neuro/proc/art.jpg", steps:[
+    {t:0, title:"Ultrasound", text:"Ultrasound finds the radial artery at the wrist and shows the veins and tendons around it."},
+    {t:2.5, title:"The anatomy", text:"The radial artery runs on the thumb side of the wrist. The ulnar artery supplies the hand as well, so a good collateral flow is checked first."},
+    {t:3.75, title:"Puncture", text:"The needle enters the artery at a shallow angle, aimed along the vessel under ultrasound."},
+    {t:6.25, title:"Flashback and advance", text:"Bright, pulsatile blood flashes back. The catheter is advanced off the needle into the artery."},
+    {t:8.75, title:"Check the line", text:"A syringe confirms free arterial flow. The line is flushed and secured."},
+    {t:11.25, title:"The waveform", text:"The catheter is connected to a flushed transducer levelled at the heart. The monitor shows beat-to-beat pressure, here 120/70 with a mean of 87 mmHg. Watch the hand, and remove the line when it stops guiding treatment."}
+  ]},
+  clock:{dur:15.04, clip:"neuro/proc/clock.mp4?v=20261122g", poster:"neuro/proc/clock.jpg", alt:"clockB", steps:[
+    {t:0, title:"Last known well", text:"A sudden deficit. The clock starts at the last time the patient was known to be well, not when the symptoms were found."},
+    {t:2, title:"The clock runs", text:"A vessel is blocked and the brain beyond it is starved of blood. Every minute costs neurons, so the treatment window is counted in hours."},
+    {t:5.5, title:"Glucose and examination", text:"A bedside glucose is checked at once, because hypoglycaemia mimics stroke. The deficit is scored and the onset time is confirmed."},
+    {t:7.5, title:"Non-contrast CT", text:"An urgent CT head excludes haemorrhage. No thrombolysis is given until it does."},
+    {t:9.5, title:"Alteplase", text:"Within 4.5 hours, and with the exclusions checked, alteplase is infused (0.9 mg/kg, maximum 90 mg, 10% as a bolus). It lyses the fresh clot."},
+    {t:12, title:"Time is brain", text:"The vessel reopens and the threatened tissue is saved. The earlier the treatment, the more brain is rescued."}
+  ]},
+  clockB:{dur:9, steps:[
+    {t:0, title:"The clock", text:"Time starts at last known well, not at the moment the patient was found."},
+    {t:3, title:"Thrombolysis", text:"Alteplase is considered up to 4.5 hours when exclusions have been checked. The dose is 0.9 mg/kg, maximum 90 mg."},
+    {t:6, title:"Thrombectomy", text:"A large-vessel occlusion may still be treated by mechanical thrombectomy on a longer imaging-selected clock."}
+  ]},
+  tbiPrimary:{dur:8, steps:[
+    {t:0, title:"Primary injury", text:"The impact tears axons and vessels and bruises cortex. This damage is already done when the patient arrives."},
+    {t:3, title:"Coup and contrecoup", text:"Injury is at the impact and often opposite it, where the brain rebounds."}
+  ]},
+  tbiSecond:{dur:9, steps:[
+    {t:0, title:"Secondary injury", text:"The hours after trauma decide how much more brain is lost."},
+    {t:2, title:"The drivers", text:"Hypoxia, hypotension, swelling, seizures and raised pressure extend the damage. These are the targets of care."}
+  ]},
+  edema:{dur:8, steps:[
+    {t:0, title:"Oedema", text:"Cytotoxic and vasogenic swelling increase brain volume."},
+    {t:3, title:"The box", text:"The skull does not expand. After a point, small increases in volume cause large increases in pressure."}
+  ]},
+  cpp:{dur:8, steps:[
+    {t:0, title:"Perfusion pressure", text:"Cerebral perfusion pressure is mean arterial pressure minus intracranial pressure."},
+    {t:3, title:"The fall", text:"If pressure inside the skull rises and blood pressure does not, the brain is under-perfused."}
+  ]},
+  icp:{dur:9, steps:[
+    {t:0, title:"Compliance", text:"Early volume is tolerated. The pressure curve then steepens."},
+    {t:4, title:"Clinical meaning", text:"A patient can look stable and then deteriorate quickly once that steep part is reached."}
+  ]},
+  hern:{dur:8, steps:[
+    {t:0, title:"Across the tentorium", text:"The medial temporal lobe is forced through the tentorial opening."},
+    {t:3, title:"The pupil", text:"The oculomotor nerve is compressed. The pupil on that side enlarges. The opposite limbs become weak."}
+  ]},
+  sahRupture:{dur:9, steps:[
+    {t:0, title:"The sac", text:"An aneurysm forms at a branch point. The dome is weakest."},
+    {t:4, title:"Rupture", text:"Blood leaves the artery at arterial pressure and enters the subarachnoid space."}
+  ]},
+  sahBlood:{dur:8, steps:[
+    {t:0, title:"Where the blood goes", text:"Blood fills the basal cisterns and can track into the ventricles or the brain itself."}
+  ]},
+  sahIcp:{dur:8, steps:[
+    {t:0, title:"The pressure spike", text:"Intracranial pressure can jump at the moment of rupture. Cerebral blood flow can briefly stop. That is one mechanism of the sudden coma."}
+  ]},
+  ebi:{dur:8, steps:[
+    {t:0, title:"Early brain injury", text:"The first 72 hours bring global inflammation, microcirculatory failure and ionic injury, not only the effect of the clot."}
+  ]},
+  hydro:{dur:8, steps:[
+    {t:0, title:"Hydrocephalus", text:"Blood blocks CSF pathways. The ventricles enlarge. The patient becomes sleepier, and an external drain is then considered."}
+  ]},
+  spasm:{dur:8, steps:[
+    {t:0, title:"Vasospasm", text:"From about day 3, and for up to two weeks, arteries can narrow. This is a radiographic finding."}
+  ]},
+  dci:{dur:8, steps:[
+    {t:0, title:"Delayed cerebral ischaemia", text:"A new deficit or a fall in consciousness in that window. Angiographic spasm explains only part of it. Treat the patient, not only the picture of the artery."}
+  ]},
+  mca:{dur:9, steps:[
+    {t:0, title:"Occlusion", text:"Clot lodges in the middle cerebral stem or one of its divisions."},
+    {t:4, title:"The territory", text:"Face and arm are weak. In the dominant hemisphere, language fails. The leg may be relatively spared because it is anterior-cerebral cortex."}
+  ]},
+  nimo:{dur:8, steps:[
+    {t:0, title:"What it does", text:"Nimodipine is a calcium-channel blocker used enterally after aneurysmal subarachnoid haemorrhage."},
+    {t:3, title:"How it is given", text:"60 mg every 4 hours for 21 days, if the blood pressure allows. It is not an intravenous drug in ordinary practice. It does not replace securing the aneurysm."}
+  ]},
+  osm:{dur:8, steps:[
+    {t:0, title:"Osmotherapy", text:"Mannitol or hypertonic saline pulls water out of brain tissue for a time. Watch sodium, osmolality, volume and the clinical response."}
+  ]},
+  benzo:{dur:8, steps:[
+    {t:0, title:"First drug", text:"A benzodiazepine stops the seizure. Lorazepam 4 mg intravenously, repeated once, is the usual adult teaching dose. Intramuscular midazolam if there is no vein."}
+  ]},
+  heparin:{dur:9, steps:[
+    {t:0, title:"The sinus", text:"Thrombus in a dural sinus blocks venous outflow."},
+    {t:3, title:"Anticoagulation", text:"Heparin is the usual treatment, including when a modest venous haemorrhage is already present. Worsening clot, falling consciousness or refractory pressure raises the question of endovascular removal in a specialist centre."}
+  ]},
+  reverse:{dur:8, steps:[
+    {t:0, title:"Stop the bleeding", text:"Reverse anticoagulation with the specific agent. Lower systolic pressure smoothly toward about 140 if it is high. Avoid a crash fall."}
+  ]}
+};
+
+function evdTopic(indication){
+  return {id:"evd", name:"External ventricular drain", show:"evd",
+    indication:indication,
+    prerequisites:["A scan that shows the target ventricle","A plan for coagulation","A sterile field and a trained operator","Consent when the situation allows"],
+    risks:["Haemorrhage along the tract","Infection and ventriculitis","Catheter in the wrong place","Over-drainage"],
+    specialist:"The film shows the entry, the pass into the ventricle, and the drainage system."};
+}
+function proc(id, name, show, indication, prerequisites, risks){
+  return {id:id, name:name, show:show, indication:indication, prerequisites:prerequisites, risks:risks,
+    specialist:""};
+}
+
+const DISEASES = [
+  {id:"tbi", name:"TBI", full:"Traumatic brain injury",
+    overview:{definition:"Brain dysfunction caused by an external force. Severity is grouped by the Glasgow coma scale: mild 13–15, moderate 9–12, severe 3–8.", classification:"Primary damage occurs at impact. Secondary damage occurs afterwards from hypoxia, hypotension, swelling, seizures and pressure. Lesions may be focal, diffuse, closed or penetrating.", significance:"The injury already done cannot be undone. Care is aimed at preventing the next injury and finding lesions that need an operation."},
+    anatomy:{note:"The ventricles, the tentorium and the brainstem are the landmarks for pressure, drains and herniation.", labels:["Lateral ventricle","Third ventricle","Tentorium cerebelli","Midbrain","Oculomotor nerve (III)"]},
+    etiology:["Falls, especially in older adults and on anticoagulants","Road traffic collisions","Assault and penetrating injury","Alcohol and other intoxicants, which also confound the examination"],
+    path:[
+      {id:"primary", name:"Primary injury", show:"tbiPrimary", link:"The bruise and the torn axons are the starting deficit."},
+      {id:"second", name:"Secondary injury", show:"tbiSecond", link:"Hypoxia and hypotension double the harm. They are treated aggressively."},
+      {id:"edema", name:"Cerebral oedema", show:"edema", link:"Swelling raises pressure and can force herniation."},
+      {id:"cpp", name:"Disturbed perfusion", show:"cpp", link:"Keep blood pressure up and pressure inside the skull down."},
+      {id:"icp", name:"Raised intracranial pressure", show:"icp", link:"Once compliance is lost, deterioration is sudden."},
+      {id:"hern", name:"Herniation", show:"hern", link:"A new dilated pupil is a compression emergency."}
+    ],
+    clinical:[
+      {sign:"Falling consciousness", mechanism:"Rising pressure, a new mass, a seizure, or hypoxia."},
+      {sign:"Unequal pupil", mechanism:"Oculomotor nerve compressed at the tentorial edge, usually on the side of the mass."},
+      {sign:"Hemiparesis", mechanism:"The opposite corticospinal pathway, or the peduncle pressed against the tentorium."},
+      {sign:"Battle sign, raccoon eyes, CSF leak", mechanism:"Basal skull fracture. Do not pack a CSF leak blindly."}
+    ],
+    invest:[
+      {test:"CT head", look:"Blood, shift, cisterns, vault fractures, foreign bodies. Repeat if the patient changes."},
+      {test:"CT cervical spine", look:"Do not clear the neck by wishful thinking in a comatose patient."},
+      {test:"Glucose, coagulation, alcohol, pregnancy when relevant", look:"A reversible metabolic coma can sit beside a real injury."}
+    ],
+    ddx:[
+      {name:"Ischaemic stroke", split:"A sudden deficit without trauma. CT is different. History of a fall may be the consequence, not the cause."},
+      {name:"Seizure and a post-ictal state", split:"Look for bites, incontinence and a known epilepsy. Still scan if trauma or the story is poor."},
+      {name:"Intoxication", split:"It explains drowsiness badly and a blown pupil not at all."}
+    ],
+    algo:["Airway, oxygen, and a blood pressure that you would accept in theatre","Immobilise the spine until it is cleared","Urgent CT if the coma scale is low, there is a focal sign, a seizure, anticoagulation, or worsening","Reverse anticoagulation and call neurosurgery for a surgical mass","Prevent hypoxia, hypotension and fever. Treat seizures. Escalate osmotherapy and a drain or surgery for refractory pressure"],
+    meds:[
+      {id:"osm", name:"Hyperosmolar therapy", show:"osm", mech:"Pulls water out of brain tissue.", indication:"A bridge for rising pressure or herniation.", dose:"Mannitol 0.25–1 g/kg, or hypertonic saline through suitable access.", harm:"Volume loss, renal injury, sodium swings. Not a substitute for an operation that is indicated."},
+      {id:"benzo", name:"Benzodiazepine", show:"benzo", mech:"Stops seizure activity.", indication:"A witnessed seizure.", dose:"Lorazepam 4 mg intravenously, once repeated if needed.", harm:"Respiratory depression. Be ready to support the airway."}
+    ],
+    procedures:[
+      proc("ett","Endotracheal intubation","ett","The patient cannot protect the airway, or ventilation must be controlled to protect the brain.",["Monitoring","A plan that avoids hypoxia and hypotension","Cervical spine held if not cleared"],["Failed airway","Hypotension on induction","Right main bronchus"]),
+      proc("vent","Ventilation and PaCO\u2082 control","vent","After intubation, carbon dioxide is aimed for, not left to chance. It changes cerebral blood flow.",["An arterial line or reliable blood gas access","End-tidal CO\u2082 monitoring"],["Hypercapnia, which raises intracranial pressure","Over-ventilation, which can cause cerebral ischaemia","Hypoxia"]),
+      evdTopic("Blood in the ventricles, hydrocephalus, or a need to measure and drain when pressure is part of the problem."),
+      proc("bolt","Parenchymal ICP monitor","bolt","Pressure monitoring when a drain is not the right catheter, in a patient being managed for severe injury.",["Coagulation plan","A trained operator"],["Haemorrhage","Infection","A number that is disbelieved or worshipped"]),
+      proc("crani","Decompressive craniectomy","crani","A surgical mass, or intracranial pressure that does not respond, in a patient selected by neurosurgery.",["Imaging","Theatre, not the ward"],["Bleeding","Infection","Later hydrocephalus and the syndrome of the trephined"]),
+      proc("ct","Emergency CT reading","ct","Every moderate or severe injury, and any mild injury with a red flag.",["The patient is safe to travel, or is escorted"],["A normal early scan does not retire a worsening patient"]),
+      proc("art","Arterial line","art","Beat-to-beat pressure while perfusion is being defended.",["Ultrasound if the pulse is not obvious"],["Ischaemia of the hand","Infection"]),
+      proc("cvc","Central venous catheter","cvc","Reliable access for selected infusions. Not an automatic step.",["Ultrasound"],["Arterial puncture","Pneumothorax","Infection"])
+    ],
+    monitor:["Glasgow coma scale and pupils, recorded as numbers not adjectives","End-tidal carbon dioxide once intubated, usually aimed near 35–40 mmHg, not chronic hyperventilation","Arterial pressure. Cerebral perfusion pressure is mean arterial pressure minus intracranial pressure","Temperature, sodium, glucose, haemoglobin"],
+    complications:[
+      {name:"Herniation", mechanism:"A mass or swelling forces brain across a fixed edge.", recognition:"New dilated pupil, falling consciousness, posturing.", management:"Osmotherapy, airway, urgent surgical review. Do not wait for the next ward round."},
+      {name:"Seizures", mechanism:"Irritated cortex.", recognition:"Overt convulsions or unexplained swings.", management:"Benzodiazepine, then search for a new mass. Routine long prophylaxis is not for every injury."},
+      {name:"Ventriculitis", mechanism:"A drain is a foreign body.", recognition:"Fever, falling consciousness, a worsening CSF profile.", management:"Cultures and antibiotics. Involve neurosurgery about the catheter."}
+    ],
+    prognosis:"Outcome tracks age, pupils, motor score, hypoxia, hypotension and the scan. A first-day verdict is often wrong. Rehabilitation starts while the patient is still in the unit.",
+    rehab:"Physiotherapy, speech, mood and return to driving or work are planned, not hoped for.",
+    case:{stem:"A 42-year-old falls from a ladder. On arrival the coma scale is 7. The right pupil is 6 mm and poorly reactive. Blood pressure is 90/50. CT has not been done. What is the first priority?",
+      choices:[{id:"a", label:"Intubate, restore blood pressure, then scan on the way to neurosurgery"},{id:"b", label:"A large dose of mannitol and wait for the scan report before treating the airway"},{id:"c", label:"Hyperventilate to a carbon dioxide of 20 and defer the blood pressure"},{id:"d", label:"Diagnostic lumbar puncture to exclude subarachnoid blood"}],
+      answer:"a", why:"Hypoxia and hypotension are secondary injuries happening now. The airway and the blood pressure come first, then the scan and the surgeon. Mannitol is a bridge, not a substitute. Extreme hyperventilation starves the brain. A lumbar puncture in this patient can kill."},
+    quiz:[
+      {q:"Cerebral perfusion pressure equals", choices:["Mean arterial pressure minus intracranial pressure","Systolic pressure minus heart rate","Intracranial pressure minus mean arterial pressure"], answer:0, why:"CPP = MAP − ICP."},
+      {q:"A new dilated pupil on the side of a mass most often means", choices:["Oculomotor compression at the tentorial edge","A retinal detachment","Morphine"], answer:0, why:"The third nerve runs at the tentorial edge."}
+    ],
+    refs:["Brain Trauma Foundation. Guidelines for the Management of Severe Traumatic Brain Injury, 4th edition.","Practice simulator already on this hub: TBI interactive simulator."],
+    sim:"TBI_Interactive_Simulator_v5_ICP_Anisocoria.html", work:"neuro-workstation.html?v=20261029a#tbi"},
+
+  {id:"sah", name:"SAH", full:"Subarachnoid haemorrhage",
+    overview:{definition:"Bleeding into the subarachnoid space, most often from a ruptured saccular aneurysm. It presents with a sudden, maximal headache, collapse, or both.", classification:"Clinical grade, commonly Hunt and Hess or World Federation of Neurological Surgeons, plus the amount of blood on CT, which relates to later spasm and delayed ischaemia.", significance:"Two clocks run at once: rebleeding in the first hours, and delayed ischaemia in the first two weeks."},
+    anatomy:{note:"The circle of Willis is where most aneurysms sit. The ventricles are where hydrocephalus declares itself.", labels:["Anterior communicating artery","Posterior communicating artery","Middle cerebral artery (M1-segment)","Basilar artery","Lateral ventricle"]},
+    etiology:["Ruptured saccular aneurysm, the usual cause of spontaneous SAH","Hypertension, smoking, family history, polycystic kidney disease","Trauma, perimesencephalic venous bleeds, arteriovenous malformations and vasculitis are the other stories","A negative CT does not retire a typical sudden headache. Lumbar puncture or further vascular imaging still has a role in the right window."],
+    path:[
+      {id:"rupture", name:"Aneurysm formation and rupture", show:"sahRupture", link:"Secure the aneurysm so it does not rupture again."},
+      {id:"blood", name:"Blood in the subarachnoid space", show:"sahBlood", link:"The CT pattern and the vessel study identify the cause."},
+      {id:"spike", name:"Acute pressure elevation", show:"sahIcp", link:"Explains sudden coma. Airway and blood pressure first."},
+      {id:"ebi", name:"Early brain injury", show:"ebi", link:"The first three days are not a quiet interval."},
+      {id:"hydro", name:"Hydrocephalus", show:"hydro", link:"A sleepy patient may need an external drain."},
+      {id:"spasm", name:"Vasospasm", show:"spasm", link:"A narrowed artery on imaging, usually after day 3."},
+      {id:"dci", name:"Delayed cerebral ischaemia", show:"dci", link:"A new clinical deficit. Nimodipine, euvolaemia and induced pressure are the medical tools."}
+    ],
+    clinical:[
+      {sign:"Thunderclap headache", mechanism:"Blood under arterial pressure in the CSF space."},
+      {sign:"Collapse or coma", mechanism:"The intracranial pressure spike at rupture."},
+      {sign:"Third-nerve palsy", mechanism:"A posterior communicating aneurysm pressing the nerve. Pupil involved until proved otherwise."},
+      {sign:"New deficit in week one or two", mechanism:"Delayed cerebral ischaemia until proved otherwise."}
+    ],
+    invest:[
+      {test:"Non-contrast CT", look:"Blood in the cisterns. Sensitivity falls as hours pass."},
+      {test:"CT or catheter angiography", look:"Find the aneurysm. Know which sac bled if there are several."},
+      {test:"Lumbar puncture", look:"If CT is negative and the story is strong, look for bilirubin, not only red cells, in the right time window."}
+    ],
+    ddx:[
+      {name:"Thunderclap migraine or reversible vasoconstriction", split:"Still image the vessels. Do not diagnose migraine in a first maximal sudden headache without a work-up."},
+      {name:"Pituitary apoplexy", split:"Headache, eye signs and cortisol failure. A different scan pattern."},
+      {name:"Bacterial meningitis", split:"Fever and a stiff neck without a sudden maximal onset. CSF is the test when it is safe."}
+    ],
+    algo:["Airway and a blood pressure that is high enough to perfuse and not so high that the unsecured aneurysm rebleeds","Urgent CT, then vascular imaging","Nimodipine enterally, and secure the aneurysm early in a centre that can","External drain for hydrocephalus","Watch the delayed-ischaemia window. Treat a new deficit as ischaemia until proved otherwise"],
+    meds:[
+      {id:"nimo", name:"Nimodipine", show:"nimo", mech:"Calcium-channel blockade in cerebral vessels and, possibly, a cellular protective effect.", indication:"Aneurysmal subarachnoid haemorrhage.", dose:"60 mg enterally every 4 hours for 21 days. If pressure falls, 30 mg every 2 hours is a common adjustment.", harm:"Hypotension. It is not given as an ordinary intravenous infusion."}
+    ],
+    procedures:[
+      evdTopic("Hydrocephalus or intraventricular blood with a falling conscious level."),
+      proc("coil","Securing the aneurysm","coil","A ruptured aneurysm needs to be coiled or clipped so it does not bleed again.",["A neurovascular centre","A secured airway if the grade is poor"],["Thromboembolism","Rupture during the procedure","A residual neck"]),
+      proc("vent","Ventilation and PaCO\u2082 control","vent","A poor-grade patient is intubated to protect the airway. Carbon dioxide is then held in the normal range, because it changes cerebral blood flow when the brain is already at risk.",["An arterial line or reliable blood gas access","End-tidal CO\u2082 monitoring"],["Hypercapnia, which raises intracranial pressure","Over-ventilation, which narrows vessels and can add to delayed ischaemia","Hypoxia"]),
+      proc("ct","Reading the first CT","ct","Blood in cisterns, ventricle size, and an associated haematoma.",["The patient can travel safely"],["A negative early CT does not end a classic story"]),
+      proc("lp","Lumbar puncture","lp","A classic story with a negative CT. The CSF is checked for blood pigment (xanthochromia) at the right time after the headache.",["CT first, within the window that makes it reliable","Safe coagulation","No mass effect"],["Herniation if a mass or tight brain was missed","A traumatic tap that confuses the result","Post-LP headache"]),
+      proc("art","Arterial line","art","Blood pressure has to stay between two dangers: rebleeding before the aneurysm is secured, and ischaemia once delayed ischaemia appears and pressure is supported. Both need beat-to-beat pressure.",["Ultrasound if the pulse is not obvious","A check of collateral flow to the hand"],["Ischaemia of the hand","Infection","Haematoma"])
+    ],
+    monitor:["Conscious level and a focal chart, several times a day through the spasm window","Blood pressure. After the aneurysm is secure, pressure is supported if delayed ischaemia appears","Sodium. Hyponatraemia is common and is not an instruction to dry the patient out","Transcranial Doppler or perfusion imaging where the centre uses them. They do not replace the examination"],
+    complications:[
+      {name:"Rebleeding", mechanism:"The unsecured dome ruptures again.", recognition:"Sudden worsening, a new seizure, a surge of blood on repeat CT.", management:"Secure the aneurysm. Until then, control extremes of blood pressure."},
+      {name:"Delayed ischaemia", mechanism:"Spasm plus microcirculatory failure.", recognition:"A new deficit or a drop in consciousness after day 3.", management:"Nimodipine, euvolaemia, and induced hypertension once the aneurysm is secure."},
+      {name:"Hydrocephalus", mechanism:"CSF pathways blocked by blood.", recognition:"Slowing cognition, small pupils, a tight ventricle on CT.", management:"External ventricular drain."}
+    ],
+    prognosis:"Grade at presentation and rebleeding dominate early outcome. Survivors need follow-up of other aneurysms, blood pressure, smoking, and cognitive recovery.",
+    rehab:"Fatigue, memory and mood last longer than the angiogram. Name them and refer.",
+    case:{stem:"A 55-year-old has a sudden worst headache and vomits. CT shows blood in the basal cisterns. Blood pressure is 190/100. The patient is drowsy but protecting the airway. What is the priority bundle?",
+      choices:[{id:"a", label:"Vascular imaging, nimodipine, blood-pressure control and early securing of the aneurysm"},{id:"b", label:"Heparin, because a clot must be the cause"},{id:"c", label:"A lumbar puncture immediately, before any imaging"},{id:"d", label:"Discharge if the headache eases with analgesia"}],
+      answer:"a", why:"This is aneurysmal subarachnoid haemorrhage until the vessel study says otherwise. Heparin is the wrong drug. A lumbar puncture is for a negative CT, not for blood already seen. The headache easing does not secure the aneurysm."},
+    quiz:[
+      {q:"Nimodipine after aneurysmal SAH is given", choices:["Enterally, 60 mg every 4 hours for 21 days","As a routine intravenous infusion for 3 days","Only if angiography shows spasm"], answer:0, why:"It is started early and continued 21 days, not reserved for a spasm picture."},
+      {q:"Delayed cerebral ischaemia is", choices:["A clinical deterioration in the spasm window","Any headache on day 1","The same thing as the first rupture"], answer:0, why:"It is a clinical diagnosis. Angiographic spasm is only part of the mechanism."}
+    ],
+    refs:["AHA/ASA guideline for aneurysmal subarachnoid haemorrhage (Hoh and colleagues, 2023 update).","Practice simulator on this hub: subarachnoid haemorrhage simulator."],
+    sim:"Subarachnoid_Hemorrhage_Interactive_Simulator_v1.html"},
+
+  {id:"stroke", name:"Stroke", full:"Acute ischaemic stroke",
+    overview:{definition:"An acute arterial occlusion or a fall in flow that kills brain in a vascular territory.", classification:"By territory and by whether a large vessel is occluded. Time from last known well, and imaging of the core, decide treatment.", significance:"Minutes matter. The exam localises. The CT excludes blood. The vessel image decides thrombectomy."},
+    anatomy:{note:"Middle cerebral artery for face and arm, anterior cerebral for the leg, posterior cerebral for the field.", labels:["Middle cerebral artery (M1-segment)","Anterior cerebral artery","Posterior cerebral artery","Precentral gyrus"]},
+    etiology:["Cardioembolism, often atrial fibrillation","Large-artery atherosclerosis","Small-vessel lipohyalinosis","Dissection, hypercoagulable states and paradoxical embolus in the right host"],
+    path:[{id:"mca", name:"Middle cerebral occlusion", show:"mca", link:"Face and arm weakness, and aphasia or neglect, depending on the hemisphere."}],
+    clinical:[
+      {sign:"Face and arm weaker than the leg", mechanism:"Lateral cortex, middle cerebral territory."},
+      {sign:"Leg weaker than the arm", mechanism:"Medial cortex, anterior cerebral territory."},
+      {sign:"Field cut without much weakness", mechanism:"Occipital cortex, posterior cerebral territory."},
+      {sign:"Equal face, arm and leg", mechanism:"A deep lacunar pathway, not a cortical one."}
+    ],
+    invest:[
+      {test:"Non-contrast CT", look:"Exclude haemorrhage before a lytic drug. Early ischaemic signs do not forbid treatment by themselves."},
+      {test:"CT angiography", look:"Large-vessel occlusion."},
+      {test:"Glucose", look:"Hypoglycaemia copies a stroke and is treated first."}
+    ],
+    ddx:[
+      {name:"Haemorrhage", split:"The scan, not the exam, separates it."},
+      {name:"Seizure with Todd paresis", split:"A history of a convulsion. Still image if the clock is running."},
+      {name:"Migraine aura", split:"Positive spreading symptoms. Do not delay a real stroke pathway for this guess."}
+    ],
+    algo:["Last known well, glucose, and a focused exam","Non-contrast CT","Thrombolysis if eligible, alteplase 0.9 mg/kg up to 90 mg","CT angiography and thrombectomy if a large vessel is occluded","Admit to a unit that can watch blood pressure and the airway"],
+    meds:[
+      {id:"clock", name:"Alteplase", show:"clock", mech:"Converts plasminogen to plasmin and lyses fresh clot.", indication:"Ischaemic stroke within the eligibility window, haemorrhage excluded.", dose:"0.9 mg/kg, maximum 90 mg. Ten percent as a bolus, the rest over 60 minutes.", harm:"Bleeding, including intracranial haemorrhage. Blood pressure must be in range before and during the infusion."}
+    ],
+    procedures:[
+      proc("clock","Thrombolysis clock","clock","A disabling deficit, a known time, and no exclusion.",["Blood pressure controlled","Haemorrhage excluded"],["Symptomatic intracranial haemorrhage"]),
+      proc("evt","Mechanical thrombectomy","evt","A large-vessel occlusion in a patient who still has tissue to save.",["A thrombectomy centre","Vessel imaging"],["Perforation","Distal embolus","Reperfusion injury"]),
+      proc("art","Arterial line","art","Strict blood-pressure ceilings after thrombolysis, and the targets after thrombectomy, are easier to hold with continuous measurement.",["Ultrasound if the pulse is not obvious","A check of collateral flow to the hand"],["Ischaemia of the hand","Infection","Haematoma"])
+    ],
+    monitor:["Blood pressure. After thrombolysis the ceiling is strict","Neurological checks frequently for the first day","Glucose, temperature, swallowing before anything is given by mouth"],
+    complications:[
+      {name:"Haemorrhagic transformation", mechanism:"Dead tissue bleeds, more so after a lytic drug.", recognition:"Sudden worsening, a new headache.", management:"Stop the lytic, repeat CT, reverse if the protocol says so."},
+      {name:"Malignant oedema", mechanism:"A large hemispheric infarct swells over 48 hours.", recognition:"Falling consciousness in a young large-stroke patient.", management:"Osmotherapy as a bridge and early neurosurgical discussion about decompression."}
+    ],
+    prognosis:"Age, the deficit, recanalisation and rehabilitation decide independence. Atrial fibrillation found later still needs a prevention plan.",
+    rehab:"Early therapy, secondary prevention, and a driving and work conversation.",
+    case:{stem:"Sudden right face and arm weakness, effortful speech, comprehension preserved. Leg is strong. CT shows no blood. Last known well was 90 minutes ago. What territory and what next?",
+      choices:[{id:"a", label:"Left middle cerebral superior division. Check eligibility and give a lytic if safe, and image the vessel"},{id:"b", label:"Left anterior cerebral artery. Heparin infusion"},{id:"c", label:"Right posterior cerebral artery. No imaging needed"},{id:"d", label:"Lumbar puncture before any scan"}],
+      answer:"a", why:"Face and arm plus non-fluent speech is superior-division middle cerebral territory. The clock is open. The vessel image looks for a clot that thrombectomy can reach."},
+    quiz:[
+      {q:"Alteplase dose in ischaemic stroke", choices:["0.9 mg/kg, maximum 90 mg","1.5 mg/kg with no maximum","60 mg every 4 hours"], answer:0, why:"The stroke dose is not the cardiac dose and not the nimodipine dose."}
+    ],
+    refs:["AHA/ASA guideline for the early management of acute ischaemic stroke, 2019 update.","Practice simulator on this hub: acute ischaemic stroke simulator."],
+    sim:"Acute_Ischemic_Stroke_Simulator_V6_FINAL.html?v=20260925s", work:"neuro-workstation.html?v=20261029a#stroke"},
+
+  {id:"ich", name:"ICH", full:"Intracerebral haemorrhage",
+    overview:{definition:"Bleeding into the brain substance. Hypertension and amyloid angiopathy are the common causes. Anticoagulation makes every bleed larger.", classification:"By site: deep, lobar, cerebellar, brainstem. By cause: hypertensive, amyloid, vascular malformation, tumour, venous.", significance:"The bleed grows in the first hours. Reversal and blood pressure are time-critical. The cerebellum is a special surgical problem."},
+    anatomy:{note:"The putamen is a classic hypertensive site. The ventricle matters because blood there causes hydrocephalus.", labels:["Putamen","Caudate nucleus","Lateral ventricle","Tonsil of cerebellum"]},
+    etiology:["Chronic hypertension, deep locations","Cerebral amyloid angiopathy, lobar locations in older adults","Anticoagulants and antiplatelet drugs","Arteriovenous malformations, cavernomas, aneurysms that point into the brain, venous thrombosis"],
+    path:[{id:"reverse", name:"Haematoma expansion", show:"reverse", link:"The first hours are when the clot grows. Reverse anticoagulation and control pressure."}],
+    clinical:[
+      {sign:"Sudden deficit that worsens over minutes", mechanism:"The clot is expanding."},
+      {sign:"Headache and vomiting", mechanism:"Raised pressure."},
+      {sign:"A cerebellar bleed", mechanism:"Ataxia, vomiting, and then a sudden stop of breathing if the fourth ventricle is compressed."}
+    ],
+    invest:[
+      {test:"Non-contrast CT", look:"Location, volume, intraventricular blood, hydrocephalus."},
+      {test:"CT angiography", look:"A spot of contrast inside the clot predicts expansion. Also looks for a malformation."},
+      {test:"Coagulation panel and a drug history", look:"Warfarin, a thrombin inhibitor, a Xa inhibitor, or none."}
+    ],
+    ddx:[
+      {name:"Ischaemic stroke with haemorrhagic conversion", split:"The history of a lytic drug or a known infarct."},
+      {name:"Tumour that has bled", split:"Oedema out of proportion, an odd location. Later MRI."}
+    ],
+    algo:["Airway if the coma scale is falling","Reverse anticoagulation with the specific agent","Lower systolic pressure smoothly if it is very high, toward about 140, without a crash","Neurosurgery for cerebellar haemorrhage with mass effect, and for hydrocephalus","Avoid platelet folklore and steroid folklore"],
+    meds:[
+      {id:"reverse", name:"Reversal and pressure", show:"reverse", mech:"Replace the missing clotting step and reduce the driving pressure.", indication:"Anticoagulant-related or hypertensive deep haemorrhage.", dose:"Agent-specific reversal. Blood pressure per the 2022 AHA pathway, smoothly.", harm:"Thrombosis from reversal agents. Cerebral and renal ischaemia if pressure is dropped too fast."}
+    ],
+    procedures:[
+      evdTopic("Intraventricular blood or hydrocephalus with a falling conscious level."),
+      proc("ct","Reading the haemorrhage CT","ct","Site, volume, ventricles and cisterns.",["The patient can travel"],["A cerebellar clot with a compressed fourth ventricle cannot wait for morning"]),
+      proc("art","Arterial line","art","Acute blood-pressure lowering needs beat-to-beat control, so that the fall is smooth and not abrupt.",["Ultrasound if the pulse is not obvious","A check of collateral flow to the hand"],["Ischaemia of the hand","Infection","Haematoma"]),
+      proc("vent","Ventilation and PaCO\u2082 control","vent","If the conscious level falls and the airway is lost, the patient is intubated. Carbon dioxide is then kept in the normal range, because it is one of the quickest handles on intracranial pressure.",["An arterial line or reliable blood gas access","End-tidal CO\u2082 monitoring"],["Hypercapnia, which raises intracranial pressure","Over-ventilation, which can cause cerebral ischaemia","Hypoxia"]),
+    ],
+    monitor:["Conscious level every hour at first","Blood pressure","Sodium and glucose"],
+    complications:[
+      {name:"Hydrocephalus", mechanism:"Blood blocks the ventricles.", recognition:"Worsening drowsiness.", management:"External drain."},
+      {name:"Expansion", mechanism:"Ongoing bleeding.", recognition:"A larger deficit, a larger clot on the early repeat scan.", management:"Reversal and pressure. Surgery in selected cases."}
+    ],
+    prognosis:"Volume, the coma scale, intraventricular blood and infratentorial site dominate. Do not declare futility from the first hour alone.",
+    rehab:"Blood pressure control is secondary prevention for hypertensive bleeds. Lobar bleeds in the elderly raise the amyloid question.",
+    case:{stem:"Sudden left hemiparesis and vomiting. CT shows a right putaminal haemorrhage with no intravascular contrast. The patient takes warfarin and the INR is 3.4. First action?",
+      choices:[{id:"a", label:"Reverse warfarin now and control blood pressure"},{id:"b", label:"Alteplase, because of the weakness"},{id:"c", label:"Heparin, in case there is also a sinus thrombus"},{id:"d", label:"Observe the INR overnight"}],
+      answer:"a", why:"This is anticoagulant-related intracerebral haemorrhage. Alteplase and heparin make it worse. Reversal is immediate."},
+    quiz:[
+      {q:"A cerebellar haemorrhage with a compressed fourth ventricle", choices:["Needs urgent neurosurgical review","Is treated with lumbar puncture first","Is always an ischaemic stroke"], answer:0, why:"The posterior fossa does not tolerate a mass. Breathing fails next."}
+    ],
+    refs:["AHA/ASA 2022 guideline for spontaneous intracerebral haemorrhage.","Practice simulator on this hub: intracerebral haemorrhage simulator."],
+    sim:"Intracerebral_Hemorrhage_Interactive_Simulator_v1.html?v=20260925s", work:"neuro-workstation.html?v=20261029a#ich"},
+
+  {id:"se", name:"Status", full:"Status epilepticus",
+    overview:{definition:"A seizure that does not stop, or repeated seizures without recovery. Convulsive status is an emergency because the brain and the airway are both failing.", classification:"Convulsive, focal with impaired awareness, and non-convulsive, which hides in a coma.", significance:"The longer it lasts, the harder it is to stop and the more neurons are lost."},
+    anatomy:{note:"Temporal cortex and the hippocampus are frequent sources. The motor cortex produces the convulsion.", labels:["Hippocampus","Precentral gyrus","Temporal pole"]},
+    etiology:["Missed antiseizure medication","Acute brain injury, bleed, tumour or infection","Hypoglycaemia, hyponatraemia, alcohol withdrawal","A new drug or a toxin"],
+    path:[{id:"benzo", name:"From seizure to self-sustaining seizure", show:"benzo", link:"Benzodiazepines work best early. Delay makes the seizure drug-resistant."}],
+    clinical:[
+      {sign:"Continuous convulsion", mechanism:"Motor cortex driven without a break."},
+      {sign:"Coma after the shaking stops", mechanism:"Non-convulsive status until an EEG says otherwise."}
+    ],
+    invest:[
+      {test:"Glucose immediately", look:"Treat hypoglycaemia before you call it epilepsy."},
+      {test:"Electrolytes, antiseizure drug level if relevant", look:"Sodium and a missed dose."},
+      {test:"CT, then EEG", look:"A structural cause, and electrical status when the clinical signs have gone quiet."}
+    ],
+    ddx:[
+      {name:"Psychogenic non-epileptic spells", split:"Eyes closed, asynchronous movements, a long spell without hypoxia. Do not miss a real seizure by overusing this label."},
+      {name:"Syncope with a few jerks", split:"A clear trigger and immediate recovery."}
+    ],
+    algo:["Glucose, airway, oxygen","Benzodiazepine at a full dose, once repeated","A second-line drug: levetiracetam 60 mg/kg up to 4.5 g, or fosphenytoin, or valproate if safe","If it continues, anaesthetic infusion and EEG in a unit","Look for the cause while the drugs run"],
+    meds:[
+      {id:"benzo", name:"Lorazepam or midazolam", show:"benzo", mech:"Enhances GABA and stops the seizure.", indication:"The first drug in status.", dose:"Lorazepam 4 mg IV, repeat once. Midazolam 10 mg intramuscularly if there is no vein.", harm:"Apnoea. Be ready to ventilate."}
+    ],
+    procedures:[
+      proc("ett","Intubation for refractory status","ett","The seizure continues after second-line drugs, or the airway is failing.",["Anaesthetic plan","EEG as soon as it can be arranged"],["Hypotension from the induction drugs"]),
+      proc("art","Arterial line","art","Anaesthetic infusions for refractory status can drop the blood pressure, and frequent blood gases follow intubation.",["Ultrasound if the pulse is not obvious","A check of collateral flow to the hand"],["Ischaemia of the hand","Infection","Haematoma"]),
+      proc("ventSE","The ventilator and the blood gas after intubation","ventSE","Once the patient is intubated for refractory status, the ventilator and the arterial gas guide care: seizures and the drugs that stop them both change breathing and acid\u2013base balance.",["An arterial line or reliable blood gas access","Continuous EEG and end-tidal CO\u2082 monitoring"],["Hypoxia and hypercapnia","Over-ventilation while the brain is irritable","Hypotension from the anaesthetic infusions"]),
+    ],
+    monitor:["Airway and oxygen continuously","EEG once the convulsion stops but the patient does not wake","Drug levels and sodium"],
+    complications:[
+      {name:"Neuronal injury", mechanism:"Unremitting electrical activity.", recognition:"The seizure's duration.", management:"Stop it. Do not stack tiny benzodiazepine doses."},
+      {name:"Aspiration", mechanism:"An unprotected airway.", recognition:"Hypoxia, later an infiltrate.", management:"Position, suction, intubate if needed."}
+    ],
+    prognosis:"Cause matters more than the seizure itself. Anoxic status after cardiac arrest is a different and graver illness.",
+    rehab:"Review the trigger, the drug that failed, and driving rules.",
+    case:{stem:"A 30-year-old is still convulsing in the ambulance after 8 minutes. Glucose is normal. No intravenous access. First drug?",
+      choices:[{id:"a", label:"Intramuscular midazolam now, then intravenous access and a second-line drug if it continues"},{id:"b", label:"Oral carbamazepine"},{id:"c", label:"A CT before any drug"},{id:"d", label:"Lumbar puncture first"}],
+      answer:"a", why:"Give a proper benzodiazepine by the route you have. Imaging and CSF come after the seizure is being treated."},
+    quiz:[
+      {q:"The first drug in convulsive status is", choices:["A benzodiazepine at a full dose","Oral levetiracetam only","Heparin"], answer:0, why:"Early GABA drugs stop more seizures than late ones."}
+    ],
+    refs:["American Epilepsy Society guideline on convulsive status epilepticus, and the ESETT trial of second-line drugs.","Practice simulator on this hub: status epilepticus simulator."],
+    sim:"Status_Epilepticus_Interactive_Simulator_v2_EDITABLE.html?v=20260925s"},
+
+  {id:"icp", name:"ICP", full:"Raised intracranial pressure",
+    overview:{definition:"Pressure inside the skull high enough to reduce cerebral perfusion or to force herniation. It is a state, not a disease. The cause still has to be named.", classification:"Mass lesion, swelling, hydrocephalus, venous obstruction, and a combination.", significance:"The number matters only together with the cause and the clinical picture."},
+    anatomy:{note:"The tentorium, the foramen magnum and the ventricles are the passages that fail.", labels:["Tentorium cerebelli","Lateral ventricle","Fourth ventricle","Tonsil of cerebellum","Oculomotor nerve (III)"]},
+    etiology:["Trauma, bleed, tumour, abscess","Hydrocephalus","Venous sinus thrombosis","A metabolic or hypoxic brain that has swollen"],
+    path:[
+      {id:"icp", name:"The pressure-volume curve", show:"icp", link:"Small extra volume eventually causes a large rise in pressure."},
+      {id:"cpp", name:"Perfusion falls", show:"cpp", link:"CPP = MAP − ICP."},
+      {id:"hern", name:"Herniation", show:"hern", link:"A fixed edge and a shifting brain."}
+    ],
+    clinical:[
+      {sign:"Headache, vomiting, a sixth-nerve palsy", mechanism:"Pressure, not a localising brainstem stroke."},
+      {sign:"Cushing response", mechanism:"Hypertension and bradycardia when the medulla is compressed. A late sign."},
+      {sign:"A new dilated pupil", mechanism:"Third-nerve compression."}
+    ],
+    invest:[
+      {test:"CT", look:"The cause: mass, ventricle size, cisterns."},
+      {test:"A pressure monitor", look:"Only when it will change management, placed by a trained operator."}
+    ],
+    ddx:[
+      {name:"Migraine", split:"No progressive drowsiness and a normal scan when the story is worrying."},
+      {name:"Primary hypertension", split:"Does not blow a pupil."}
+    ],
+    algo:["Name the cause on imaging","Airway and a proper blood pressure","Head up, neck straight, treat fever, carbon dioxide and seizures","Osmotherapy as a bridge","Drain hydrocephalus. Operate on a surgical mass. Call for refractory pressure"],
+    meds:[{id:"osm", name:"Osmotherapy", show:"osm", mech:"Shifts water out of brain.", indication:"A bridge while the cause is treated.", dose:"Local protocol.", harm:"Not a destination."}],
+    procedures:[
+      evdTopic("Hydrocephalus or blood in the ventricles as the cause of the pressure."),
+      proc("bolt","ICP monitor","bolt","When the number will change care and a drain is not indicated.",["Trained operator"],["Haemorrhage","Infection"]),
+      proc("crani","Decompressive craniectomy","crani","Pressure that stays high despite first-line measures, or a surgical mass, in a patient selected by neurosurgery.",["Imaging","Theatre, not the ward"],["Bleeding","Infection","Later hydrocephalus and the syndrome of the trephined"]),
+      proc("vent","Ventilation and PaCO\u2082 control","vent","Carbon dioxide is one of the quickest handles on intracranial pressure, and one of the easiest to misuse.",["An arterial line or reliable blood gas access","End-tidal CO\u2082 monitoring"],["Hypercapnia, which raises intracranial pressure","Over-ventilation, which can cause cerebral ischaemia","Hypoxia"]),
+      proc("art","Arterial line","art","Cerebral perfusion pressure is the mean arterial pressure minus the intracranial pressure, so the arterial pressure has to be measured continuously.",["Ultrasound if the pulse is not obvious","A check of collateral flow to the hand"],["Ischaemia of the hand","Infection","Haematoma"])
+    ],
+    monitor:["The cause, not only the number","Pupils and coma scale","Carbon dioxide and temperature"],
+    complications:[
+      {name:"Herniation", mechanism:"As above.", recognition:"Pupil, posture, apnoea.", management:"Osmotherapy and definitive relief of the mass or the ventricle."}
+    ],
+    prognosis:"The cause decides. A treated hydrocephalus is a different illness from a devastated hypoxic brain.",
+    rehab:"Depends entirely on the disease that raised the pressure.",
+    case:{stem:"After a large hemispheric infarct a 50-year-old becomes sleepier. The left pupil enlarges. CT shows swelling and shift, not a new bleed. Best immediate frame?",
+      choices:[{id:"a", label:"Airway, osmotherapy as a bridge, urgent neurosurgical discussion about decompression"},{id:"b", label:"Lumbar puncture to lower the pressure"},{id:"c", label:"Nimodipine"},{id:"d", label:"Observation until the morning scan"}],
+      answer:"a", why:"This is herniation from swelling. A lumbar puncture can make it worse. Nimodipine is for aneurysmal subarachnoid haemorrhage."},
+    quiz:[
+      {q:"CPP equals", choices:["MAP minus ICP","ICP minus MAP","Heart rate times stroke volume"], answer:0, why:"Perfusion pressure is the arterial pressure minus the pressure outside the vessels."}
+    ],
+    refs:["Brain Trauma Foundation thresholds are often borrowed, but the cause of the pressure still has to be treated."],
+    sim:"", work:"neuro-workstation.html?v=20261029a#edema"},
+
+  {id:"hydro", name:"Hydrocephalus", full:"Hydrocephalus",
+    overview:{definition:"Enlargement of the ventricles from too much CSF, a block to its flow, or a failure of absorption. In the unit it is usually obstructive or blood-related.", classification:"Obstructive, communicating, and normal-pressure hydrocephalus which is a clinic disease, not an ICU emergency.", significance:"Acute hydrocephalus kills by pressure. A drain treats the mechanism."},
+    anatomy:{note:"Lateral ventricles, third ventricle, aqueduct, fourth ventricle. The block's level decides which ventricles enlarge.", labels:["Lateral ventricle","Third ventricle","Aqueduct of midbrain","Fourth ventricle"]},
+    etiology:["Blood in the CSF after SAH or ICH","Aqueduct stenosis or a posterior fossa mass","Meningitis and failed absorption","A blocked shunt"],
+    path:[{id:"hydro", name:"Ventricular enlargement", show:"hydro", link:"CSF that cannot leave expands the ventricles and raises pressure."}],
+    clinical:[
+      {sign:"Slowing consciousness, small pupils, downward gaze", mechanism:"Pressure on the diencephalon from an expanding third ventricle."},
+      {sign:"A known shunt and a headache", mechanism:"Think blockage or infection first."}
+    ],
+    invest:[
+      {test:"CT", look:"Which ventricles are large. A normal fourth ventricle with large lateral and third ventricles suggests an aqueduct block."},
+      {test:"The shunt series and CSF if infection is possible", look:"A disconnected shunt, or a CSF white-cell count."}
+    ],
+    ddx:[
+      {name:"Atrophy", split:"Large ventricles and large sulci. No pressure symptoms."},
+      {name:"Raised pressure from a mass", split:"The mass is on the scan. The ventricles may be small, not large."}
+    ],
+    algo:["Scan","If acute and symptomatic, an external drain","Treat the cause: blood, infection, a posterior fossa mass","A shunt later, if the need is lasting"],
+    meds:[{id:"osm", name:"Osmotherapy", show:"osm", mech:"A bridge only.", indication:"While the drain is being arranged.", dose:"Local protocol.", harm:"Does not restore CSF flow."}],
+    procedures:[
+      evdTopic("Acute symptomatic hydrocephalus."),
+      proc("shunt","Ventriculoperitoneal shunt","shunt","A lasting need for CSF diversion, after infection is excluded.",["Neurosurgery"],["Blockage","Infection","Over-drainage"])
+    ],
+    monitor:["Conscious level after the drain","The drainage volume and the set height","CT if the patient changes"],
+    complications:[
+      {name:"Over-drainage", mechanism:"The drain is too low.", recognition:"Headache that is worse upright, a subdural collection.", management:"Raise the set point. Talk to neurosurgery."},
+      {name:"Infection", mechanism:"Colonised catheter.", recognition:"Fever and a CSF pleocytosis.", management:"Antibiotics and usually removal."}
+    ],
+    prognosis:"Excellent when the block is relieved and the brain was not already destroyed. Poor when hydrocephalus was a late sign of a devastated brain.",
+    rehab:"Shunt teaching for the family: fever, headache, drowsiness mean return.",
+    case:{stem:"Day 2 after subarachnoid haemorrhage the patient is harder to wake. CT shows larger lateral ventricles than yesterday. Next step?",
+      choices:[{id:"a", label:"External ventricular drain"},{id:"b", label:"Lumbar puncture in an unsecured, drowsy patient as the first move"},{id:"c", label:"Nimodipine dose increase only"},{id:"d", label:"Discharge planning"}],
+      answer:"a", why:"This is acute hydrocephalus. A drain treats it. A lumbar puncture is the wrong first move in a drowsy patient."},
+    quiz:[
+      {q:"Large lateral and third ventricles with a normal fourth ventricle suggest a block at", choices:["The aqueduct","The lumbar cistern","The frontal sinus"], answer:0, why:"The fourth ventricle has not yet received the CSF."}
+    ],
+    refs:["Standard neurosurgical teaching on CSF diversion. Pair with the SAH guideline when blood is the cause."],
+    sim:"", work:"neuro-workstation.html?v=20261029a#hydro"},
+
+  {id:"cns", name:"CNS infection", full:"Meningitis and encephalitis",
+    overview:{definition:"Infection of the meninges, the brain, or both. Bacterial meningitis is a septic emergency. HSV encephalitis is a treatable cause of temporal-lobe illness.", classification:"Acute bacterial, viral encephalitis, chronic fungal or tuberculous, and abscess.", significance:"Antibiotics and aciclovir are given on suspicion. The CSF confirms them when it is safe to obtain."},
+    anatomy:{note:"The meninges, the temporal lobe for HSV, and the ventricle if an abscess ruptures.", labels:["Temporal pole","Hippocampus","Lateral ventricle"]},
+    etiology:["Streptococcus pneumoniae and Neisseria meningitidis in adults","Listeria in older and immunocompromised adults","HSV-1 for sporadic encephalitis","A nearby sinus or ear for an abscess"],
+    path:[{id:"lp", name:"Infection in the CSF space", show:"lp", link:"CSF is the sample. Imaging comes first when herniation is a risk."}],
+    clinical:[
+      {sign:"Fever, headache, neck stiffness, a petechial rash", mechanism:"Bacterial meningitis, and meningococcus until proved otherwise."},
+      {sign:"Fever, confusion, aphasia, temporal seizures", mechanism:"HSV encephalitis until proved otherwise."}
+    ],
+    invest:[
+      {test:"Blood cultures, then antibiotics", look:"Do not wait for the lumbar puncture to treat."},
+      {test:"CT before LP if there is a focal sign, a low coma scale, a fit, or immunosuppression", look:"A mass or tight basal cisterns forbid the needle."},
+      {test:"CSF", look:"Cell count, protein, glucose, Gram stain, viral PCR."}
+    ],
+    ddx:[
+      {name:"SAH", split:"Sudden maximal onset, blood on CT, not a fever-first illness."},
+      {name:"Autoimmune encephalitis", split:"A psychiatric prodrome and a negative infection work-up. Treat HSV anyway until PCR returns."}
+    ],
+    algo:["Blood cultures","Dexamethasone, then ceftriaxone and vancomycin. Add ampicillin if listeria is plausible. Add aciclovir if encephalitis is plausible","CT if the lumbar puncture is not clearly safe","Then CSF","Narrow the drugs when the organism is known"],
+    meds:[
+      {id:"benzo", name:"Aciclovir and antibacterials", show:"benzo", mech:"Aciclovir stops HSV replication. Ceftriaxone and vancomycin cover the usual bacteria. Ampicillin covers listeria.", indication:"Given on suspicion.", dose:"Adult teaching doses: ceftriaxone 2 g twice daily, vancomycin per level, ampicillin 2 g every 4 hours, aciclovir 10 mg/kg every 8 hours, dexamethasone 10 mg every 6 hours for suspected pneumococcal meningitis.", harm:"Nephrotoxicity from aciclovir if the patient is dry. Allergies."}
+    ],
+    procedures:[
+      proc("lp","Lumbar puncture","lp","To identify the organism once it is safe.",["No mass effect","Safe coagulation"],["Herniation if those rules are ignored","Post-LP headache"])
+    ],
+    monitor:["Conscious level","Sodium. SIADH is common","Renal function on aciclovir"],
+    complications:[
+      {name:"Herniation", mechanism:"A tight, swollen brain.", recognition:"A falling coma scale or a new pupil.", management:"Do not perform the lumbar puncture. Treat pressure and the organism."},
+      {name:"Infarct or hydrocephalus", mechanism:"Vasculitis or a blocked CSF path.", recognition:"A new deficit.", management:"Image again."}
+    ],
+    prognosis:"Minutes of delay in bacterial meningitis cost lives. HSV treated late leaves a temporal-lobe injury that does not reverse.",
+    rehab:"Hearing, seizures and memory need follow-up.",
+    case:{stem:"Fever, headache and a petechial rash. Coma scale 14. No focal sign. What first?",
+      choices:[{id:"a", label:"Blood cultures, dexamethasone and antibiotics immediately. Lumbar puncture if it will not delay the dose"},{id:"b", label:"Wait for CSF Gram stain before any drug"},{id:"c", label:"Nimodipine"},{id:"d", label:"Heparin"}],
+      answer:"a", why:"Suspected bacterial meningitis is treated at once. The puncture confirms the organism. It must not delay the first dose."},
+    quiz:[
+      {q:"HSV encephalitis is treated, before PCR returns, with", choices:["Aciclovir","Nimodipine","Alteplase"], answer:0, why:"Aciclovir is time-critical."}
+    ],
+    refs:["IDSA guidance on bacterial meningitis, and the de Gans trial of dexamethasone.","Practice tool on this hub: CNS infection algorithm."],
+    sim:"CNS_Infection_Interactive_Algorithm_v7.html?v=20260925s"},
+
+  {id:"cvt", name:"CVT", full:"Cerebral venous thrombosis",
+    overview:{definition:"Thrombus in a dural sinus or a cerebral vein. Outflow fails, pressure rises, and venous infarction follows. The infarct often bleeds and it crosses arterial territories.", classification:"By sinus: superior sagittal, transverse, sigmoid, deep veins, cavernous.", significance:"It mimics migraine, idiopathic intracranial hypertension, stroke and encephalopathy. Anticoagulation is the treatment even when a little blood is already present."},
+    anatomy:{note:"The superior sagittal sinus and the deep drainage into the straight sinus.", labels:["Superior sagittal sinus","Straight sinus","Transverse sinus"]},
+    etiology:["Post-partum state and oral contraception","Thrombophilia and cancer","Local infection, especially near the cavernous sinus","Dehydration and inflammatory disease"],
+    path:[{id:"heparin", name:"Venous outflow stops", show:"heparin", link:"Pressure backs into cortex. Anticoagulation is the usual treatment."}],
+    clinical:[
+      {sign:"Headache that builds, worse than previous headaches", mechanism:"Intracranial hypertension from blocked venous outflow."},
+      {sign:"Seizure and a parasagittal deficit", mechanism:"Superior sagittal sinus. The leg cortex sits against that sinus."},
+      {sign:"Encephalopathy", mechanism:"Deep venous thrombosis."}
+    ],
+    invest:[
+      {test:"CT or MR venography", look:"An empty delta, an absent sinus, a cord sign. Plain CT can be normal."},
+      {test:"D-dimer", look:"A negative test does not retire a strong story, especially if the headache has lasted."}
+    ],
+    ddx:[
+      {name:"Idiopathic intracranial hypertension", split:"No thrombus on a proper venogram."},
+      {name:"Arterial stroke", split:"A territory that matches an artery, and a vessel image that shows it."},
+      {name:"SAH", split:"Thunderclap onset and blood in cisterns. Cortical SAH can rarely be venous. Image the veins if the arteries are clean."}
+    ],
+    algo:["Venous imaging when the story fits","Heparin, even with a modest venous haemorrhage","Treat seizures and pressure","Repeat imaging if the patient worsens","Endovascular therapy only for deterioration in a specialist centre"],
+    meds:[
+      {id:"heparin", name:"Heparin", show:"heparin", mech:"Stops propagation of thrombus.", indication:"Acute cerebral venous thrombosis.", dose:"A therapeutic heparin infusion, then an oral anticoagulant.", harm:"Bleeding. The presence of a small venous haemorrhage is not, by itself, a reason to withhold heparin."}
+    ],
+    procedures:[
+      proc("heparin","Endovascular clot removal","evt","Only when anticoagulation fails and the patient is deteriorating, in a centre that does it.",["A specialist decision"],["Perforation","Incomplete recanalisation"])
+    ],
+    monitor:["Vision, because papilloedema threatens sight","Conscious level","The leg and seizures if the superior sagittal sinus is involved"],
+    complications:[
+      {name:"Venous infarction with haemorrhage", mechanism:"Back-pressure.", recognition:"A new deficit and blood on CT that crosses arterial boundaries.", management:"Usually continue anticoagulation. Escalate if the mass is life-threatening."},
+      {name:"Chronic intracranial hypertension", mechanism:"A sinus that stays narrow.", recognition:"Ongoing headache and papilloedema.", management:"Pressure treatment and ophthalmology."}
+    ],
+    prognosis:"Better than a similar-looking arterial stroke, if anticoagulation is started. Deep venous clots and coma are the poor end of the range.",
+    rehab:"Provoking factors, the length of anticoagulation, and a haematology opinion.",
+    case:{stem:"A woman three weeks post partum has a week of worsening headache, then a seizure and left leg weakness. CT shows a small parasagittal haemorrhage that does not match one artery. Next test and first treatment?",
+      choices:[{id:"a", label:"Venography, and therapeutic heparin if a sinus is thrombosed"},{id:"b", label:"Alteplase immediately"},{id:"c", label:"A lumbar puncture as the only test"},{id:"d", label:"Platelets and observation"}],
+      answer:"a", why:"This is the classic story of superior sagittal sinus thrombosis. Anticoagulation proceeds even with a small venous bleed. Alteplase is the wrong drug."},
+    quiz:[
+      {q:"Venous infarcts typically", choices:["Cross arterial territories and often bleed","Respect the middle cerebral artery and never bleed","Start in the putamen from hypertension"], answer:0, why:"Venous pressure does not follow the arterial map."}
+    ],
+    refs:["European Stroke Organisation guideline on cerebral venous thrombosis, and the AHA/ASA statement."],
+    sim:"", work:"neuro-workstation.html?v=20261104c#cvt"},
+
+  {id:"hie", name:"HIE", full:"Hypoxic–ischemic brain injury",
+    overview:{definition:"Brain injury from a period when oxygen delivery failed, most often after cardiac arrest. It is not the same illness as a single arterial infarct.", classification:"By the duration of the arrest, the examination after confounders clear, and imaging over time. One early scan does not grade the outcome.", significance:"Care is the post-arrest pathway: airway, perfusion, glucose, temperature, and the cause of the arrest. Prognosis is a later, protocolled judgement."},
+    anatomy:{note:"Cortex, deep grey nuclei, and the cerebellum are the regions a hypoxic injury is compared against. A focal middle-cerebral infarct respects an artery. Global hypoxia does not.", labels:["Precentral gyrus","Putamen","Cerebellum","Middle cerebral artery (M1-segment)"]},
+    etiology:["Cardiac arrest from a cardiac, hypoxic, or metabolic cause","Prolonged shock with a failed airway","Drowning, hanging, or asphyxia","A focal arterial occlusion is a different mechanism and must not be renamed hypoxia"],
+    path:[
+      {id:"flow", name:"Delivery fails", show:"cpp", link:"When flow stops, neurons that use the most energy fail first."},
+      {id:"swell", name:"The brain swells", show:"edema", link:"Cytotoxic swelling can efface sulci and compress ventricles. That is not hydrocephalus."}
+    ],
+    clinical:[
+      {sign:"Coma after circulation returns", mechanism:"The cortex and the arousal system were both starved."},
+      {sign:"Myoclonus", mechanism:"Common, and not by itself a declaration of outcome."},
+      {sign:"A focal deficit only", mechanism:"Think of an arterial territory, not a global insult."}
+    ],
+    invest:[
+      {test:"CT in the first hours", look:"May be nearly normal. Loss of grey–white differentiation and a relatively spared cerebellum, when truly present, are serious. They are not a determination of death."},
+      {test:"MRI later", look:"Restricted diffusion in cortex and deep grey supports a diffuse hypoxic injury. One cortical ribbon is an arterial infarct."},
+      {test:"The examination after sedation has cleared", look:"This, with time and often neurophysiology, is what prognosis uses. Not the first film alone."}
+    ],
+    ddx:[
+      {name:"Large arterial infarct", split:"One territory, often a vessel cutoff. The diffusion image on the case page is that pattern."},
+      {name:"Drug coma", split:"The scan is normal and the history contains a sedative. Do not declare a hypoxic injury to explain it."}
+    ],
+    algo:["Restore circulation and oxygen. Treat the cause of the arrest","Control glucose, carbon dioxide, and temperature on the post-arrest pathway","Do not assign a final prognosis from the first CT","Image again if the story is focal, because that may be a stroke","Death by neurological criteria is a later protocol, not a reading of this film"],
+    meds:[{id:"osm", name:"No drug determines the outcome", show:"osm", mech:"Osmotherapy is a bridge for swelling. It does not reverse an anoxic injury and it does not declare death.", indication:"Only if pressure is part of the problem.", dose:"A teaching note only. Osmotherapy is not the treatment of the arrest.", harm:"Do not use a drug from another chapter, such as a lytic or nimodipine, because the CT looks abnormal."}],
+    procedures:[
+      proc("ct","Reading the films","ct","Separate a focal infarct from a diffuse hypoxic pattern.",["The caption names what the film actually is"],["Calling a single arterial infarct a global hypoxic injury"]),
+      proc("vent","Ventilation and PaCO\u2082 control","vent","After cardiac arrest, carbon dioxide is held in the normal range on the post-arrest pathway.",["An arterial line or reliable blood gas access","End-tidal CO\u2082 monitoring"],["Hypercapnia, which raises intracranial pressure","Over-ventilation, which can cause cerebral ischaemia","Hypoxia"]),
+      proc("art","Arterial line","art","The post-arrest pathway sets a mean arterial pressure target and needs frequent blood gases.",["Ultrasound if the pulse is not obvious","A check of collateral flow to the hand"],["Ischaemia of the hand","Infection","Haematoma"])
+    ],
+    monitor:["The examination, written as numbers, once sedation is gone","Temperature on the post-arrest pathway","Glucose and carbon dioxide"],
+    complications:[
+      {name:"A premature declaration", mechanism:"An early scan or a recent sedative is treated as the outcome.", recognition:"Someone asks to stop care from the first CT.", management:"Say no. Finish the pathway and the protocol."}
+    ],
+    prognosis:"Some patients wake. Some do not. The first day is the wrong time to be certain. Targeted temperature management and a cleared examination come before any verdict.",
+    rehab:"Survivors need seizure review, cognition, and the cause of the arrest treated so it does not happen again.",
+    case:{stem:"This diffusion MRI shows a bright cortical ribbon on one side and a dark matching ADC. The patient arrested, but the film is not a global hypoxic pattern. What is it, and what do you not do?",
+      image:"scans/dwi.png", alt:"Diffusion MRI and ADC map showing focal cortical restricted diffusion",
+      caption:"Published diffusion MRI, left, and ADC map, right. Bright cortex with a dark ADC is restricted diffusion in one territory. This is not a white-cerebellum CT, and it is not global hypoxia.",
+      choices:[{id:"a", label:"A focal cortical infarct. Do not call it global hypoxia, and do not declare death from this picture"},{id:"b", label:"Global hypoxic injury, because any bright MRI after an arrest is that diagnosis"},{id:"c", label:"Acute hemorrhage. Give a lytic drug"},{id:"d", label:"Hydrocephalus. Insert a drain because the ventricles look bright"}],
+      answer:"a", why:"Restriction in one territory is an arterial infarct until a better explanation exists. Global hypoxia is wider, often including deep grey. The ventricles on an ADC map are bright because cerebrospinal fluid moves, not because they are enlarged."},
+    quiz:[
+      {q:"A single early CT after cardiac arrest", choices:["Does not authorize a final prognosis or a determination of death","Is brain death if the sulci look tight","Means both middle cerebral arteries should be thrombolysed"], answer:0, why:"Prognosis needs time, the examination, and often more than one modality."},
+      {q:"Focal restricted diffusion in one cortex means", choices:["An arterial infarct until proved otherwise","Automatic global hypoxic injury","Posterior reversible encephalopathy"], answer:0, why:"PRES is usually vasogenic and does not restrict like a completed infarct."},
+      {q:"Which description fits diffuse hypoxic injury better than one arterial stroke?", choices:["Cortex and deep grey involved together, sometimes with a relatively spared cerebellum","A lens of blood against the temporal bone","One hyperdense middle cerebral artery"], answer:0, why:"An arterial sign is an arterial problem. Diffuse oedema after circulatory arrest is the hypoxic pattern."},
+      {q:"Sedation stopped an hour ago. Can death by neurological criteria be declared from a poor CT?", choices:["No. Confounders are not cleared, and the scan is not the examination","Yes, if the family agrees","Yes, while the patient is still being cooled"], answer:0, why:"A recent sedative and targeted hypothermia both postpone the examination."},
+      {q:"Myoclonus after an arrest", choices:["Is not, by itself, the outcome","Proves the brain is dead","Is treated with heparin"], answer:0, why:"It is common. It does not replace the rest of the assessment."}
+    ],
+    refs:["Post-cardiac-arrest care bundles, and the World Brain Death Project for what a scan cannot determine.","Practice tool on this hub: the neuroimaging workstation, hypoxic–ischemic station."],
+    sim:"", work:"neuro-workstation.html?v=20261029a#hie"},
+
+  {id:"death", name:"Brain death", full:"Death by neurological criteria",
+    overview:{definition:"The irreversible loss of all brain function, including the brainstem, in a person with a known catastrophic cause. It is a determination made by qualified physicians under a protocol.", classification:"Clinical determination, with ancillary tests only when parts of the examination cannot be completed.", significance:"The standards exist so that death is neither declared lightly nor delayed without reason."},
+    anatomy:{note:"The brainstem reflexes and the drive to breathe live in the medulla and pons. They are what the examination tests.", labels:["Midbrain","Pons","Medulla oblongata"]},
+    etiology:["A known, irreversible cause: haemorrhage, infarction, hypoxia, trauma","Confounders must be absent: sedatives, neuromuscular blockers, severe metabolic disturbance, hypothermia"],
+    path:[{id:"cpp", name:"Flow fails", show:"cpp", link:"When intracranial pressure meets arterial pressure, cerebral perfusion stops. That is the physiology. The determination is clinical and protocolised."}],
+    clinical:[
+      {sign:"Coma with no response", mechanism:"Cerebral and brainstem function is absent."},
+      {sign:"Absent brainstem reflexes", mechanism:"Pupils, cornea, oculocephalic and caloric responses, gag and cough."},
+      {sign:"No respiratory effort when the protocolled apnea test is performed", mechanism:"The medullary drive has gone. This test is done only by clinicians credentialed to do it, after prerequisites are met."}
+    ],
+    invest:[
+      {test:"Establish the cause and exclude confounders", look:"Imaging that explains the state. A drug history. Temperature and metabolic panel."},
+      {test:"Ancillary test if the clinical exam cannot be finished", look:"Cerebral blood flow studies or others used for that purpose. An ancillary test does not replace the examination."}
+    ],
+    ddx:[
+      {name:"Locked-in syndrome", split:"The patient is awake. Upward gaze may be preserved. This is not brain death."},
+      {name:"Residual sedation", split:"The examination is deferred. A drug level or the passage of time is required by protocol."}
+    ],
+    algo:["Confirm a known irreversible cause","Exclude confounders","Two examinations by qualified physicians, as the local law requires","Apnea testing only inside that protocol","Ancillary testing only when indicated","Only then is death by neurological criteria determined"],
+    meds:[{id:"osm", name:"No therapeutic drug", show:"osm", mech:"There is no medication on this page that determines or treats brain death.", indication:"Support of organs for donation is a separate, consent-based pathway.", dose:"Not applicable.", harm:"There is no drug that completes this determination."}],
+    procedures:[
+      {id:"apnea", name:"The ventilator and the blood gas in the apnoea test", show:"apneaGas",
+        indication:"Part of the protocol, after the prerequisites are met and only by a credentialed examiner. The film shows the ventilator and the arterial gas that the test depends on. It is not a rehearsal of the test.",
+        prerequisites:["A known irreversible cause and no confounders","Normal temperature and blood pressure","An arterial line or reliable blood gas access","A baseline PaCO\u2082 and pH"],
+        risks:["Hypoxia and hypotension during the test","Calling the test early, before the CO\u2082 has reached the protocol target","Acting on a test that was not completed"],
+        specialist:""},
+      {id:"none", name:"Why there is no procedure demonstration", show:"cpp",
+        indication:"Death by neurological criteria is a clinical determination under law and hospital protocol. It is not a bedside procedure to rehearse from an animation.",
+        prerequisites:["A qualified examiner","The examination steps in front of them"],
+        risks:["Declaring death while a confounder is still present"],
+        specialist:""}
+    ],
+    monitor:["Prerequisites of the protocol, documented","Not a therapeutic monitor. The question is determination, not titration"],
+    complications:[
+      {name:"A false determination", mechanism:"A missed confounder or an incomplete exam.", recognition:"Any retained brainstem reflex.", management:"Stop. The criteria are not met."}
+    ],
+    prognosis:"Death by neurological criteria is death. Organ support afterwards is a question of donation and family care, not of recovery.",
+    rehab:"Family explanation, faith and cultural needs, and the organ-donation pathway if it is separate and consented.",
+    case:{stem:"A comatose patient has no corneal reflex. Propofol was stopped 30 minutes ago. The nurse asks if brain death can be declared now. What do you say?",
+      choices:[{id:"a", label:"No. Sedation has not cleared, one reflex is not an examination, and only a full protocol by qualified physicians can determine this"},{id:"b", label:"Yes, the absent corneal reflex is enough"},{id:"c", label:"Yes, if the family agrees"},{id:"d", label:"Order mannitol and reassess in ten minutes"}],
+      answer:"a", why:"A single reflex, a recent sedative, and the absence of a protocolled examination mean the criteria are not met. Family agreement does not create the diagnosis."},
+    quiz:[
+      {q:"Locked-in syndrome differs because", choices:["The patient is awake","The patient has no need for a cause","It is treated with nimodipine"], answer:0, why:"Wakefulness means the brain is not dead."},
+      {q:"Which set is required before the examination for death by neurological criteria?", choices:["A known irreversible cause, and no sedative, blocker, hypothermia, or severe metabolic confounder","A family signature","A single absent corneal reflex"], answer:0, why:"The cause and the confounders come first. Family agreement does not create the diagnosis."},
+      {q:"The clinical determination itself is", choices:["Coma, absent brainstem reflexes, and an apnea test inside the protocol","A CT that looks swollen","An EEG ordered instead of any examination"], answer:0, why:"Imaging can show the catastrophe. It does not replace the examination."},
+      {q:"The apnea test is looking for", choices:["No breathing effort while carbon dioxide rises to the protocol target","A rise in oxygen on four ventilator breaths","A fall in blood pressure, which is the pass mark"], answer:0, why:"The medullary drive is being tested. Instability is a reason to stop, not a pass. This page does not walk through performing the test."},
+      {q:"An ancillary test is for", choices:["A gap the bedside examination cannot finish, such as ruptured globes or an apnea test that cannot be completed","Every case, even after a complete examination","A request to skip the prerequisites"], answer:0, why:"Ancillary tests do not override a retained reflex, and a normal CT is not one of them."}
+    ],
+    refs:["World Brain Death Project, 2020.","The AAN guidance on determination of brain death, applied only through local credentialing."],
+    sim:"", work:"neuro-workstation.html?v=20261029a#death"}
+];
+
+let scanMode = false;
+let scanAt = 0;
+let scanPick = null;
+let scanLocked = false;
+let scanOrder = [];
+const SCANS = [
+  {img:"scans/ich-bg.png", alt:"Non-contrast CT, deep hemorrhage", cap:"Non-contrast CT. Patient’s right is on your left.",
+    q:"Sudden left weakness, vomiting, blood pressure 204/112. What is the finding and the next frame?",
+    options:[{id:"a", t:"Deep right hemorrhage. Lower the systolic pressure smoothly and involve neurosurgery. No thrombolysis."},{id:"b", t:"Early ischemia. Give alteplase now."},{id:"c", t:"Hydrocephalus. Lumbar puncture first."},{id:"d", t:"A normal film. Aspirin and home."}],
+    answer:"a", why:"Bright blood in the deep hemisphere is a hemorrhage. A lytic drug is the wrong drug."},
+  {img:"scans/edh.jpg", alt:"Non-contrast CT, extradural hematoma", cap:"Non-contrast CT. The lens on your right is the patient’s left extradural collection.",
+    q:"A blow to the temple, a lucid interval, then drowsiness. What is this collection?",
+    options:[{id:"b", t:"A chronic subdural. It will resorb. Send him home."},{id:"a", t:"An extradural hematoma. A deteriorating patient needs urgent evacuation."},{id:"c", t:"Subarachnoid blood. Start nimodipine only."},{id:"d", t:"A tumor. Book an elective MRI next week."}],
+    answer:"a", why:"The lens is limited by the dura. Deterioration is an operation, not a clinic review."},
+  {img:"scans/sdh-pd.jpg", alt:"Non-contrast CT, acute subdural hematoma", cap:"Non-contrast CT. The crescent on your right is acute subdural blood.",
+    q:"An older adult on a factor Xa inhibitor is drowsier after a fall. The crescent is bright. What now?",
+    options:[{id:"c", t:"The white crescent is chronic. Aspirin is enough."},{id:"b", t:"Thrombolysis, because of the weakness."},{id:"a", t:"Acute subdural blood. Reverse the anticoagulant and get a neurosurgical review."},{id:"d", t:"Lumbar puncture to lower the pressure."}],
+    answer:"a", why:"White means acute. Chronic subdural blood is dark. Reverse the Xa inhibitor with the specific agent."},
+  {img:"scans/hydro.png", alt:"CT and MRI of enlarged ventricles", cap:"Enlarged ventricles. The top-middle panel shows the lateral ventricles.",
+    q:"Two days of headache, now hard to wake. Pupils are equal. Which statement is right?",
+    options:[{id:"a", t:"These ventricles are enlarged. Equal pupils do not clear him. Neurosurgical review for drainage, not a lumbar puncture first."},{id:"b", t:"The ventricles are slits. This is a migraine."},{id:"c", t:"This is an extradural hematoma."},{id:"d", t:"Start heparin for a sinus thrombus as the only move."}],
+    answer:"a", why:"Acute hydrocephalus is a pressure problem. A lumbar puncture before the posterior fossa is known to be safe can precipitate herniation."},
+  {img:"scans/pres.jpg", alt:"MRI, posterior reversible encephalopathy", cap:"MRI. Orbits are at the top, so posterior is toward the bottom.",
+    q:"Day 2 post partum, blood pressure 186/112, a seizure, and this MRI. What is the frame?",
+    options:[{id:"b", t:"A posterior cerebral occlusion. Give alteplase."},{id:"a", t:"Posterior reversible encephalopathy in eclampsia. Treat that pathway. Do not thrombolyse."},{id:"c", t:"A putaminal hemorrhage. Reverse warfarin."},{id:"d", t:"Migraine aura. Aspirin and home."}],
+    answer:"a", why:"Symmetric posterior vasogenic edema with this blood pressure is eclampsia until the obstetric team says otherwise."},
+  {img:"scans/early.png", alt:"Non-contrast CT, early ischemic change", cap:"Non-contrast CT. The arrow marks a blurred insular ribbon.",
+    q:"Last known well 70 minutes ago. Aphasia and right face and arm weakness. No bright blood. What next?",
+    options:[{id:"c", t:"The CT is not a finished infarct, so it is not a stroke. Send him home."},{id:"b", t:"Aspirin and heparin before any vessel image."},{id:"a", t:"Early ischemia. Vessel imaging now, and assess thrombolysis and thrombectomy."},{id:"d", t:"Lumbar puncture before any treatment."}],
+    answer:"a", why:"A nearly normal early CT is what you want before a lytic. It is not a reason to doubt the diagnosis."},
+  {img:"scans/dwi.png", alt:"Diffusion MRI and ADC of a cortical infarct", cap:"Diffusion on the left, ADC on the right. Bright cortex with a dark ADC is restricted diffusion.",
+    q:"What does this pair of images show?",
+    options:[{id:"b", t:"Vasogenic edema. The ADC is bright in the lesion."},{id:"c", t:"Global hypoxic injury of the whole brain."},{id:"d", t:"A lens of extradural blood."},{id:"a", t:"Focal restricted diffusion. A cortical infarct, not a global hypoxic pattern."}],
+    answer:"a", why:"Bright on diffusion and dark on the ADC, in one territory, is cytotoxic restriction."},
+  {img:"scans/contusion.jpg", alt:"Non-contrast CT, frontal contusions", cap:"Non-contrast CT. Bright spots under the frontal skull are inside the brain.",
+    q:"After a fall these bright spots sit inside the frontal lobes. What are they?",
+    options:[{id:"a", t:"Contusions. They are inside the brain, often worse on the next scan, and they are not an extradural lens."},{id:"b", t:"Extradural blood, limited by sutures."},{id:"c", t:"A normal calcified falx only."},{id:"d", t:"An empty delta in the superior sagittal sinus."}],
+    answer:"a", why:"Contusions prefer the frontal and temporal lobes. The shape is not a lens against the bone."},
+  {img:"scans/dot.jpg", alt:"Non-contrast CT, hyperdense middle cerebral artery", cap:"Non-contrast CT. The marker shows a hyperdense middle cerebral artery, not an angiogram.",
+    q:"Sudden deficit and this hyperdensity in the middle cerebral artery. What is the move?",
+    options:[{id:"c", t:"It is calcium. No stroke pathway."},{id:"b", t:"It is a venous sinus. Give aspirin only."},{id:"a", t:"A hyperdense artery. Start the stroke pathway and image the vessel. Time starts at last known well."},{id:"d", t:"It is hydrocephalus. Puncture the lumbar cistern."}],
+    answer:"a", why:"A dot or a dense stem is a clot until the angiogram says otherwise. Do not give an antiplatelet before the plain CT has excluded blood, and this film is the plain CT."},
+  {img:"mris/stroke.jpg", alt:"MRI and MR angiogram of a cortical infarct", cap:"Diffusion, FLAIR, and an MR angiogram. The arrow marks a vessel, not a measurement.",
+    q:"A small bright cortical lesion on diffusion, with a vessel pointed out on the angiogram. What is the honest reading?",
+    options:[{id:"b", t:"Brain death. The angiogram has an arrow."},{id:"c", t:"Empyema. Drain the sinus before any other thought."},{id:"a", t:"A cortical infarct with a vessel finding. This is an arterial stroke pathway, not a global hypoxic injury."},{id:"d", t:"PRES. The lesion should be posterior and symmetric, and it is not."}],
+    answer:"a", why:"One cortical focus plus a vessel image is arterial disease. The arrow is part of the published figure. It is not a scale and it is not a declaration."}
+];
+function shuffleIds(n){
+  const ids = [];
+  for(let i = 0; i < n; i++) ids.push(i);
+  for(let i = ids.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+  }
+  return ids;
+}
+function shuffleOpts(list){
+  const copy = list.slice();
+  for(let i = copy.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = copy[i]; copy[i] = copy[j]; copy[j] = t;
+  }
+  return copy;
+}
+
+function readHash(){
+  const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
+  if(!parts.length || !DISEASES.some(function(d){ return d.id===parts[0]; })){
+    listMode = true;
+    chapterMenu = false;
+    topicId = "";
+    return;
+  }
+  listMode = false;
+  diseaseId = parts[0];
+  if(!parts[1]){
+    chapterMenu = true;
+    topicId = "";
+    return;
+  }
+  chapterMenu = false;
+  sectionId = (parts[1] && SECTIONS.some(function(s){ return s[0]===parts[1]; })) ? parts[1] : "overview";
+  topicId = parts[2] || "";
+}
+function writeHash(){
+  if(listMode){
+    if(location.hash) history.replaceState(null, "", location.pathname + location.search);
+    return;
+  }
+  const next = chapterMenu ? diseaseId : (topicId ? diseaseId+"/"+sectionId+"/"+topicId : diseaseId+"/"+sectionId);
+  if(location.hash.replace(/^#/, "") !== next) history.replaceState(null, "", "#"+next);
+}
+let labQuery = "";
+function paintChrome(){
+  const diseases = document.getElementById("diseases");
+  const sections = document.getElementById("sections");
+  const context = document.getElementById("context");
+  document.body.classList.toggle("list-mode", listMode && !scanMode);
+  if(scanMode){
+    diseases.hidden = true;
+    sections.hidden = true;
+    sections.innerHTML = "";
+    context.textContent = "Unknown scan " + (scanAt + 1) + " of " + scanOrder.length;
+    return;
+  }
+  if(listMode){
+    diseases.hidden = false;
+    sections.hidden = true;
+    sections.innerHTML = "";
+    context.textContent = "Choose a disease. The next screen is overview, anatomy, and the other chapters.";
+    const q = labQuery.trim().toLowerCase();
+    const shown = DISEASES.filter(function(d){
+      return !q || (d.name + " " + d.full).toLowerCase().indexOf(q) !== -1;
+    });
+    diseases.innerHTML = shown.map(function(d){
+      return '<button type="button" data-d="'+d.id+'">'+thumbHtml(d)+'<span><b>'+esc(d.name)+'</b><span>'+esc(d.full)+'</span></span></button>';
+    }).join("") + '<button type="button" data-d="phys"><b>ICP and cerebral physiology</b><span>The monitor, the waveform, Monro–Kellie on the atlas brain, and autoregulation.</span></button>'
+      + (!q || "unknown scans".indexOf(q) !== -1 ? '<button type="button" data-d="scans"><b>Unknown scans</b><span>Ten films, different from each other. The options are shuffled each time you open the set.</span></button>' : "");
+    diseases.querySelectorAll("[data-d]").forEach(function(btn){
+      btn.onclick = function(){
+        if(btn.getAttribute("data-d")==="phys"){
+          const embed = /(?:^|[?&])embed=1(?:&|$)/.test(location.search) ? "&embed=1" : "";
+          location.href = "brain-physiology.html?v=20261104c" + embed;
+          return;
+        }
+        if(btn.getAttribute("data-d")==="scans"){
+          scanMode = true;
+          listMode = false;
+          chapterMenu = false;
+          scanAt = 0;
+          scanPick = null;
+          scanLocked = false;
+          scanOrder = shuffleIds(SCANS.length).map(function(i){
+            const src = SCANS[i];
+            return {img:src.img, alt:src.alt, cap:src.cap, q:src.q, options:shuffleOpts(src.options), answer:src.answer, why:src.why};
+          });
+          render();
+          return;
+        }
+        scanMode = false;
+        diseaseId = btn.getAttribute("data-d");
+        sectionId = "overview";
+        topicId = "";
+        listMode = false;
+        chapterMenu = true;
+        quizAt = 0;
+        casePick = null; caseLocked = false; spotId = "";
+        algoStep = 0;
+        quizPick = {}; quizLocked = {};
+        writeHash();
+        render();
+      };
+    });
+    return;
+  }
+  diseases.hidden = true;
+  diseases.innerHTML = "";
+  sections.hidden = true;
+  sections.innerHTML = "";
+  const dNow = disease();
+  const sNow = SECTIONS.find(function(item){ return item[0]===sectionId; });
+  context.textContent = chapterMenu ? (dNow.full + "  ·  Choose a chapter") : (dNow.full + "  ·  " + (sNow ? sNow[1] + "  " + sNow[3] : ""));
+}
+function sectionTitle(){
+  const s = SECTIONS.find(function(item){ return item[0]===sectionId; });
+  return s ? s[3] : "";
+}
+function openTopic(id){
+  topicId = id;
+  filmAlt = false;
+  spotId = "";
+  chapterMenu = false;
+  writeHash();
+  render();
+}
+function render(){
+  const viewKey = [scanMode, listMode, chapterMenu, diseaseId, sectionId, topicId, scanAt].join(":");
+  if(render.view !== viewKey){
+    render.view = viewKey;
+    requestAnimationFrame(function(){
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      const work = document.getElementById("work");
+      if(work) work.scrollTop = 0;
+    });
+  }
+  stopSpoken();
+  playerToken++;
+  brainToken++;
+  if(anatomyCleanup){ anatomyCleanup(); anatomyCleanup = null; }
+  if(filmCleanup){ filmCleanup(); filmCleanup = null; }
+  paintChrome();
+  writeHash();
+  if(listMode){
+    work.innerHTML = "";
+    return;
+  }
+  if(scanMode){
+    renderUnknown();
+    return;
+  }
+  if(chapterMenu){
+    work.innerHTML = '<div class="backrow"><button type="button" id="to-diseases">Diseases</button></div><div class="grid">'+
+      SECTIONS.map(function(s){
+        return '<button type="button" class="card" data-s="'+s[0]+'"><b>'+s[1]+"  "+esc(s[2])+'</b><span>'+esc(s[3])+'</span></button>';
+      }).join("")+"</div>";
+    document.getElementById("to-diseases").onclick = function(){
+      listMode = true;
+      chapterMenu = false;
+      topicId = "";
+      writeHash();
+      render();
+    };
+    work.querySelectorAll("[data-s]").forEach(function(btn){
+      btn.onclick = function(){
+        sectionId = btn.getAttribute("data-s");
+        chapterMenu = false;
+        topicId = "";
+        quizAt = 0;
+        algoStep = 0;
+        spotId = "";
+        casePick = null;
+        caseLocked = false;
+        writeHash();
+        render();
+      };
+    });
+    return;
+  }
+  const d = disease();
+  const head = '<div class="backrow"><button type="button" id="to-chapters">Chapters</button></div>'+insetHtml(d)+'<p class="kicker">'+esc(d.full)+'</p><h2>'+esc(sectionTitle())+'</h2>';
+  if(sectionId==="overview") renderOverview(d, head);
+  else if(sectionId==="anatomy") renderAnatomy(d, head);
+  else if(sectionId==="etiology") renderList(d, head, "Causes and risks", d.etiology);
+  else if(sectionId==="path") renderCatalogue(d, head, d.path, "Each mechanism opens an animated sequence.");
+  else if(sectionId==="clinical") renderPairs(d, head, "Sign", d.clinical, "sign", "mechanism");
+  else if(sectionId==="invest") renderPairs(d, head, "Test", d.invest, "test", "look");
+  else if(sectionId==="ddx") renderPairs(d, head, "Alternative", d.ddx, "name", "split");
+  else if(sectionId==="algo") renderAlgo(d, head);
+  else if(sectionId==="meds") renderCatalogue(d, head, d.meds, "Open a drug to see its mechanism.");
+  else if(sectionId==="procedures") renderCatalogue(d, head, d.procedures, "Open a procedure for a visual demonstration, not a text-only page.");
+  else if(sectionId==="monitor") renderList(d, head, "Watch these", d.monitor);
+  else if(sectionId==="complications") renderComplications(d, head);
+  else if(sectionId==="prognosis") renderPrognosis(d, head);
+  else if(sectionId==="case") renderCase(d, head);
+  else renderAssess(d, head);
+  const toChapters = document.getElementById("to-chapters");
+  if(toChapters) toChapters.onclick = function(){
+    chapterMenu = true;
+    topicId = "";
+    quizAt = 0;
+    writeHash();
+    render();
+  };
+  if(sectionId==="case" && d.case && !caseLocked) speakLine(d.case.stem);
+}
+function renderUnknown(){
+  const item = scanOrder[scanAt];
+  if(!item){
+    work.innerHTML = '<div class="backrow"><button type="button" id="scan-home">Diseases</button></div><h2>Unknown scans</h2><p class="lead">That is the set of ten.</p>';
+    document.getElementById("scan-home").onclick = leaveScans;
+    return;
+  }
+  work.innerHTML = '<div class="backrow"><button type="button" id="scan-home">Diseases</button></div>'+
+    '<p class="kicker">Film '+(scanAt+1)+' of '+scanOrder.length+'</p><h2>Unknown scan</h2>'+
+    '<figure class="viewer" style="margin:8px 0 12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#05080c"><img src="'+esc(item.img)+'" alt="'+esc(item.alt)+'" style="width:100%;height:auto;display:block"><figcaption class="note" style="padding:8px 12px">'+esc(item.cap)+'</figcaption></figure>'+
+    '<p class="lead">'+esc(item.q)+'</p><div class="grid">'+item.options.map(function(op){
+      return '<button type="button" class="qopt" data-o="'+esc(op.id)+'">'+esc(op.t)+'</button>';
+    }).join("")+'</div><p class="note" id="scan-why"></p>'+
+    '<div class="backrow"><button type="button" id="scan-next" disabled>'+(scanAt+1===scanOrder.length?"Finish":"Next question")+'</button></div>';
+  document.getElementById("scan-home").onclick = leaveScans;
+  work.querySelectorAll("[data-o]").forEach(function(btn){
+    btn.onclick = function(){
+      if(scanLocked) return;
+      scanLocked = true;
+      scanPick = btn.getAttribute("data-o");
+      const right = scanPick === item.answer;
+      const named = item.options.filter(function(op){ return op.id===item.answer; })[0];
+      work.querySelectorAll("[data-o]").forEach(function(other){
+        const id = other.getAttribute("data-o");
+        other.classList.toggle("on", id===item.answer);
+        other.classList.toggle("bad", id===scanPick && !right);
+      });
+      const line = right ? "Correct. "+item.why : "That is incorrect. The correct answer is "+(named?named.t:"")+". "+item.why;
+      document.getElementById("scan-why").textContent = line;
+      document.getElementById("scan-next").disabled = false;
+      speakLine(line);
+    };
+  });
+  document.getElementById("scan-next").onclick = function(){
+    if(!scanLocked) return;
+    scanAt += 1;
+    scanPick = null;
+    scanLocked = false;
+    render();
+  };
+  if(!scanLocked) speakLine(item.q);
+}
+function leaveScans(){
+  scanMode = false;
+  listMode = true;
+  chapterMenu = false;
+  render();
+}
+function renderOverview(d, head){
+  work.innerHTML = head+'<p class="lead">'+esc(d.overview.definition)+'</p><h3>Classification</h3><p class="lead">'+esc(d.overview.classification)+'</p><h3>Why it matters</h3><p class="lead">'+esc(d.overview.significance)+'</p>'+simLink(d)+footnote();
+}
+function renderList(d, head, title, items){
+  work.innerHTML = head+'<h3>'+esc(title)+'</h3><div class="grid">'+items.map(function(item){
+    return '<div class="card"><b>'+esc(item)+'</b></div>';
+  }).join("")+'</div>'+footnote();
+}
+function renderPairs(d, head, kicker, items, a, b){
+  work.innerHTML = head+'<div class="grid">'+items.map(function(item){
+    return '<div class="card"><span class="badge">'+esc(kicker)+'</span><b>'+esc(item[a])+'</b><span>'+esc(item[b])+'</span></div>';
+  }).join("")+'</div>'+footnote();
+}
+function renderComplications(d, head){
+  work.innerHTML = head+'<div class="grid">'+d.complications.map(function(item){
+    return '<div class="card"><b>'+esc(item.name)+'</b><span>'+esc(item.mechanism)+'</span><span>'+esc(item.recognition)+'</span><span>'+esc(item.management)+'</span></div>';
+  }).join("")+'</div>'+footnote();
+}
+function renderPrognosis(d, head){
+  work.innerHTML = head+'<p class="lead">'+esc(d.prognosis)+'</p><h3>Recovery</h3><p class="lead">'+esc(d.rehab)+'</p>'+simLink(d)+footnote();
+}
+function renderCatalogue(d, head, items, intro){
+  const topic = items.find(function(item){ return item.id===topicId; });
+  if(topic){ renderShow(d, topic); return; }
+  work.innerHTML = head+'<p class="note">'+esc(intro)+'</p><div class="grid">'+items.map(function(item){
+    const def = showDef(item.show);
+    const kind = def && def.clip ? "Animation" : def && def.inspect ? "3D teaching view" : "3D teaching sequence";
+    return '<button type="button" class="card" data-topic="'+item.id+'"><span class="badge">'+kind+'</span><b>'+esc(item.name)+'</b><span>'+esc(item.link || item.indication || item.mech || "")+'</span></button>';
+  }).join("")+'</div>'+footnote();
+  work.querySelectorAll("[data-topic]").forEach(function(btn){
+    btn.onclick = function(){ openTopic(btn.getAttribute("data-topic")); };
+  });
+}
+function bindClip(def, steps){
+  const video = document.getElementById("reel");
+  const hud = document.getElementById("hud");
+  if(def.captioned && hud) hud.style.display = "none";
+  const playBtn = document.getElementById("play");
+  const scrub = document.getElementById("scrub");
+  player = {t:0, playing:!reduced, speed:1, step:-1, dur:def.dur};
+  let jump = false;
+  filmCleanup = function(){
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  };
+  function currentStep(){
+    let idx = 0;
+    steps.forEach(function(s,i){ if(player.t+0.05 >= s.t) idx = i; });
+    return idx;
+  }
+  function paintChrome(){
+    const idx = currentStep();
+    if(hud && steps[idx]) hud.textContent = steps[idx].title;
+    if(idx !== player.step){
+      player.step = idx;
+      work.querySelectorAll(".step").forEach(function(btn,i){ btn.classList.toggle("on", i===idx); });
+    }
+    scrub.value = String(player.t);
+    scrub.max = String(player.dur);
+  }
+  function seek(t, pause){
+    player.t = Math.max(0, Math.min(player.dur, t));
+    jump = true;
+    if(pause) player.playing = false;
+    playBtn.textContent = player.playing ? "Pause" : "Play";
+    try{ video.currentTime = player.t; }catch(err){}
+    if(player.playing) video.play().catch(function(){ player.playing = false; playBtn.textContent = "Play"; });
+    else video.pause();
+    paintChrome();
+  }
+  playBtn.onclick = function(){
+    player.playing = !player.playing;
+    playBtn.textContent = player.playing ? "Pause" : "Play";
+    if(player.playing){
+      if(video.currentTime >= (video.duration || player.dur) - 0.05) video.currentTime = 0;
+      video.play().catch(function(){ player.playing = false; playBtn.textContent = "Play"; });
+    }else video.pause();
+  };
+  document.getElementById("replay").onclick = function(){ seek(0, false); player.playing = true; playBtn.textContent = "Pause"; video.play().catch(function(){}); };
+  document.getElementById("slow").onclick = function(){ player.speed = 0.75; video.playbackRate = 0.75; };
+  document.getElementById("fast").onclick = function(){ player.speed = 1.5; video.playbackRate = 1.5; };
+  scrub.oninput = function(){ seek(Number(scrub.value), true); };
+  work.querySelectorAll(".step").forEach(function(btn){
+    btn.onclick = function(){ seek(steps[Number(btn.getAttribute("data-step"))].t, true); };
+  });
+  video.addEventListener("loadedmetadata", function(){
+    if(video.duration && isFinite(video.duration)) player.dur = video.duration;
+    paintChrome();
+  });
+  video.addEventListener("timeupdate", function(){
+    if(jump){ jump = false; return; }
+    player.t = video.currentTime || 0;
+    paintChrome();
+  });
+  video.addEventListener("ended", function(){
+    player.playing = false;
+    player.t = player.dur;
+    playBtn.textContent = "Play";
+    paintChrome();
+  });
+  paintChrome();
+  if(player.playing) video.play().catch(function(){ player.playing = false; playBtn.textContent = "Play"; });
+}
+function renderShow(d, topic){
+  const base = showDef(topic.show);
+  const def = base && base.alt && filmAlt ? showDef(base.alt) : base;
+  if(!def){ work.innerHTML = "<p>This demonstration is not linked.</p>"; return; }
+  const steps = def.steps;
+  work.innerHTML =
+    '<p class="kicker">'+esc(d.full)+' · '+esc(sectionTitle())+'</p>'+
+    '<div class="backrow"><button type="button" id="backcat">Back</button></div>'+
+    '<div class="stage wide">'+
+      '<div class="panel side-l"><span class="badge">'+(def.clip?"Animation":def.inspect?"3D teaching view":"3D teaching sequence")+'</span><h2>'+esc(topic.name)+'</h2>'+
+        (base.alt?'<div class="filmpick" role="group" aria-label="Choose a film"><button type="button" data-film="0" class="'+(filmAlt?'':'on')+'">Film 1</button><button type="button" data-film="1" class="'+(filmAlt?'on':'')+'">Film 2</button></div>':"")+
+        (topic.indication?'<h3>Indication</h3><p>'+esc(topic.indication)+'</p>':"")+
+        (topic.mech?'<h3>Mechanism</h3><p>'+esc(topic.mech)+'</p>':"")+
+        (topic.link?'<p>'+esc(topic.link)+'</p>':"")+
+        (topic.dose?'<h3>Teaching dose</h3><p>'+esc(topic.dose)+'</p>':"")+
+        (topic.prerequisites?'<h3>Before you start</h3>'+topic.prerequisites.map(function(x){return '<p>'+esc(x)+'</p>';}).join(""):"")+
+      '</div>'+
+      '<div class="player'+(def.clip?' clip':'')+'">'+(def.clip
+        ? '<video id="reel" playsinline webkit-playsinline preload="auto"'+(def.poster?' poster="'+esc(def.poster)+'"':'')+' src="'+esc(def.clip)+'" aria-label="'+esc(topic.name)+' teaching film"></video>'
+        : '<canvas id="reel" width="960" height="540" aria-label="Three dimensional teaching sequence. Drag to look around."></canvas>')+'<div id="hud"></div></div>'+
+      '<div class="panel side-r"><h3>Steps</h3><div class="grid" id="steps">'+steps.map(function(s,i){
+        return '<button type="button" class="card step" data-step="'+i+'"><b>'+esc(s.title)+'</b><span>'+esc(s.text)+'</span></button>';
+      }).join("")+'</div>'+(topic.risks?'<h3>Risks</h3>'+topic.risks.map(function(x){return '<p>'+esc(x)+'</p>';}).join(""):"")+(topic.harm?'<h3>Harm</h3><p>'+esc(topic.harm)+'</p>':"")+'</div>'+
+      '<div class="controls"><button type="button" id="play">'+(reduced?'Play':'Pause')+'</button><button type="button" id="replay">Replay</button>'+
+        '<input id="scrub" type="range" min="0" max="'+def.dur+'" step="0.05" value="0" aria-label="Timeline">'+
+        '<button type="button" id="slow">0.75×</button><button type="button" id="fast">1.5×</button></div>'+
+    '</div>';
+  document.getElementById("backcat").onclick = function(){ topicId=""; filmAlt=false; writeHash(); render(); };
+  work.querySelectorAll("[data-film]").forEach(function(btn){
+    btn.onclick = function(){ filmAlt = btn.getAttribute("data-film")==="1"; render(); };
+  });
+  if(def.clip){ bindClip(def, steps); return; }
+  const canvas = document.getElementById("reel");
+  const hud = document.getElementById("hud");
+  player = {t:0, playing:!reduced, speed:1, step:-1, dur:def.dur};
+  const playBtn = document.getElementById("play");
+  const theatre = mountFilm(canvas, hud, function(){
+    player.playing = false;
+    playBtn.textContent = "Play";
+  });
+  filmCleanup = function(){ theatre.dispose(); };
+  theatre.setShow(topic.show);
+  const scrub = document.getElementById("scrub");
+  function currentStep(){
+    let idx = 0;
+    steps.forEach(function(s,i){ if(player.t+0.05 >= s.t) idx = i; });
+    return idx;
+  }
+  function paintFrame(){
+    const idx = currentStep();
+    if(player.playing) theatre.recenter();
+    theatre.frame(player.t, spotId);
+    if(hud && steps[idx]){
+      const extra = hud.textContent;
+      hud.textContent = steps[idx].title + (extra ? "  ·  " + extra : "");
+    }
+    if(idx !== player.step){
+      player.step = idx;
+      work.querySelectorAll(".step").forEach(function(btn,i){ btn.classList.toggle("on", i===idx); });
+    }
+    scrub.value = String(player.t);
+  }
+  function seek(t, pause){
+    player.t = Math.max(0, Math.min(def.dur, t));
+    if(pause) player.playing = false;
+    playBtn.textContent = player.playing ? "Pause" : "Play";
+    theatre.recenter();
+    paintFrame();
+  }
+  playBtn.onclick = function(){ player.playing = !player.playing; playBtn.textContent = player.playing ? "Pause" : "Play"; };
+  document.getElementById("replay").onclick = function(){ player.t = 0; player.playing = true; playBtn.textContent = "Pause"; paintFrame(); };
+  document.getElementById("slow").onclick = function(){ player.speed = 0.75; };
+  document.getElementById("fast").onclick = function(){ player.speed = 1.5; };
+  scrub.oninput = function(){ seek(Number(scrub.value), true); };
+  work.querySelectorAll(".step").forEach(function(btn){
+    btn.onclick = function(){ seek(steps[Number(btn.getAttribute("data-step"))].t, true); };
+  });
+  canvas.onclick = function(event){
+    if(!def.inspect) return;
+    const hit = theatre.pick(event);
+    if(!hit) return;
+    spotId = hit;
+    const idx = CT_SPOTS.findIndex(function(s){ return s.id===hit; });
+    if(idx>=0) seek(steps[idx].t, true);
+  };
+  paintFrame();
+  const token = ++playerToken;
+  let last = 0;
+  function loop(now){
+    if(token !== playerToken) return;
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, last ? (now-last)/1000 : 0.016);
+    last = now;
+    if(player && player.playing){
+      player.t += dt*player.speed;
+      if(player.t >= player.dur){ player.t = player.dur; player.playing = false; playBtn.textContent = "Play"; }
+    }
+    paintFrame();
+  }
+  requestAnimationFrame(loop);
+}
+function renderAlgo(d, head){
+  work.innerHTML = head+'<p class="note">Tap a step, or walk the pathway. Doses elsewhere on the page are teaching reminders, not orders.</p><div class="grid algo" id="algo">'+d.algo.map(function(step,i){
+    return '<button type="button" class="card'+(i===algoStep?' on"':'"')+' data-i="'+i+'"><b>Step '+(i+1)+'</b><span>'+esc(step)+'</span></button>';
+  }).join("")+'</div><div class="controls"><button type="button" id="walk">Walk the pathway</button></div>'+simLink(d)+footnote();
+  work.querySelectorAll("[data-i]").forEach(function(btn){
+    btn.onclick = function(){ algoStep = Number(btn.getAttribute("data-i")); renderAlgo(d, head); };
+  });
+  document.getElementById("walk").onclick = function(){
+    algoStep = (algoStep+1) % d.algo.length;
+    renderAlgo(d, head);
+  };
+}
+function renderAnatomy(d, head){
+  work.innerHTML = head+'<p class="lead">'+esc(d.anatomy.note)+'</p><p class="note">This is a real glTF model, the same atlas as the 3D brain lab. It is not a video. Drag to turn it. Only the structures named for this disease are coloured.</p><div class="player"><canvas id="anat"></canvas></div>'+footnote();
+  mountAnatomy(d.anatomy.labels || []);
+}
+function mountAnatomy(labels){
+  const canvas = document.getElementById("anat");
+  if(!canvas) return;
+  canvas.width = 960; canvas.height = 540;
+  let renderer;
+  try{ renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true}); }
+  catch(err){ return; }
+  renderer.setSize(canvas.clientWidth || 640, 360, false);
+  renderer.setClearColor(0x071018, 1);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xf2efe8, 0x101820, 1));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1);
+  key.position.set(2,3,4); scene.add(key);
+  const camera = new THREE.PerspectiveCamera(35, 16/9, 0.01, 50);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  const token = ++brainToken;
+  const loader = new GLTFLoader();
+  const draco = new DRACOLoader();
+  draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+  loader.setDRACOLoader(draco);
+  loader.load("neuro/brain.glb", function(gltf){
+    if(token !== brainToken) return;
+    const model = gltf.scene;
+    const box = new THREE.Box3().setFromObject(model);
+    model.position.sub(box.getCenter(new THREE.Vector3()));
+    const size = box.getSize(new THREE.Vector3());
+    const extent = Math.max(size.x, size.y, size.z);
+    camera.position.set(0, extent*0.05, extent*0.9);
+    scene.add(model);
+    const wanted = {};
+    labels.forEach(function(name){ wanted[name] = true; });
+    const focus = new THREE.Box3();
+    let n = 0;
+    model.traverse(function(obj){
+      if(!obj.isMesh) return;
+      obj.material = obj.material.clone();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const on = !!wanted[obj.userData.bx_label];
+      mats.forEach(function(mat){
+        if(!mat.color) return;
+        if(!mat.userData.baseColor) mat.userData.baseColor = mat.color.clone();
+        mat.emissive = mat.emissive || new THREE.Color();
+        if(on){
+          mat.color.copy(mat.userData.baseColor).lerp(new THREE.Color("#fff6ee"), 0.18);
+          mat.emissive.set("#9a5a42");
+          mat.emissiveIntensity = 0.32;
+          mat.opacity = 1;
+          mat.transparent = false;
+          mat.depthWrite = true;
+        }else{
+          mat.color.copy(mat.userData.baseColor).multiplyScalar(0.55);
+          mat.emissive.set(0x000000);
+          mat.emissiveIntensity = 0;
+          mat.transparent = true;
+          mat.opacity = 0.34;
+          mat.depthWrite = false;
+        }
+      });
+      if(on){ focus.expandByObject(obj); n++; }
+    });
+    if(n){
+      const c = focus.getCenter(new THREE.Vector3());
+      controls.target.copy(c);
+      camera.position.copy(c).add(new THREE.Vector3(0, extent*0.05, extent*0.55));
+    }
+  });
+  let frame = 0;
+  anatomyCleanup = function(){
+    cancelAnimationFrame(frame);
+    controls.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    draco.dispose();
+  };
+  function loop(){
+    if(token !== brainToken) return;
+    frame = requestAnimationFrame(loop);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  const viewW = Math.max(320, canvas.clientWidth || 640);
+  const viewH = Math.round(viewW * 9 / 16);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(viewW, viewH, false);
+  camera.aspect = viewW / viewH;
+  camera.updateProjectionMatrix();
+  frame = requestAnimationFrame(loop);
+}
+function renderCase(d, head){
+  const item = d.case;
+  work.innerHTML = head+'<span class="badge">Clinical case</span>'+(item.image?'<figure class="viewer" style="margin:8px 0 12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#05080c"><img src="'+esc(item.image)+'" alt="'+esc(item.alt||"Clinical image")+'" style="width:100%;height:auto;display:block"><figcaption class="note" style="padding:8px 12px">'+(item.caption?esc(item.caption):"")+'</figcaption></figure>':'')+'<p class="lead">'+esc(item.stem)+'</p><div class="grid" id="choices">'+item.choices.map(function(choice){
+    return '<button type="button" class="card" data-c="'+choice.id+'"><b>'+esc(choice.label)+'</b></button>';
+  }).join("")+'</div><div class="controls"><button type="button" id="lock">Submit</button></div><p id="why" class="lead"></p>'+footnote();
+  work.querySelectorAll("[data-c]").forEach(function(btn){
+    btn.onclick = function(){
+      if(caseLocked) return;
+      casePick = btn.getAttribute("data-c");
+      work.querySelectorAll("[data-c]").forEach(function(other){ other.classList.toggle("on", other===btn); });
+    };
+  });
+  document.getElementById("lock").onclick = function(){
+    if(!casePick){ document.getElementById("why").textContent = "Choose a response first."; return; }
+    caseLocked = true;
+    work.querySelectorAll("[data-c]").forEach(function(btn){
+      const id = btn.getAttribute("data-c");
+      btn.classList.toggle("on", id===item.answer);
+      btn.classList.toggle("bad", id===casePick && id!==item.answer);
+    });
+    const right = casePick === item.answer;
+    const named = item.choices.find(function(choice){ return choice.id===item.answer; });
+    const line = right ? "Correct. "+item.why : "That is incorrect. The correct answer is "+(named?named.label:"")+". "+item.why;
+    document.getElementById("why").textContent = line;
+    speakLine(line);
+  };
+  if(caseLocked) document.getElementById("lock").click();
+}
+function renderAssess(d, head){
+  const q = d.quiz[quizAt];
+  if(!q){
+    work.innerHTML = head+'<p class="lead">That is the end of the questions.</p><div class="backrow"><button type="button" id="quiz-back">First question</button></div>'+d.refs.map(function(r){return '<p class="note">'+esc(r)+'</p>';}).join("")+simLink(d)+footnote();
+    document.getElementById("quiz-back").onclick = function(){ quizAt = 0; render(); };
+    return;
+  }
+  work.innerHTML = head+'<span class="badge">Question '+(quizAt+1)+' of '+d.quiz.length+'</span><div class="card"><b>'+esc(q.q)+'</b><div class="grid">'+q.choices.map(function(choice, n){
+    return '<button type="button" class="qopt" data-n="'+n+'">'+esc(choice)+'</button>';
+  }).join("")+'</div><p class="note" id="why-q"></p></div>'+
+    (quizAt+1<d.quiz.length ? '<div class="backrow"><button type="button" id="quiz-next" disabled>Next question</button></div>' : '')+
+    '<h3>References</h3>'+d.refs.map(function(r){return '<p class="note">'+esc(r)+'</p>';}).join("")+simLink(d)+footnote();
+  work.querySelectorAll("[data-n]").forEach(function(btn){
+    btn.onclick = function(){
+      if(quizLocked[d.id+"-"+quizAt]) return;
+      quizLocked[d.id+"-"+quizAt] = true;
+      const n = Number(btn.getAttribute("data-n"));
+      const right = n === q.answer;
+      work.querySelectorAll("[data-n]").forEach(function(other){
+        const i = Number(other.getAttribute("data-n"));
+        other.classList.toggle("on", i===q.answer);
+        other.classList.toggle("bad", i===n && i!==q.answer);
+      });
+      const line = right ? "Correct. "+q.why : "That is incorrect. The correct answer is "+q.choices[q.answer]+". "+q.why;
+      document.getElementById("why-q").textContent = line;
+      const next = document.getElementById("quiz-next");
+      if(next) next.disabled = false;
+      speakLine(line);
+    };
+  });
+  const next = document.getElementById("quiz-next");
+  if(next) next.onclick = function(){
+    quizLocked[d.id+"-"+quizAt] = false;
+    quizAt += 1;
+    render();
+  };
+  speakLine(q.q);
+}
+function simLink(d){
+  var html = "";
+  if(d.work) html += '<p><a href="'+esc(d.work)+'">Open the neuroimaging workstation</a></p>';
+  if(d.sim) html += '<p><a href="'+esc(d.sim)+'">Open the practice simulator for this disease</a></p>';
+  return html;
+}
+function footnote(){
+  return "";
+}
+
+function pageBack(){
+  if(scanMode){
+    if(scanAt > 0){
+      scanAt -= 1;
+      scanPick = null;
+      scanLocked = false;
+      render();
+      return true;
+    }
+    leaveScans();
+    return true;
+  }
+  if(topicId){
+    topicId = "";
+    spotId = "";
+    writeHash();
+    render();
+    return true;
+  }
+  if(!listMode && !chapterMenu && quizAt > 0){
+    quizAt -= 1;
+    render();
+    return true;
+  }
+  if(!listMode && !chapterMenu){
+    chapterMenu = true;
+    topicId = "";
+    writeHash();
+    render();
+    return true;
+  }
+  if(!listMode && chapterMenu){
+    listMode = true;
+    chapterMenu = false;
+    topicId = "";
+    writeHash();
+    render();
+    return true;
+  }
+  return false;
+}
+window.__pageBack = pageBack;
+var pageBackLink = document.getElementById("page-back");
+if(pageBackLink){
+  if(/(?:^|[?&])embed=1(?:&|$)/.test(location.search)) pageBackLink.hidden = true;
+  pageBackLink.addEventListener("click", function(event){
+    event.preventDefault();
+    if(pageBack()) return;
+    try{
+      if(window.parent && window.parent !== window && typeof window.parent.returnFromModule === "function"){
+        window.parent.returnFromModule();
+        return;
+      }
+    }catch(err){}
+    if(history.length > 1){ history.back(); return; }
+    location.href = "index.html?lab=brain";
+  });
+}
+const pageDoors = document.getElementById("page-doors");
+if(pageDoors && /(?:^|[?&])embed=1(?:&|$)/.test(location.search)) pageDoors.hidden = true;
+window.addEventListener("hashchange", function(){ readHash(); render(); });
+const labfind = document.getElementById("labfind");
+if(labfind){
+  labfind.addEventListener("input", function(){
+    labQuery = labfind.value;
+    if(!listMode || scanMode){
+      listMode = true;
+      scanMode = false;
+      chapterMenu = false;
+      topicId = "";
+      writeHash();
+      render();
+      return;
+    }
+    paintChrome();
+  });
+}
+readHash();
+render();
+
+</script>
+<script src="bed-bridge.js?v=20261029a"></script>
+</body>
+</html>

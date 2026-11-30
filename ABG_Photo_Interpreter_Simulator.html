@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ABG Photo Interpreter</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#eaf2f7;background:#07131b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#07131b}
+.app{max-width:820px;margin:auto;padding:14px 14px 40px}
+header{position:sticky;top:0;z-index:30;background:#07131bf5;backdrop-filter:blur(10px);border-bottom:1px solid #1e3540;padding:10px 0;margin-bottom:12px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-size:18px;font-weight:850}.sub{font-size:11px;color:#8ea3ad}
+button{font:inherit;min-height:44px;border:1px solid #35505d;background:#102532;color:#eaf2f7;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+button.primary{background:#0b718b;border-color:#168ba7}
+button.success{background:#0d5c38;border-color:#1a8f5b}
+button.warn{background:#5c3a0d;border-color:#c47a1e}
+button.danger{background:#5c1520;border-color:#a93244}
+button:disabled{opacity:.4;cursor:not-allowed}
+.card{background:#0c202b;border:1px solid #27424e;border-radius:14px;padding:14px;margin:12px 0}
+.card-title{font-size:11px;letter-spacing:.09em;color:#9db1ba;text-transform:uppercase;font-weight:850;margin-bottom:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;color:#9db1ba}
+.field input,.field select{background:#0a1c27;color:#eaf2f7;border:1px solid #2e4d5c;border-radius:8px;padding:9px;font-size:15px;width:100%}
+.field input:focus,.field select:focus{outline:none;border-color:#2ba5c8}
+.context-btn{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.context-btn button{flex:1;min-width:90px;font-size:13px;min-height:38px;padding:6px 10px}
+.context-btn button.active{border:2px solid #55c7df;background:#103847}
+/* camera */
+#cameraWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;margin:10px 0;display:none;cursor:pointer}
+#videoEl{width:100%;display:block;max-height:72vh}
+#captureOverlay{position:absolute;inset:0;border:3px solid #2ba5c855;border-radius:12px;display:flex;align-items:flex-end;justify-content:center}
+#tapHint{margin:0 0 12px;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px;pointer-events:none}
+.cam-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cam-controls button{flex:1}
+#previewWrap{display:none;margin:10px 0}
+#previewImg{width:100%;border-radius:12px;border:1px solid #2e4d5c}
+/* ocr status */
+.ocr-status{padding:10px 12px;border-radius:10px;border:1px solid #2e4d5c;background:#091820;font-size:13px;margin:8px 0;display:none}
+.ocr-status.running{border-color:#2ba5c8;color:#7dd9f0}
+.ocr-status.done{border-color:#1a8f5b;color:#5dd89d}
+.ocr-status.err{border-color:#a93244;color:#f07090}
+/* results */
+.result-section{margin-top:18px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;margin:2px 3px}
+.badge.acid{background:#5c1520;color:#f07090;border:1px solid #a93244}
+.badge.alk{background:#0d4050;color:#7dd9f0;border:1px solid #1a8f5b}
+.badge.norm{background:#142d1a;color:#5dd89d;border:1px solid #1a8f5b}
+.badge.warn{background:#5c3a0d;border:1px solid #c47a1e;color:#f0c36e}
+.badge.info{background:#0b3048;border:1px solid #2ba5c8;color:#7dd9f0}
+.diag-card{padding:14px;border-radius:12px;margin:8px 0;border:1px solid}
+.diag-card.acid{background:#2a0e14;border-color:#a93244}
+.diag-card.alk{background:#08232d;border-color:#1a8f5b}
+.diag-card.mixed{background:#2a2408;border-color:#c47a1e}
+.diag-card.norm{background:#0a1f14;border-color:#1a8f5b}
+.diag-card h3{margin:0 0 8px;font-size:15px}
+.diag-card p{margin:4px 0;font-size:13px;color:#b8c8d4;line-height:1.5}
+ul.abnorm{padding:0 0 0 16px;margin:6px 0}
+ul.abnorm li{font-size:13px;line-height:1.6;color:#c8d8e0}
+ul.abnorm li b{color:#eaf2f7}
+.mgmt-item{padding:10px 12px;border-radius:10px;border-left:3px solid #2ba5c8;background:#091820;margin:7px 0}
+.mgmt-item strong{display:block;font-size:13px;color:#7dd9f0;margin-bottom:3px}
+.mgmt-item p{font-size:12px;color:#a8bec9;margin:0;line-height:1.5}
+/* tooltip */
+.tip{cursor:help;border-bottom:1px dashed #4a7a8a;position:relative}
+.tip-box{display:none;position:absolute;left:0;top:120%;z-index:50;background:#0d2535;border:1px solid #2ba5c8;border-radius:8px;padding:8px 10px;font-size:11px;color:#b0d0df;white-space:normal;min-width:180px;max-width:240px;line-height:1.45}
+.tip:hover .tip-box,.tip:focus .tip-box{display:block}
+/* serial trend */
+.trend-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.trend-cell{background:#091820;border:1px solid #2e4d5c;border-radius:8px;padding:8px;font-size:11px;text-align:center}
+.trend-cell .tv{font-size:18px;font-weight:850;display:block;margin-top:2px}
+.trend-cell .tl{color:#9db1ba}
+/* export */
+#exportBox{display:none;background:#041017;border:1px solid #2e4d5c;border-radius:10px;padding:12px;font-size:12px;white-space:pre-wrap;color:#9db1ba;margin-top:10px;max-height:200px;overflow-y:auto}
+@media(max-width:560px){.row3{grid-template-columns:1fr 1fr}.trend-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="head">
+    <div>
+      <div class="brand">ABG PHOTO INTERPRETER</div>
+      <div class="sub">Photograph or enter ABG values • Instant interpretation & management</div>
+    </div>
+    <a id="hubLink" href="index.html?v=20261023g" style="text-decoration:none"><button type="button" style="font-size:13px;min-height:36px;padding:0 12px">← Hub</button></a>
+    <script>if(/embed=1/.test(location.search)){var hub=document.getElementById("hubLink"); if(hub) hub.style.display="none";}</script>
+  </div>
+</header>
+
+<!-- Step 1: Input. The reading assumes an intensive-care patient. -->
+<section class="card">
+  <div class="card-title">Step 1 — ABG Input</div>
+  <p style="font-size:13px;color:#9db1ba;margin:0 0 8px">Photograph the report, or type the numbers. The reading is for an intensive-care patient.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="primary" onclick="startCamera()" id="camBtn">📷 Photograph ABG Report</button>
+    <button onclick="document.getElementById('fileUploadInput').click()" id="uploadBtn">📁 Upload from Files</button>
+    <button onclick="showManual()" id="manBtn">✏️ Enter Manually</button>
+  </div>
+  <input type="file" id="fileUploadInput" accept="image/*" style="display:none" onchange="handleFileUpload(event)">
+
+  <!-- Camera section -->
+  <div id="cameraWrap">
+    <video id="videoEl" autoplay playsinline muted></video>
+    <div id="captureOverlay" onclick="onShutter(event)" ontouchend="onShutter(event)"><div id="tapHint">Tap the picture to capture</div></div>
+    <canvas id="capCanvas" style="display:none"></canvas>
+  </div>
+  <div class="cam-controls" id="camControls" style="display:none">
+    <button class="primary" onclick="capturePhoto()" id="snapBtn">📸 Capture</button>
+    <button onclick="flipCamera()" id="flipBtn">🔄 Flip Camera</button>
+    <button onclick="stopCamera()" class="danger">✕ Cancel</button>
+  </div>
+
+  <!-- Preview captured image -->
+  <div id="previewWrap">
+    <div id="previewLabel" style="font-size:12px;color:#9db1ba;margin-bottom:4px">Captured image — OCR scanning…</div>
+    <img id="previewImg" alt="ABG image">
+  </div>
+
+  <!-- OCR status -->
+  <div id="ocrStatus" class="ocr-status"></div>
+  <div id="ocrRawWrap" style="display:none;margin:6px 0">
+    <button type="button" onclick="toggleRawOCR()" id="rawOcrToggle" style="font-size:12px;padding:4px 8px">Show raw OCR text</button>
+    <textarea id="ocrRawText" readonly style="display:none;width:100%;min-height:140px;margin-top:6px;font-family:monospace;font-size:11px;white-space:pre-wrap;background:#0b1a20;color:#bcd4dc;border:1px solid #2e4d5c;border-radius:8px;padding:8px"></textarea>
+  </div>
+
+  <!-- Manual / review form -->
+  <div id="manualForm" style="display:none;margin-top:10px">
+    <div class="row3" style="margin-bottom:8px">
+      <div class="field">
+        <label><span class="tip">pH<span class="tip-box">Normal 7.35–7.45. Below 7.35 = acidaemia; above 7.45 = alkalaemia.</span></span></label>
+        <input id="fpH" type="number" step="0.01" min="6.5" max="8.0" placeholder="7.35–7.45">
+      </div>
+      <div class="field">
+        <label><span class="tip">PaCO₂ (mmHg)<span class="tip-box">Normal 35–45 mmHg. Raised in respiratory acidosis; low in respiratory alkalosis or metabolic compensation.</span></span></label>
+        <input id="fPaCO2" type="number" step="0.1" min="1" max="150" placeholder="35–45">
+      </div>
+      <div class="field">
+        <label><span class="tip">PaO₂ (mmHg)<span class="tip-box">Normal >80 mmHg on air. Used to calculate P/F ratio and A-a gradient.</span></span></label>
+        <input id="fPaO2" type="number" step="0.1" min="1" max="700" placeholder=">80">
+      </div>
+    </div>
+    <div class="row3" style="margin-bottom:8px">
+      <div class="field">
+        <label><span class="tip">HCO₃⁻ (mmol/L)<span class="tip-box">Normal 22–26 mmol/L. Primary change in metabolic disorders; secondary compensation in respiratory disorders.</span></span></label>
+        <input id="fHCO3" type="number" step="0.1" min="1" max="60" placeholder="22–26">
+      </div>
+      <div class="field">
+        <label><span class="tip">Base Excess (mmol/L)<span class="tip-box">Normal ±2 mmol/L. Negative (base deficit) indicates metabolic acidosis.</span></span></label>
+        <input id="fBE" type="number" step="0.1" min="-30" max="30" placeholder="±2">
+      </div>
+      <div class="field">
+        <label><span class="tip">FiO₂ (0.21–1.0)<span class="tip-box">Fraction of inspired oxygen. Room air = 0.21. Required for P/F ratio and A-a gradient.</span></span></label>
+        <input id="fFiO2" type="number" step="0.01" min="0.21" max="1" placeholder="0.21">
+      </div>
+    </div>
+    <div class="row3" style="margin-bottom:8px">
+      <div class="field">
+        <label><span class="tip">Na⁺ (mmol/L)<span class="tip-box">Normal 135–145. Required for anion gap calculation.</span></span></label>
+        <input id="fNa" type="number" step="0.1" min="100" max="180" placeholder="135–145">
+      </div>
+      <div class="field">
+        <label><span class="tip">Cl⁻ (mmol/L)<span class="tip-box">Normal 98–106. Required for anion gap = Na – (Cl + HCO₃).</span></span></label>
+        <input id="fCl" type="number" step="0.1" min="70" max="130" placeholder="98–106">
+      </div>
+      <div class="field">
+        <label><span class="tip">K⁺ (mmol/L)<span class="tip-box">Normal 3.5–5.0. Hypokalaemia common in alkalosis; hyperkalaemia in acidosis.</span></span></label>
+        <input id="fK" type="number" step="0.1" min="1" max="10" placeholder="3.5–5.0">
+      </div>
+    </div>
+    <div class="row3" style="margin-bottom:8px">
+      <div class="field">
+        <label><span class="tip">Ionized Ca²⁺ (mmol/L)<span class="tip-box">Normal about 1.15–1.29 mmol/L. Below 0.9 is severe. This is the ionized value, not the albumin-corrected total.</span></span></label>
+        <input id="fCa" type="number" step="0.01" min="0.2" max="2.2" placeholder="1.15–1.29">
+      </div>
+      <div class="field">
+        <label><span class="tip">Lactate (mmol/L)<span class="tip-box">Normal <2 mmol/L. ≥2 = hyperlactataemia; ≥4 = severe lactic acidosis.</span></span></label>
+        <input id="fLactate" type="number" step="0.1" min="0" max="30" placeholder="<2">
+      </div>
+      <div class="field">
+        <label><span class="tip">SpO₂ (%)<span class="tip-box">Pulse oximetry oxygen saturation. Cross-check with PaO₂.</span></span></label>
+        <input id="fSpO2" type="number" step="0.1" min="50" max="100" placeholder="94–100">
+      </div>
+      <div class="field">
+        <label>Temperature (°C) <span style="font-size:10px;color:#9db1ba">(reported, not used to rewrite the gas)</span></label>
+        <input id="fTemp" type="number" step="0.1" min="30" max="42" placeholder="37">
+      </div>
+    </div>
+    <div class="row3" style="margin-bottom:8px">
+      <div class="field">
+        <label><span class="tip">Sample Type<span class="tip-box">Estimated from sO₂ and PaO₂ together (not from the report's own printed "Sample type" label, which is often unreliable). P/F ratio and A-a gradient are only valid for arterial blood — override this if the estimate looks wrong.</span></span></label>
+        <select id="fSampleType">
+          <option value="arterial">Arterial</option>
+          <option value="venous">Venous</option>
+          <option value="unknown">Unknown / unclear</option>
+        </select>
+        <div id="sampleTypeNote" style="font-size:11px;color:#9db1ba;margin-top:3px"></div>
+      </div>
+      <div class="field">
+        <label><span class="tip">Age (years)<span class="tip-box">Used only for the expected A-a gradient. Expected is about age/4 + 4, and at least 15.</span></span></label>
+        <input id="fAge" type="number" step="1" min="1" max="110" placeholder="40">
+      </div>
+      <div class="field">
+        <label><span class="tip">Albumin (g/dL)<span class="tip-box">Optional. Corrects the anion gap: add 2.5 for every 1 g/dL below 4.0. A low albumin hides a high gap.</span></span></label>
+        <input id="fAlb" type="number" step="0.1" min="0.5" max="6" placeholder="4.0">
+      </div>
+    </div>
+    <button class="primary" style="width:100%;margin-top:6px" onclick="interpretABG()">🔬 INTERPRET ABG</button>
+  </div>
+</section>
+
+<!-- Results -->
+<div id="resultsSection" style="display:none">
+
+  <!-- Diagnosis -->
+  <section class="card result-section">
+    <div class="card-title">Diagnosis</div>
+    <div id="diagPanel"></div>
+  </section>
+
+  <!-- Abnormalities -->
+  <section class="card result-section">
+    <div class="card-title">Detected Abnormalities</div>
+    <ul class="abnorm" id="abnormList"></ul>
+  </section>
+
+  <!-- Management -->
+  <section class="card result-section">
+    <div class="card-title">Management & Treatment</div>
+    <div id="mgmtPanel"></div>
+  </section>
+
+  <!-- Serial tracking -->
+  <section class="card result-section">
+    <div class="card-title">Serial ABG Trend (up to 4 timepoints)</div>
+    <div id="trendGrid" class="trend-grid"></div>
+    <button onclick="addToTrend()" class="success" style="margin-top:8px;width:100%">+ Add Current ABG to Trend</button>
+    <button onclick="clearTrend()" style="margin-top:6px;width:100%;font-size:12px;min-height:36px">Clear Trend</button>
+  </section>
+
+  <!-- Export -->
+  <section class="card result-section">
+    <div class="card-title">Export / Share</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="exportSummary()" class="success" style="flex:1">📋 Copy Summary Text</button>
+      <button onclick="toggleExportBox()" style="flex:1">👁 Preview Summary</button>
+    </div>
+    <div id="exportBox"></div>
+  </section>
+
+  <button onclick="resetAll()" style="width:100%;margin-top:8px">↺ New ABG</button>
+</div>
+
+</div><!-- .app -->
+
+<!-- Tesseract.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.4/dist/tesseract.min.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   State
+   ============================================================ */
+let ctx='ICU';
+let stream=null,facingMode='environment';
+let activeVideoTrack=null;
+let imageCapture=null;
+let cameraReady=false;
+let lastResult=null;
+let trendData=[];
+let ocrWorker=null;
+let ocrWorkerReady=false;
+let ocrBusy=false;
+let ocrInitializing=false;
+
+async function initOCR(){
+  if(ocrWorkerReady || ocrInitializing) return;
+
+  ocrInitializing=true;
+
+  try{
+    setOCRStatus('Preparing OCR…','running');
+
+    ocrWorker=await Tesseract.createWorker({
+      logger:m=>{
+        if(m.status==='recognizing text'){
+          setOCRStatus(
+            'Reading ABG: '+Math.round(m.progress*100)+'%',
+            'running'
+          );
+        }
+      }
+    });
+
+    await ocrWorker.loadLanguage('eng');
+    await ocrWorker.initialize('eng', Tesseract.OEM.LSTM_ONLY);
+
+    await ocrWorker.setParameters({
+      tessedit_pageseg_mode:Tesseract.PSM.AUTO,
+      preserve_interword_spaces:'1',
+      tessedit_char_whitelist:'0123456789.-+/%():=, \nABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    });
+
+    ocrWorkerReady=true;
+
+  }catch(e){
+    console.error('OCR initialization failed:',e);
+    ocrWorker=null;
+  }finally{
+    ocrInitializing=false;
+  }
+}
+
+function setCtx(c,btn){
+  ctx=c;
+  document.querySelectorAll('.context-btn button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ============================================================
+   Camera
+   ============================================================ */
+async function startCamera(){
+  try{
+    if(stream){stopStream();}
+    cameraReady=false;
+    activeVideoTrack=null;
+    imageCapture=null;
+    const snapBtn=document.getElementById('snapBtn');
+    if(snapBtn) snapBtn.disabled=true;
+    stream=await openCameraStream();
+    const v=document.getElementById('videoEl');
+    v.srcObject=stream;
+    document.getElementById('cameraWrap').style.display='block';
+    document.getElementById('camControls').style.display='flex';
+    document.getElementById('manualForm').style.display='none';
+    document.getElementById('previewWrap').style.display='none';
+    await waitForVideoReady(v);
+    activeVideoTrack=stream.getVideoTracks?stream.getVideoTracks()[0]||null:null;
+    if(activeVideoTrack){
+      await configureVideoTrackForDocumentCapture(activeVideoTrack);
+      if(window.ImageCapture){
+        try{
+          imageCapture=new ImageCapture(activeVideoTrack);
+        }catch(_err){
+          imageCapture=null;
+        }
+      }
+    }
+    await settleCameraPreview();
+    cameraReady=!!(v.videoWidth&&v.videoHeight);
+    if(snapBtn) snapBtn.disabled=!cameraReady;
+  }catch(e){
+    stopStream();
+    alert('Camera not available: '+e.message+'\nPlease use manual entry instead.');
+    showManual();
+  }
+}
+
+async function flipCamera(){
+  facingMode=facingMode==='environment'?'user':'environment';
+  await startCamera();
+}
+
+async function openCameraStream(){
+  const attempts=[
+    {
+      video:{
+        facingMode:{ideal:facingMode},
+        width:{ideal:1920,max:2560},
+        height:{ideal:1080,max:1440}
+      },
+      audio:false
+    },
+    {
+      video:{
+        facingMode:{ideal:facingMode},
+        width:{ideal:1600,max:1920},
+        height:{ideal:900,max:1200}
+      },
+      audio:false
+    },
+    {video:{facingMode:{ideal:facingMode}},audio:false},
+    {video:true,audio:false}
+  ];
+  let lastErr=null;
+  for(const constraints of attempts){
+    try{
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    }catch(err){
+      lastErr=err;
+    }
+  }
+  throw lastErr||new Error('Camera could not be started.');
+}
+
+async function configureVideoTrackForDocumentCapture(track){
+  if(!track || typeof track.applyConstraints!=='function') return;
+  try{
+    const caps=typeof track.getCapabilities==='function'?track.getCapabilities():{};
+    const next={};
+    if(caps.width && Number.isFinite(caps.width.max)) next.width=Math.min(caps.width.max,2560);
+    if(caps.height && Number.isFinite(caps.height.max)) next.height=Math.min(caps.height.max,1440);
+    const advanced=[];
+    if(Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) advanced.push({focusMode:'continuous'});
+    if(Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) advanced.push({exposureMode:'continuous'});
+    if(Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes('continuous')) advanced.push({whiteBalanceMode:'continuous'});
+    if(advanced.length) next.advanced=advanced;
+    if(Object.keys(next).length) await track.applyConstraints(next);
+  }catch(_err){}
+}
+
+function stopStream(){
+  const v=document.getElementById('videoEl');
+  if(v) v.srcObject=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  activeVideoTrack=null;
+  imageCapture=null;
+  cameraReady=false;
+}
+
+function stopCamera(){
+  stopStream();
+  document.getElementById('cameraWrap').style.display='none';
+  document.getElementById('camControls').style.display='none';
+  const snapBtn=document.getElementById('snapBtn');
+  if(snapBtn) snapBtn.disabled=true;
+}
+
+async function waitForVideoReady(video){
+  if(video.readyState>=2 && video.videoWidth && video.videoHeight){
+    try{await video.play();}catch(_err){}
+    return;
+  }
+  await new Promise((resolve,reject)=>{
+    let settled=false;
+    const cleanup=()=>{
+      video.removeEventListener('loadedmetadata',tryResolve);
+      video.removeEventListener('loadeddata',tryResolve);
+      video.removeEventListener('canplay',tryResolve);
+      video.removeEventListener('error',fail);
+      clearTimeout(timeoutId);
+    };
+    const finish=(fn,arg)=>{
+      if(settled) return;
+      settled=true;
+      cleanup();
+      fn(arg);
+    };
+    const tryResolve=async ()=>{
+      if(video.videoWidth && video.videoHeight){
+        try{await video.play();}catch(_err){}
+        finish(resolve);
+      }
+    };
+    const fail=()=>finish(reject,new Error('Camera preview could not start.'));
+    const timeoutId=setTimeout(()=>finish(reject,new Error('Camera preview timed out.')),5000);
+    video.addEventListener('loadedmetadata',tryResolve);
+    video.addEventListener('loadeddata',tryResolve);
+    video.addEventListener('canplay',tryResolve);
+    video.addEventListener('error',fail);
+    tryResolve();
+  });
+}
+
+async function settleCameraPreview(){
+  await new Promise(resolve=>setTimeout(resolve,450));
+}
+
+function isLikelyImageFile(file){
+  return !!(file && (
+    (file.type && file.type.startsWith('image/')) ||
+    /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(file.name||'')
+  ));
+}
+
+async function loadImageSource(file){
+  if(window.createImageBitmap){
+    try{
+      return await createImageBitmap(file,{imageOrientation:'from-image'});
+    }catch(_err){
+      try{return await createImageBitmap(file);}catch(_err2){}
+    }
+  }
+
+  return await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('File could not be read.'));
+    reader.onload=function(ev){
+      const img=new Image();
+      img.onload=()=>resolve(img);
+      img.onerror=()=>reject(new Error('Image could not be opened.'));
+      img.src=ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function drawSourceToCanvas(source,canvas,maxWidth){
+  const srcW=source.naturalWidth||source.videoWidth||source.width||0;
+  const srcH=source.naturalHeight||source.videoHeight||source.height||0;
+  const safeMax=Math.max(1200,maxWidth||1800);
+  const scale=srcW?safeMax/srcW:1;
+  const finalScale=Math.min(1,scale);
+  canvas.width=Math.max(1,Math.round(srcW*finalScale));
+  canvas.height=Math.max(1,Math.round(srcH*finalScale));
+  const cx=canvas.getContext('2d',{willReadFrequently:true});
+  cx.fillStyle='#fff';
+  cx.fillRect(0,0,canvas.width,canvas.height);
+  cx.imageSmoothingEnabled=true;
+  cx.imageSmoothingQuality='high';
+  cx.drawImage(source,0,0,canvas.width,canvas.height);
+}
+
+async function handleFileUpload(e){
+  const file=e.target.files&&e.target.files[0];
+  // reset so the same file can be re-selected
+  e.target.value='';
+  if(!isLikelyImageFile(file))return;
+
+  stopCamera();
+
+  try{
+    setOCRStatus('Preparing uploaded image…','running');
+    const imgSource=await loadImageSource(file);
+    try{
+      const c=document.getElementById('capCanvas');
+      drawSourceToCanvas(imgSource,c,1800);
+
+      document.getElementById('previewImg').src=c.toDataURL('image/jpeg',0.82);
+      document.getElementById('previewLabel').textContent='Uploaded image — OCR scanning…';
+      document.getElementById('previewWrap').style.display='block';
+      document.getElementById('manualForm').style.display='none';
+
+      runOCR(c);
+    }finally{
+      if(imgSource && typeof imgSource.close==='function') imgSource.close();
+    }
+  }catch(err){
+    console.error('Upload read failed:',err);
+    setOCRStatus('⚠ Could not open that image. Please try another photo or enter values manually.','err');
+    showManual();
+  }
+}
+
+let lastShutter=0;
+function onShutter(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  const now=Date.now();
+  if(now-lastShutter<700) return;
+  lastShutter=now;
+  capturePhoto();
+}
+
+async function capturePhoto(){
+  const v=document.getElementById('videoEl');
+  const c=document.getElementById('capCanvas');
+  if(!cameraReady || !v.videoWidth || !v.videoHeight){
+    setOCRStatus('⚠ Camera preview is not ready yet. Wait a moment and try capture again.','err');
+    return;
+  }
+  setOCRStatus('Optimizing camera capture…','running');
+  try{
+    if(imageCapture && typeof imageCapture.takePhoto==='function'){
+      const blob=await imageCapture.takePhoto();
+      const imgSource=await loadImageSource(blob);
+      try{
+        drawSourceToCanvas(imgSource,c,2200);
+      }finally{
+        if(imgSource && typeof imgSource.close==='function') imgSource.close();
+      }
+    }else if(imageCapture && typeof imageCapture.grabFrame==='function'){
+      const frame=await imageCapture.grabFrame();
+      try{
+        drawSourceToCanvas(frame,c,2200);
+      }finally{
+        if(frame && typeof frame.close==='function') frame.close();
+      }
+    }else{
+      drawSourceToCanvas(v,c,2200);
+    }
+  }catch(err){
+    console.warn('High-resolution capture unavailable, using preview frame instead:',err);
+    drawSourceToCanvas(v,c,2200);
+  }
+
+  const preview=c.toDataURL('image/jpeg',0.82);
+
+  const img=document.getElementById('previewImg');
+  img.src=preview;
+  document.getElementById('previewLabel').textContent='Captured image — OCR scanning…';
+
+  document.getElementById('previewWrap').style.display='block';
+
+  stopCamera();
+
+  runOCR(c);
+}
+
+/* ============================================================
+   OCR via Tesseract.js
+   ============================================================ */
+function setOCRStatus(msg,cls){
+  const el=document.getElementById('ocrStatus');
+  el.textContent=msg;el.className='ocr-status '+cls;el.style.display='block';
+}
+
+async function runOCR(canvas){
+
+  if(ocrBusy){
+    setOCRStatus('OCR is already running…','running');
+    return;
+  }
+
+  ocrBusy=true;
+
+  try{
+
+    if(!ocrWorkerReady){
+      setOCRStatus('Preparing OCR engine…','running');
+      await initOCR();
+    }
+
+    if(!ocrWorkerReady || !ocrWorker){
+      // Engine unavailable (CDN blocked, etc.) — open form so user can still work
+      setOCRStatus('⚠ OCR engine could not load. Please enter values below.','err');
+      showManual();
+      return;
+    }
+
+    // --- Build multiple image variants to maximise extraction chances ---
+    // Each variant tries a different filter for different ABG printout styles
+    const variants=[
+      {label:'Pass 1/9 — high contrast',filter:'grayscale(1) contrast(2.2) brightness(1.12)',maxWidth:1800,psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 2/9 — thresholded',filter:'grayscale(1) contrast(2.6) brightness(1.18)',threshold:168,maxWidth:1800,psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 3/9 — balanced grayscale',filter:'grayscale(1) contrast(1.55) brightness(1.08)',maxWidth:1500,psm:Tesseract.PSM.AUTO},
+      {label:'Pass 4/9 — rotated right',filter:'grayscale(1) contrast(2.1) brightness(1.1)',maxWidth:1700,rotate:90,psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 5/9 — bottom section focus (electrolytes/acid-base)',filter:'grayscale(1) contrast(2.3) brightness(1.15)',maxWidth:2400,crop:{x:0.04,y:0.55,w:0.92,h:0.43},psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 6/9 — center crop',filter:'grayscale(1) contrast(2.2) brightness(1.12)',maxWidth:1700,crop:{x:0.08,y:0.12,w:0.84,h:0.76},psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 7/9 — top crop',filter:'grayscale(1) contrast(2.2) brightness(1.12)',maxWidth:1700,crop:{x:0.04,y:0.02,w:0.92,h:0.52},psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 8/9 — lower crop',filter:'grayscale(1) contrast(2.2) brightness(1.1)',maxWidth:2200,crop:{x:0.04,y:0.30,w:0.92,h:0.62},psm:Tesseract.PSM.SPARSE_TEXT},
+      {label:'Pass 9/9 — inverted image',filter:'grayscale(1) invert(1) contrast(1.9)',maxWidth:1500,psm:Tesseract.PSM.SPARSE_TEXT},
+    ];
+
+    let bestText='';
+    let bestScore=0;
+    const merged={};
+    const allPassText=[];
+
+    for(const variant of variants){
+      setOCRStatus('🔍 '+variant.label+'…','running');
+
+      const ocrCanvas=buildOCRVariantCanvas(canvas,variant);
+      await ocrWorker.setParameters({
+        tessedit_pageseg_mode:variant.psm||Tesseract.PSM.AUTO,
+        preserve_interword_spaces:'1'
+      });
+
+      let ocrTimeoutHandle;
+      const ocrTimeout=new Promise((_,reject)=>{
+        ocrTimeoutHandle=setTimeout(()=>reject(new Error('OCR timeout')),20000);
+      });
+
+      let result;
+      try{
+        result=await Promise.race([ocrWorker.recognize(ocrCanvas),ocrTimeout])
+          .finally(()=>clearTimeout(ocrTimeoutHandle));
+      }catch(passErr){
+        console.warn('OCR pass failed:',variant.label,passErr.message);
+        continue; // try next variant
+      }
+
+      const text=(result&&result.data&&result.data.text)||'';
+      console.log('ABG OCR '+variant.label+':',text);
+      allPassText.push('----- '+variant.label+' -----\n'+text);
+
+      const values=extractABGMap(text);
+      const score=scoreExtractedValues(values);
+      if(score>bestScore){
+        bestScore=score;
+        bestText=text;
+      }
+      /* Merge this pass's fields into the running result: first successful
+         read of each field wins, so a field only this pass caught (even if
+         its overall score is lower than another pass) is still kept rather
+         than discarded when a different pass "wins" on total score. */
+      for(const [k,v] of Object.entries(values)){
+        if(merged[k]===undefined) merged[k]=v;
+      }
+
+      if(merged.fpH!==undefined && merged.fPaCO2!==undefined && merged.fPaO2!==undefined && merged.fHCO3!==undefined) break;
+    }
+
+    const bestValues=merged;
+    const rawWrap=document.getElementById('ocrRawWrap');
+    const rawBox=document.getElementById('ocrRawText');
+    if(rawWrap && rawBox){
+      rawBox.value=allPassText.join('\n\n');
+      rawWrap.style.display='block';
+    }
+
+    // Always proceed — even if 0 matches, open the form (never leave user stranded)
+    if(bestScore>0){
+      setOCRStatus('✓ OCR complete — '+Object.keys(bestValues).length+' value(s) detected. Review below.','done');
+    } else {
+      setOCRStatus('⚠ OCR ran but could not read values clearly. Please check and fill in below.','err');
+    }
+
+    applyExtractedValues(bestValues);
+    if(bestScore===0) extractValues(bestText);
+    showManual();
+
+    // Sample type: inferred purely from sO2/PaO2 values, not from the
+    // report's own printed "Sample type" label — that label is often
+    // wrong in practice, so it is deliberately not trusted here.
+    const sampleTypeSel=document.getElementById('fSampleType');
+    const sampleTypeNote=document.getElementById('sampleTypeNote');
+    if(sampleTypeSel){
+      const guess=suggestSampleTypeFromValues(bestValues.fPaO2!==undefined?bestValues.fPaO2:null,bestValues.fSpO2!==undefined?bestValues.fSpO2:null);
+      sampleTypeSel.value=guess.type;
+      if(sampleTypeNote) sampleTypeNote.textContent=(guess.confidence==='likely'?'Estimated from sO₂/PaO₂: ':guess.confidence==='none'?'':'Not confirmed — please verify: ')+guess.reason;
+    }
+
+  }catch(e){
+
+    // Unexpected error — still open the form, never block the user
+    console.error('OCR unexpected error:',e);
+    setOCRStatus('⚠ OCR encountered an error. Please enter values below.','err');
+    showManual();
+
+  }finally{
+
+    ocrBusy=false;
+
+  }
+}
+
+/* Count how many ABG value patterns are found in OCR text (used to pick best pass) */
+function countMatches(text){
+  return Object.keys(extractABGMap(text)).length;
+}
+
+function scoreExtractedValues(values){
+  let score=0;
+  if(values.fpH!==undefined) score+=3;
+  if(values.fPaCO2!==undefined) score+=3;
+  if(values.fHCO3!==undefined) score+=3;
+  if(values.fPaO2!==undefined) score+=2;
+  if(values.fBE!==undefined) score+=1;
+  if(values.fFiO2!==undefined) score+=1;
+  if(values.fLactate!==undefined) score+=1;
+  if(values.fNa!==undefined) score+=1;
+  if(values.fCl!==undefined) score+=1;
+  if(values.fK!==undefined) score+=1;
+  return score;
+}
+
+function buildOCRVariantCanvas(sourceCanvas,variant){
+  const crop=variant.crop||{x:0,y:0,w:1,h:1};
+  const sx=Math.max(0,Math.round(sourceCanvas.width*crop.x));
+  const sy=Math.max(0,Math.round(sourceCanvas.height*crop.y));
+  const sw=Math.max(1,Math.round(sourceCanvas.width*crop.w));
+  const sh=Math.max(1,Math.round(sourceCanvas.height*crop.h));
+  const rotate=((variant.rotate||0)%360+360)%360;
+  const rotated=rotate===90||rotate===270;
+  const srcLong=Math.max(sw,sh);
+  const scale=Math.min(1,(variant.maxWidth||1600)/srcLong);
+  const dw=Math.max(1,Math.round(sw*scale));
+  const dh=Math.max(1,Math.round(sh*scale));
+  const w=rotated?dh:dw;
+  const h=rotated?dw:dh;
+  const ocrCanvas=document.createElement('canvas');
+  ocrCanvas.width=w;
+  ocrCanvas.height=h;
+  const ocrCtx=ocrCanvas.getContext('2d',{willReadFrequently:true});
+  ocrCtx.fillStyle='#fff';
+  ocrCtx.fillRect(0,0,w,h);
+  ocrCtx.imageSmoothingEnabled=true;
+  ocrCtx.imageSmoothingQuality='high';
+  ocrCtx.filter=variant.filter||'none';
+  if(rotate){
+    ocrCtx.translate(w/2,h/2);
+    ocrCtx.rotate((rotate*Math.PI)/180);
+    ocrCtx.drawImage(sourceCanvas,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);
+    ocrCtx.setTransform(1,0,0,1,0,0);
+  }else{
+    ocrCtx.drawImage(sourceCanvas,sx,sy,sw,sh,0,0,dw,dh);
+  }
+  ocrCtx.filter='none';
+
+  if(variant.threshold){
+    const frame=ocrCtx.getImageData(0,0,w,h);
+    const d=frame.data;
+    for(let i=0;i<d.length;i+=4){
+      const lum=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
+      const out=lum>=variant.threshold?255:0;
+      d[i]=out;d[i+1]=out;d[i+2]=out;d[i+3]=255;
+    }
+    ocrCtx.putImageData(frame,0,0);
+  }
+
+  return ocrCanvas;
+}
+
+function normalizeOCRText(text){
+  return String(text||'')
+    .replace(/\r/g,'\n')
+    .replace(/[₀]/g,'0')
+    .replace(/[₁]/g,'1')
+    .replace(/[₂]/g,'2')
+    .replace(/[₃]/g,'3')
+    .replace(/[₄]/g,'4')
+    .replace(/[₅]/g,'5')
+    .replace(/[₆]/g,'6')
+    .replace(/[₇]/g,'7')
+    .replace(/[₈]/g,'8')
+    .replace(/[₉]/g,'9')
+    .replace(/[−–—⁻]/g,'-')
+    .replace(/\bPH\b/g,'pH')
+    .replace(/\bPCOZ\b/gi,'PCO2')
+    .replace(/\bPOZ\b/gi,'PO2')
+    .replace(/\bHC0?3\b/gi,'HCO3')
+    .replace(/\bFI02\b/gi,'FiO2')
+    .replace(/\bPA02\b/gi,'PaO2')
+    .replace(/\bPAC02\b/gi,'PaCO2')
+    .replace(/\bP\s*H\b/gi,'pH')
+    .replace(/\bP\s*A\s*C\s*0?\s*2\b/gi,'PaCO2')
+    .replace(/\bP\s*A?\s*0?\s*2\b/gi,'PaO2')
+    .replace(/\bP\s*C\s*[O0](?=\s|[:=-]|$)/gi,'PaCO2')
+    .replace(/\bH\s*C\s*[O0](?=\s|[:=-]|$)/gi,'HCO3')
+    .replace(/\bH\s*C\s*0?\s*3\b/gi,'HCO3')
+    .replace(/\bF\s*I\s*0?\s*2\b/gi,'FiO2')
+    .replace(/\bS\s*P\s*0?\s*2\b/gi,'SpO2')
+    .replace(/\bB\s*E\b/gi,'BE')
+    .replace(/\bS0?2\b/gi,'SO2');
+}
+
+function hasPaOShorthandContext(text){
+  const normalized=normalizeOCRText(text).toUpperCase();
+  const compact=normalized.replace(/[^A-Z0-9.+-]/g,'');
+  return /\b(?:PH|PACO2|PCO2|PCO|HCO3|HCO|BICARB|BICARBONATE)\b/.test(normalized)
+    || /(?:PH|PACO2|PCO2|PCO|HCO3|HCO|BICARB|BICARBONATE)/.test(compact);
+}
+
+function parseExtractedValue(id,raw){
+  if(raw===undefined||raw===null) return null;
+  const rawStr=String(raw).trim().replace(',', '.');
+  let value;
+  if(id==='fpH' && /^7\d{2}$/.test(rawStr)){
+    value=parseFloat(rawStr[0]+'.'+rawStr.slice(1));
+  }else{
+    value=parseFloat(rawStr);
+  }
+  if(!Number.isFinite(value)) return null;
+
+  if(id==='fFiO2' && value>1 && value<=100) value/=100;
+  else if(id==='fFiO2' && value>100 && value<=1000) value/=1000;
+
+  const limits={
+    fpH:[6.8,7.8],
+    fPaCO2:[10,150],
+    fPaO2:[20,700],
+    fHCO3:[3,60],
+    fBE:[-40,40],
+    fFiO2:[0.21,1],
+    fNa:[100,180],
+    fCl:[70,140],
+    fK:[1,10],
+    fCa:[0.2,2.2],
+    fLactate:[0,30],
+    fSpO2:[50,100],
+    fTemp:[30,45]
+  };
+  const [min,max]=limits[id]||[-Infinity,Infinity];
+  if(value>=min&&value<=max) return value;
+
+  /* OCR on thermal-printer receipts frequently drops the decimal point
+     entirely on the acid-base block (e.g. "83.3" -> "833", "29.51" ->
+     "2951"), which then fails range validation and is lost. Before
+     giving up, try re-inserting a decimal point 1 or 2 digits from the
+     right and accept it if that lands back in range.
+     Deliberately scoped to only the core respiratory/acid-base fields
+     (pH, PaCO2, PaO2, HCO3, BE) where this specific failure has been
+     confirmed. NOT applied to electrolytes/metabolites: those sit in a
+     part of the printout prone to a different failure (OCR reading-order
+     scrambling between adjacent labels/values), so a wildly-out-of-range
+     number there is more likely a value from the wrong field entirely -
+     reinterpreting it with a decimal point would silently produce a
+     plausible-looking but wrong result instead of correctly returning
+     null. */
+  const placesByField={fpH:[3,2],fPaCO2:[1],fPaO2:[1],fHCO3:[1],fBE:[1],fK:[2,1],fLactate:[2,1],fNa:[1],fCl:[1],fSpO2:[1],fCa:[2]};
+  const places=placesByField[id];
+  const body=rawStr.replace(/^[+-]/,'');
+  if(places && /^-?\d+$/.test(rawStr) && body.length>=2){
+    const sign=rawStr.startsWith('-')?'-':'';
+    const found=[];
+    for(const decimals of places){
+      if(body.length<decimals) continue;
+      if(body.length===decimals && id!=='fCa') continue;
+      const candidate=parseFloat(sign+(body.length===decimals&&id==='fCa'
+        ? '0.'+body
+        : body.slice(0,body.length-decimals)+'.'+body.slice(body.length-decimals)));
+      if(Number.isFinite(candidate) && candidate>=min && candidate<=max) found.push(candidate);
+    }
+    if(found.length){
+      if(id==='fLactate'){
+        const typical=found.find(n=>n>=0.3&&n<=8);
+        if(typical!==undefined) return typical;
+      }
+      return found[0];
+    }
+  }
+  return null;
+}
+
+/* Sample type is inferred purely from sO2/PaO2 values (see
+   suggestSampleTypeFromValues below) rather than from any "Sample type:
+   Arterial/Venous" label printed on the report — that printed label is
+   often wrong in practice and is deliberately not used as a signal here.
+   Always commits to arterial or venous rather than leaving it unresolved,
+   defaulting to arterial when the values don't clearly confirm either way
+   — arterial is both the overwhelmingly more common case for this tool
+   and the safer default: a wrong arterial call still computes P/F/A-a
+   with a visible "unconfirmed" caveat, whereas a wrong venous call would
+   silently suppress a real hypoxaemia finding instead. */
+function suggestSampleTypeFromValues(pao2,spo2){
+  if(pao2===null&&spo2===null){
+    return {type:'arterial',confidence:'none',reason:'No PaO₂ or sO₂ value available to estimate from — defaulting to arterial.'};
+  }
+  if(pao2!==null&&spo2!==null){
+    if(pao2<50&&spo2<75){
+      return {type:'venous',confidence:'likely',
+        reason:'PaO₂ '+pao2+' with sO₂ '+spo2+'% together are well below what even severe arterial hypoxaemia typically looks like, and match a venous pattern instead.'};
+    }
+    if(pao2>=65&&spo2>=88){
+      return {type:'arterial',confidence:'likely',
+        reason:'PaO₂ '+pao2+' with sO₂ '+spo2+'% are consistent with an arterial sample.'};
+    }
+    return {type:'arterial',confidence:'uncertain',
+      reason:'PaO₂ '+pao2+' with sO₂ '+spo2+'% is in a range that overlaps between hypoxaemic arterial and venous blood — defaulting to arterial. Verify the sample source if this looks wrong.'};
+  }
+  // Only one of the two available — need a clearer signal before calling venous
+  if(spo2!==null&&spo2<65){
+    return {type:'unknown',confidence:'uncertain',reason:'sO₂ '+spo2+'% alone is either venous blood or critical arterial hypoxaemia — verify the source before acting. The P/F ratio is still shown, marked unconfirmed.'};
+  }
+  if(pao2!==null&&pao2<40){
+    return {type:'unknown',confidence:'uncertain',reason:'PaO₂ '+pao2+' alone is either venous blood or critical arterial hypoxaemia — verify the source before acting. The P/F ratio is still shown, marked unconfirmed.'};
+  }
+  const which=pao2!==null?'PaO₂ '+pao2:'sO₂ '+spo2+'%';
+  return {type:'arterial',confidence:'uncertain',reason:which+' alone does not clearly confirm arterial vs venous — defaulting to arterial.'};
+}
+
+function firstInRange(text, regex, id){
+  const flags=regex.flags.includes('g')?regex.flags:regex.flags+'g';
+  const re=new RegExp(regex.source, flags);
+  for(const m of text.matchAll(re)){
+    const value=parseExtractedValue(id, m[1]);
+    if(value!==null) return value;
+  }
+  return null;
+}
+
+function extractPrintoutTemplates(text){
+  const out={};
+  const ph=firstInRange(text, /\bpH\b(?!\s*\(T\))[^\n\[]{0,24}?([6-8](?:[.,]\d{2,3}|\d{3,4}))/i, 'fpH');
+  if(ph!==null) out.fpH=ph;
+  const pco2=firstInRange(text, /\bpCO2\b(?!\s*\(T\))[^\n\[]{0,24}?(\d{2,4}(?:[.,]\d+)?)/i, 'fPaCO2');
+  if(pco2!==null) out.fPaCO2=pco2;
+  const po2=firstInRange(text, /\bpO2\b(?!\s*\(T\))(?!\s*\/)[^\n\[]{0,24}?(\d{2,4}(?:[.,]\d+)?)/i, 'fPaO2');
+  if(po2!==null) out.fPaO2=po2;
+  const hco3=firstInRange(text, /\bHCO3\s*-?\s*act\b[^\n\[]{0,24}?(\d{2,4}(?:[.,]\d+)?)/i, 'fHCO3')
+    ?? firstInRange(text, /\bc?HCO3\s*-?\s*\(\s*P\s*,\s*st\s*\)c?[^\n\[]{0,16}?(\d{2,4}(?:[.,]\d+)?)/i, 'fHCO3')
+    ?? firstInRange(text, /\bHCO3\b(?!\s*-?\s*std)[^\n\[]{0,20}?(\d{2,4}(?:[.,]\d+)?)/i, 'fHCO3');
+  if(hco3!==null) out.fHCO3=hco3;
+  const be=firstInRange(text, /\bBE\s*\(\s*ecf\s*\)[^\n\[]{0,16}?(-?\d{1,4}(?:[.,]\d+)?)/i, 'fBE')
+    ?? firstInRange(text, /\bc?Base\s*\(\s*Ecf\s*\)c?[^\n\[]{0,16}?(-?\d{1,4}(?:[.,]\d+)?)/i, 'fBE')
+    ?? firstInRange(text, /\bBE\s*\(\s*B\s*\)[^\n\[]{0,16}?(-?\d{1,4}(?:[.,]\d+)?)/i, 'fBE');
+  if(be!==null) out.fBE=be;
+  const fio=firstInRange(text, /\bF[O0]2\s*\(\s*I\s*\)[^\n]{0,16}?(\d[.,]\d{2,3}|\d{2,4})/i, 'fFiO2')
+    ?? firstInRange(text, /\bFiO2\b(?!\s*\/)[^\n]{0,12}?(\d{1,3}(?:[.,]\d+)?)\s*%/i, 'fFiO2');
+  if(fio!==null) out.fFiO2=fio;
+  const so2=firstInRange(text, /\bsO2\b[^\n\[]{0,16}?(\d{2,3}(?:[.,]\d+)?)/i, 'fSpO2');
+  if(so2!==null) out.fSpO2=so2;
+  const na=firstInRange(text, /\bc?Na\+?[^\n\[]{0,16}?(\d{2,4}(?:[.,]\d+)?)/i, 'fNa');
+  if(na!==null) out.fNa=na;
+  const k=firstInRange(text, /\bc?K\+(?!\+)[^\n\[]{0,16}?(\d{1,4}(?:[.,]\d+)?)/i, 'fK');
+  if(k!==null) out.fK=k;
+  const ca=firstInRange(text, /\bc?Ca\s*(?:2\+|[\+]{2})(?!\s*\()[^\n\[]{0,18}?(\d{1,4}(?:[.,]\d+)?)/i, 'fCa');
+  if(ca!==null) out.fCa=ca;
+  const cl=firstInRange(text, /\bc?Cl-?[^\n\[]{0,16}?(\d{2,4}(?:[.,]\d+)?)/i, 'fCl');
+  if(cl!==null) out.fCl=cl;
+  const lac=firstInRange(text, /\bc?Lac(?:tate)?\b[^\n\[]{0,16}?(\d{1,4}(?:[.,]\d+)?)/i, 'fLactate');
+  if(lac!==null) out.fLactate=lac;
+  return out;
+}
+
+function extractABGMap(text){
+  const normalized=normalizeOCRText(text);
+  const compact=normalized.toUpperCase().replace(/[^A-Z0-9.+-]/g,'');
+  const out=extractPrintoutTemplates(normalized);
+  const paoLabelPattern=hasPaOShorthandContext(normalized)
+    ? '(?:Pa?[O0]2|P[O0]2|p[O0]2|PAO)'
+    : '(?:Pa?[O0]2|P[O0]2|p[O0]2)';
+  const patterns={
+    fpH:[
+      /\bpH\b(?!\s*\(T\))[^\S\r\n:=-]*[:=-]?[^\S\r\n]*([6-8][.,]\d{2,3})\b/i,
+      /\bpH\b(?!\s*\(T\))[^\n\[]{0,18}?([6-8][.,]\d{2,3})\b/i
+    ],
+    fPaCO2:[
+      /\b(?:Pa?C[O0]2|PC[O0]2|pC[O0]2|PCO)\b[^\S\r\n:=-]*[:=-]?[^\S\r\n]*([0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:Pa?C[O0]2|PC[O0]2|pC[O0]2|PCO)\b[^\r\n\[]{0,18}?([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fPaO2:[
+      new RegExp('\\b'+paoLabelPattern+'\\b[^\\S\\r\\n:=-]*[:=-]?[^\\S\\r\\n]*([0-9]+(?:[.,][0-9]+)?)','i'),
+      new RegExp('\\b'+paoLabelPattern+'\\b[^\\r\\n]{0,18}?([0-9]+(?:[.,][0-9]+)?)','i')
+    ],
+    fHCO3:[
+      /\b(?:c?HC[O0]3)-?\([^)]{0,10}\)c?[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:HC[O0]3-act|HC[O0]3-std|cHC[O0]3|HC[O0]3|BICARB(?:ONATE)?|HCO)\b[^\S\r\n:=-]*[:=-]?[^\S\r\n]*([0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:HC[O0]3-act|HC[O0]3-std|cHC[O0]3|HC[O0]3|BICARB(?:ONATE)?|HCO)\b[^\r\n]{0,26}?([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fBE:[
+      /\b(?:BE|SBE|BEecf)\s*\([^)]{0,10}\)[\s:=]*(-?[0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:BE|SBE|BEecf|B\.?E\.?)\b[\s:=]*(-?[0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:BE|SBE|BEecf|B\.?E\.?)\b[^\r\n]{0,14}?(-?[0-9]+(?:[.,][0-9]+)?)/i,
+      /\bBase\s*(?:Excess|Def(?:icit)?)\b[\s:=]*(-?[0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fFiO2:[
+      /\b(?:Fi[O0]2|FI[O0]2|[O0]2\s*conc(?:entration)?)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:Fi[O0]2|FI[O0]2|[O0]2\s*conc(?:entration)?)\b[\s\S]{0,18}?([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fNa:[
+      /\b(?:c?Na\+?|Sodium)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fCl:[
+      /\b(?:c?Cl-?|Chloride)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fK:[
+      /\b(?:c?K\+?|Potassium)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fLactate:[
+      /\b(?:c?Lactate|c?Lact|c?LAC)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i,
+      /\b(?:c?Lactate|c?Lact|c?LAC)\b[\s\S]{0,14}?([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fSpO2:[
+      /\b(?:Sp[O0]2|S[O0]2|SAT|[O0]2\s*Sat)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i
+    ],
+    fTemp:[
+      /\b(?:Temp|Temperature)\b[\s:=-]*([0-9]+(?:[.,][0-9]+)?)/i
+    ]
+  };
+
+  for(const [id,pats] of Object.entries(patterns)){
+    if(out[id]!==undefined) continue;
+    for(const pat of pats){
+      const m=normalized.match(pat);
+      const value=m&&m[1]?parseExtractedValue(id,m[1]):null;
+      if(value!==null){
+        out[id]=value;
+        break;
+      }
+    }
+  }
+
+  const lineValues=extractABGMapFromLines(normalized);
+  for(const [id,value] of Object.entries(lineValues)){
+    if(out[id]===undefined) out[id]=value;
+  }
+
+  const sequenceValues=extractABGValueSequence(normalized);
+  for(const [id,value] of Object.entries(sequenceValues)){
+    if(out[id]===undefined) out[id]=value;
+  }
+
+  const compactPatterns={
+    fpH:[/PH(7(?:[.,]\d{2}|\d{2}))(?:PACO2|PCO2|PAO2|PO2|HCO3|BE|$)/i],
+    fPaCO2:[/(?:PAC[O0]2|PC[O0]2|PC[O0])([0-9]+(?:[.,][0-9]+)?)/i],
+    fPaO2:[hasPaOShorthandContext(normalized)
+      ? /(?:PA[O0]2|P[O0]2)([0-9]+(?:[.,][0-9]+)?)|PAO(?!2)([0-9]+(?:[.,][0-9]+)?)/i
+      : /(?:PA[O0]2|P[O0]2)([0-9]+(?:[.,][0-9]+)?)/i],
+    fHCO3:[/(?:HC[O0]3|BICARB(?:ONATE)?|CHC[O0]3|HC[O0])([0-9]+(?:[.,][0-9]+)?)/i],
+    fBE:[/(?:BE|SBE|BEECF)[A-Z]{0,4}(-?[0-9]+(?:[.,][0-9]+)?)/i],
+    fFiO2:[/(?:FIO2|O2CONCENTRATION)([0-9]+(?:[.,][0-9]+)?)/i],
+    fLactate:[/(?:LACTATE|LACT|LAC)([0-9]+(?:[.,][0-9]+)?)/i],
+    fSpO2:[/(?:SPO2|SO2|O2SAT)([0-9]+(?:[.,][0-9]+)?)/i]
+  };
+  for(const [id,pats] of Object.entries(compactPatterns)){
+    if(out[id]!==undefined) continue;
+    for(const pat of pats){
+      const m=compact.match(pat);
+      const capture=m?m.slice(1).find(Boolean):null;
+      const value=capture?parseExtractedValue(id,capture):null;
+      if(value!==null){
+        out[id]=value;
+        break;
+      }
+    }
+  }
+
+  return applyUnitFixes(out,normalized);
+}
+
+/* Unit and sign fixes applied to the finished map. Each block is guarded by a cheap
+   test of the text, so a normal mmHg / mmol/L report pays nothing for them. */
+function applyUnitFixes(out,text){
+  /* Base deficit is printed as a positive number: -value */
+  if(/base\s*def/i.test(text)){
+    const m=text.match(/\bBase\s*Def(?:icit)?\b[\s:=]*(\d+(?:[.,]\d+)?)/i);
+    const val=m?parseFloat(m[1].replace(',','.')):null;
+    if(val!==null&&Number.isFinite(val)&&val<=40) out.fBE=-val;
+  }
+  /* kPa reports: a unit printed straight after the number decides it, not the range */
+  if(/\bk\s?pa\b/i.test(text)){
+    const num='(\\d{1,2}(?:[.,]\\d{1,2})?)\\s*kPa\\b';
+    const c=text.match(new RegExp('\\b(?:Pa?C[O0]2|PC[O0]2|pC[O0]2)\\b[^\\n\\[]{0,24}?'+num,'i'));
+    const o=text.match(new RegExp('\\b(?:Pa?[O0]2|P[O0]2|p[O0]2)\\b(?!\\s*\\/)[^\\n\\[]{0,24}?'+num,'i'));
+    const cv=c?parseFloat(c[1].replace(',','.')):null;
+    const ov=o?parseFloat(o[1].replace(',','.')):null;
+    if(cv!==null&&cv>=1.3&&cv<=20) out.fPaCO2=Math.round(cv*7.5*10)/10;
+    if(ov!==null&&ov>=2.7&&ov<=93) out.fPaO2=Math.round(ov*7.5*10)/10;
+  }
+  /* Lactate and ionised calcium printed in mg/dL */
+  if(/mg\s*\/?\s*dl/i.test(text)){
+    const l=text.match(/\bc?Lac(?:tate)?\b[^\n\[]{0,20}?(\d{1,3}(?:[.,]\d+)?)\s*mg\s*\/?\s*dl/i);
+    if(l){const mg=parseFloat(l[1].replace(',','.')); if(Number.isFinite(mg)&&mg>0&&mg<=270) out.fLactate=Math.round(mg/9.01*10)/10;}
+    const c=text.match(/\b(?:c?Ca\s*(?:2\+|\+\+)|iCa)[^\n\[]{0,20}?(\d(?:[.,]\d+)?)\s*mg\s*\/?\s*dl/i);
+    if(c){const mg=parseFloat(c[1].replace(',','.')); if(Number.isFinite(mg)&&mg>=1&&mg<=9) out.fCa=Math.round(mg/4.008*100)/100;}
+  }
+  return out;
+}
+
+function extractABGMapFromLines(text){
+  const allowPaOShorthand=hasPaOShorthandContext(text);
+  const out={};
+  const aliases={
+    fpH:['PH'],
+    fPaCO2:['PACO2','PCO2','PCO','CO2'],
+    fPaO2:allowPaOShorthand?['PAO2','PO2','PAO','PO']:['PAO2','PO2','PO'],
+    fHCO3:['HCO3','HCO','BICARB','BICARBONATE','CHCO3','CHCO'],
+    fBE:['BE','SBE','BEECF','BASEEXCESS','BASEDEFICIT','CBASE','BASEECF','BASEB'],
+    fFiO2:['FIO2','O2CONCENTRATION','FIO'],
+    fNa:['NA','SODIUM','CNA'],
+    fCl:['CL','CHLORIDE','CCL'],
+    fK:['K','POTASSIUM','CK'],
+    fLactate:['LACTATE','LACT','LAC','CLAC'],
+    fSpO2:['SPO2','SO2','SAT','O2SAT'],
+    fTemp:['TEMP','TEMPERATURE']
+  };
+  const lines=text.split('\n').map(line=>line.trim()).filter(Boolean);
+  const matchesAliasToken=(normalizedLine,name)=>{
+    if(/^[A-Z0-9]+$/.test(name)){
+      return new RegExp('(?:^|\\s)'+name+'(?:\\s|[-+:=]|$)').test(normalizedLine);
+    }
+    return normalizedLine.includes(name);
+  };
+  const lineHasKnownAlias=line=>{
+    const normalizedLine=String(line||'').toUpperCase().replace(/[^A-Z0-9.+\-\s]/g,' ').replace(/\s+/g,' ').trim();
+    return Object.values(aliases).some(names=>names.some(name=>matchesAliasToken(normalizedLine,name)));
+  };
+
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    const normalizedLine=line.toUpperCase().replace(/[^A-Z0-9.+\-\s]/g,' ').replace(/\s+/g,' ').trim();
+    if(!normalizedLine) continue;
+    for(const [id,names] of Object.entries(aliases)){
+      if(out[id]!==undefined) continue;
+      const alias=names.find(name=>matchesAliasToken(normalizedLine,name));
+      if(!alias) continue;
+      const idx=normalizedLine.indexOf(alias);
+      const after=normalizedLine.slice(idx+alias.length);
+      const before=normalizedLine.slice(Math.max(0,idx-12),idx);
+      const nearby=(after+' '+before).match(/-?\d+(?:[.,]\d+)?/);
+      let candidate=nearby&&nearby[0]?nearby[0]:null;
+      if(!candidate && i<lines.length-1){
+        const nextLine=lines[i+1].trim();
+        const nextValues=nextLine.match(/-?\d+(?:[.,]\d+)?/g)||[];
+        if(nextValues.length===1 && !lineHasKnownAlias(nextLine)) candidate=nextValues[0];
+      }
+      const value=candidate?parseExtractedValue(id,candidate):null;
+      if(value!==null) out[id]=value;
+    }
+  }
+
+  return out;
+}
+
+function extractABGValueSequence(text){
+  const sourceText=String(text||'');
+  const allowPaOShorthand=hasPaOShorthandContext(sourceText);
+  const lines=sourceText.split('\n').map(line=>line.trim()).filter(Boolean);
+  const markerDefs=[
+    {id:'fpH',regex:/\bPH\b/g},
+    {id:'fPaCO2',regex:/\b(?:PACO2|PCO2|PCO)\b/g},
+    {id:'fPaO2',regex:allowPaOShorthand?/\b(?:PAO2|PO2|PAO|PO)\b/g:/\b(?:PAO2|PO2|PO)\b/g},
+    {id:'fHCO3',regex:/\b(?:HCO3|HCO|BICARB(?:ONATE)?)\b/g},
+    {id:'fBE',regex:/\b(?:BE|SBE)\b/g}
+  ];
+  for(let i=0;i<lines.length-1;i++){
+    const header=normalizeOCRText(lines[i]).toUpperCase().replace(/[^A-Z0-9+\-\s]/g,' ').replace(/\s+/g,' ').trim();
+    const valueLine=lines[i+1];
+    const markers=[];
+    for(const def of markerDefs){
+      for(const match of header.matchAll(def.regex)){
+        markers.push({id:def.id,index:match.index||0});
+      }
+    }
+    markers.sort((a,b)=>a.index-b.index);
+    const orderedIds=[];
+    for(const marker of markers){
+      if(!orderedIds.includes(marker.id)) orderedIds.push(marker.id);
+    }
+    if(!['fpH','fPaCO2','fPaO2','fHCO3'].every(id=>orderedIds.includes(id))) continue;
+    const nums=(String(valueLine).match(/-?\d+(?:[.,]\d+)?/g)||[]).slice(0,orderedIds.length+1);
+    if(nums.length<4) continue;
+    const out={};
+    for(let j=0;j<orderedIds.length && j<nums.length;j++){
+      const value=parseExtractedValue(orderedIds[j],nums[j]);
+      if(value!==null) out[orderedIds[j]]=value;
+    }
+    if(out.fpH===undefined||out.fPaCO2===undefined||out.fPaO2===undefined||out.fHCO3===undefined) continue;
+    if(out.fPaCO2<15||out.fPaCO2>100) continue;
+    if(out.fPaO2<30||out.fPaO2>250) continue;
+    if(out.fHCO3<8||out.fHCO3>45) continue;
+    if(out.fBE!==undefined && (out.fBE<-20||out.fBE>20)) delete out.fBE;
+    return out;
+  }
+  return {};
+}
+
+function applyExtractedValues(values){
+  for(const [id,value] of Object.entries(values)){
+    const el=document.getElementById(id);
+    if(el && !el.value) el.value=value;
+  }
+}
+
+function extractValues(text){
+  applyExtractedValues(extractABGMap(text));
+}
+
+/* ============================================================
+   Manual form
+   ============================================================ */
+function toggleRawOCR(){
+  const box=document.getElementById('ocrRawText');
+  const btn=document.getElementById('rawOcrToggle');
+  if(!box) return;
+  const showing=box.style.display!=='none';
+  box.style.display=showing?'none':'block';
+  if(btn) btn.textContent=showing?'Show raw OCR text':'Hide raw OCR text';
+}
+
+function showManual(){
+  document.getElementById('manualForm').style.display='block';
+  document.getElementById('cameraWrap').style.display='none';
+  document.getElementById('camControls').style.display='none';
+}
+
+function v(id){const el=document.getElementById(id);return el&&el.value!==''?parseFloat(el.value):null;}
+
+/* ============================================================
+   ABG Interpretation Engine
+   ============================================================ */
+function interpretABG(){
+  const pH=v('fpH'),pco2=v('fPaCO2'),pao2=v('fPaO2'),hco3=v('fHCO3'),be=v('fBE');
+  let fio2=v('fFiO2')||0.21;
+  if(fio2>1&&fio2<=100) fio2=fio2/100;
+  const na=v('fNa'),cl=v('fCl'),k=v('fK'),ca=v('fCa'),lactate=v('fLactate'),spo2=v('fSpO2'),age=v('fAge'),alb=v('fAlb');
+  const sampleTypeEl=document.getElementById('fSampleType');
+  const sampleType=sampleTypeEl?sampleTypeEl.value:'arterial';
+
+  if(pH===null||pco2===null||hco3===null){
+    alert('Please enter at least pH, PaCO₂, and HCO₃⁻ to interpret.');return;
+  }
+
+  const res={pH,pco2,pao2,hco3,be,fio2,na,cl,k,ca,lactate,spo2,alb,sampleType,abnorm:[],mgmt:[],warnings:[],context:ctx};
+
+  /* --- Step 0: do the numbers agree with each other? --- */
+  if(pco2>0&&hco3>0){
+    res.phCalc=6.1+Math.log10(hco3/(0.0307*pco2));
+    if(Math.abs(res.phCalc-pH)>0.06){
+      res.warnings.push('The pH, PaCO₂ and HCO₃⁻ do not fit the Henderson–Hasselbalch equation. For this PaCO₂ and HCO₃⁻ the pH should be about '+res.phCalc.toFixed(2)+', not '+pH.toFixed(2)+'. One value was misread or mistyped, or the sample is wrong. Re-check the report before acting.');
+    }
+  }
+  /* --- Anion gap, corrected for albumin when it is given. Used by the classification below. --- */
+  if(na!==null&&cl!==null){
+    res.agRaw=na-(cl+hco3);
+    res.agCorrected=(alb!==null&&alb>0);
+    res.ag=res.agCorrected?res.agRaw+2.5*(4-alb):res.agRaw;
+    res.agHigh=res.ag>12;
+    res.deltaGap=(res.ag-12)-(24-hco3);
+    if(res.agRaw<0||res.agRaw>40) res.warnings.push('The anion gap works out at '+res.agRaw.toFixed(0)+', which is not plausible. Re-check the sodium and chloride.');
+  }
+
+  /* --- Step 1: pH classification --- */
+  res.phStatus = pH<7.35?'Acidaemia':pH>7.45?'Alkalaemia':'Normal pH';
+  res.phSeverity= pH<7.2||pH>7.6?'Severe':pH<7.3||pH>7.55?'Moderate':pH<7.35||pH>7.45?'Mild':'Normal';
+
+  /* --- Step 2: Primary disorder --- */
+  // Respiratory: PaCO2 drives pH in same direction as disorder
+  // Metabolic: HCO3 drives pH in same direction
+  res.primary='Undetermined';
+  res.primaryType='';
+
+  if(pH<7.35){
+    if(pco2>45&&hco3<22){res.primary='Mixed Respiratory + Metabolic Acidosis';res.primaryType='mixed';}
+    else if(pco2>45){res.primary='Respiratory Acidosis';res.primaryType='resp';}
+    else if(hco3<22){res.primary='Metabolic Acidosis';res.primaryType='met';}
+    else{res.primary='Acidaemia without a clear CO₂ or bicarbonate change';res.primaryType='unclear';}
+  } else if(pH>7.45){
+    if(pco2<35&&hco3>26){res.primary='Mixed Respiratory + Metabolic Alkalosis';res.primaryType='mixed';}
+    else if(pco2<35){res.primary='Respiratory Alkalosis';res.primaryType='resp';}
+    else if(hco3>26){res.primary='Metabolic Alkalosis';res.primaryType='met';}
+    else{res.primary='Alkalaemia without a clear CO₂ or bicarbonate change';res.primaryType='unclear';}
+  } else if(pco2>45&&hco3>26){
+    const chron=24+(pco2-40)*3.5/10;
+    const expCO2=0.7*(hco3-24)+40;
+    const fitsResp=Math.abs(hco3-chron)<=3;
+    const fitsMet=Math.abs(pco2-expCO2)<=5;
+    if(hco3>chron+3&&pco2>expCO2+5){res.primary='Mixed respiratory acidosis and metabolic alkalosis';res.primaryType='mixed';}
+    else if(fitsResp&&!fitsMet){res.primary='Compensated respiratory acidosis';res.primaryType='resp';}
+    else if(fitsMet&&!fitsResp){res.primary='Compensated metabolic alkalosis';res.primaryType='met';}
+    else{res.primary='Normal pH with raised CO₂ and HCO₃';res.primaryType='either';}
+  } else if(pco2<35&&hco3<22){
+    const expCO2=1.5*hco3+8;
+    const chron=24-(40-pco2)*5/10;
+    const fitsMet=Math.abs(pco2-expCO2)<=2;
+    const fitsResp=Math.abs(hco3-chron)<=3;
+    if(((lactate!==null&&lactate>=2)||res.agHigh)&&pco2<expCO2-2){
+      res.primary='Mixed Metabolic Acidosis and Respiratory Alkalosis';
+      res.primaryType='mixed';
+    } else if(fitsMet&&!fitsResp){res.primary='Compensated metabolic acidosis';res.primaryType='met';}
+    else if(fitsResp&&!fitsMet){res.primary='Compensated respiratory alkalosis';res.primaryType='resp';}
+    else if(pco2>expCO2+2&&hco3<chron-3){res.primary='Mixed metabolic acidosis and respiratory acidosis';res.primaryType='mixed';}
+    else{res.primary='Normal pH with low CO₂ and HCO₃';res.primaryType='either';}
+  } else if(pco2<35||pco2>45||hco3<22||hco3>26){
+    res.primary='Normal pH with '+(pco2<35?'low CO₂':pco2>45?'high CO₂':hco3<22?'low bicarbonate':'high bicarbonate')+' — a compensated disorder, or two processes cancelling';
+    res.primaryType='either';
+  } else {
+    res.primary='Normal ABG';res.primaryType='normal';
+  }
+
+  res.comp='Not calculated';
+  res.compAdequate=null;
+  if(res.primaryType==='resp'&&pco2>45){
+    const acute=24+(pco2-40)/10, chron=24+(pco2-40)*3.5/10;
+    if(hco3<acute-2){res.comp='Additional metabolic acidosis — bicarbonate is below the acute expectation';res.compAdequate=false;}
+    else if(hco3>chron+2){res.comp='Additional metabolic alkalosis — bicarbonate is above the chronic expectation';res.compAdequate=false;}
+    else if(Math.abs(hco3-chron)<=2){res.comp='Chronic — bicarbonate matches renal compensation';res.compAdequate=true;}
+    else if(Math.abs(hco3-acute)<=2){res.comp='Acute — bicarbonate matches the acute process';res.compAdequate=true;}
+    else{res.comp='Partial — bicarbonate is between the acute and chronic values';res.compAdequate=true;}
+  } else if(res.primaryType==='resp'&&pco2<35){
+    const acute=24-(40-pco2)*2/10, chron=24-(40-pco2)*5/10;
+    if(hco3>acute+2){res.comp='Additional metabolic alkalosis — bicarbonate has not fallen as expected';res.compAdequate=false;}
+    else if(hco3<chron-2){res.comp='Additional metabolic acidosis — bicarbonate is below the chronic expectation';res.compAdequate=false;}
+    else if(Math.abs(hco3-chron)<=2){res.comp='Chronic — bicarbonate matches renal compensation';res.compAdequate=true;}
+    else if(Math.abs(hco3-acute)<=2){res.comp='Acute — bicarbonate matches the acute process';res.compAdequate=true;}
+    else{res.comp='Partial — bicarbonate is between the acute and chronic values';res.compAdequate=true;}
+  } else if(res.primaryType==='met'&&hco3<22){
+    const expCO2=1.5*hco3+8;
+    if(Math.abs(pco2-expCO2)<=2){res.comp="Adequate — Winter's formula (1.5 × HCO₃ + 8 ±2)";res.compAdequate=true;}
+    else if(pco2>expCO2+2){res.comp='Insufficient respiratory compensation — coexisting respiratory acidosis';res.compAdequate=false;}
+    else{res.comp='CO₂ is lower than Winter’s formula — coexisting respiratory alkalosis';res.compAdequate=false;}
+  } else if(res.primaryType==='met'&&hco3>26){
+    const expCO2=0.7*(hco3-24)+40;
+    if(Math.abs(pco2-expCO2)<=5){res.comp='Adequate respiratory compensation for metabolic alkalosis';res.compAdequate=true;}
+    else if(pco2>expCO2+5){res.comp='CO₂ is higher than expected — coexisting respiratory acidosis';res.compAdequate=false;}
+    else{res.comp='CO₂ is lower than expected — coexisting respiratory alkalosis';res.compAdequate=false;}
+  } else if(res.primary==='Mixed Metabolic Acidosis and Respiratory Alkalosis'){
+    const expCO2=1.5*hco3+8;
+    res.comp=(lactate!==null&&lactate>=2?'Lactate is '+lactate+' mmol/L. ':'')+(res.agHigh?'The anion gap is high ('+res.ag.toFixed(0)+'). ':'')+'PaCO₂ is below the Winter value of '+expCO2.toFixed(0)+' mmHg. This is a metabolic acidosis with a separate respiratory alkalosis, not a compensated respiratory alkalosis.';
+    res.compAdequate=false;
+  } else if(res.primaryType==='either'){
+    res.comp='The gas alone cannot say which process is primary. Use the history.';
+    res.compAdequate=true;
+  }
+
+  /* --- Step 4: Oxygenation --- */
+  /* P/F ratio and A-a gradient assume PaO2 is an ARTERIAL partial pressure.
+     Applied to venous blood they produce a number that looks plausible but
+     is clinically meaningless (venous PO2 is expected to be low - that's
+     not hypoxaemia, it's tissue oxygen extraction). So these are only
+     computed for a confirmed-or-assumed arterial sample. */
+  if(pao2!==null&&sampleType==='venous'){
+    res.venousSample=true;
+    res.hypoxSev='Not applicable — venous sample';
+  } else if(pao2!==null){
+    res.sampleTypeUncertain=(sampleType==='unknown');
+    res.pf=pao2/fio2;
+    const pao2_alv=fio2*(760-47)-pco2/0.8;
+    res.aaGrad=pao2_alv-pao2;
+    const roomLimit=age?Math.max(15,age/4+4):20;
+    res.aaLimit=roomLimit+Math.max(0,fio2-0.21)*60;
+    res.aaHigh=res.aaGrad>res.aaLimit;
+    // Hypoxaemia classification
+    /* Low PaO2 is hypoxaemia. A low P/F with an acceptable PaO2 means the oxygen is being propped up by FiO2. */
+    const lowPa=pao2<55?'Severe':pao2<70?'Moderate':pao2<80?'Mild':null;
+    const lowPf=res.pf<100?'Severe':res.pf<200?'Moderate':res.pf<300?'Mild':null;
+    const rk={Mild:1,Moderate:2,Severe:3};
+    if(lowPa&&(!lowPf||rk[lowPa]>=rk[lowPf])){res.hypoxSev=lowPa+' hypoxaemia';}
+    else if(lowPf){res.hypoxSev=lowPf+' impairment of oxygenation';}
+    else{res.hypoxSev='Normal oxygenation';}
+    res.hyperoxia=(pao2>100&&fio2>0.3);
+  }
+
+  /* --- Step 5: Anion gap & delta-delta (the gap itself is worked out above) --- */
+  if(res.ag!==undefined&&res.agHigh){
+    res.deltaDelta=hco3<24?(res.ag-12)/(24-hco3):null;
+    if(res.deltaGap>6){res.ddInterp='Concomitant metabolic alkalosis';}
+    else if(res.deltaGap<-6){res.ddInterp='Concomitant normal anion gap acidosis';}
+    else{res.ddInterp='Pure HAGMA';}
+    /* A normal pH with a high gap is a hidden mixed disorder, not a normal gas */
+    if(res.primaryType==='normal'||res.primaryType==='either'){
+      res.primary=(res.deltaGap>6?'Hidden high anion gap metabolic acidosis with a metabolic alkalosis':'High anion gap metabolic acidosis hidden by a second process')+' — the pH is normal';
+      res.primaryType='mixed';
+      res.comp='The anion gap is '+res.ag.toFixed(0)+(res.agCorrected?' (albumin-corrected)':'')+' but the bicarbonate is not as low as that gap predicts (delta gap '+res.deltaGap.toFixed(0)+'). A metabolic alkalosis, or a chronic respiratory acidosis, is also present.';
+      res.compAdequate=false;
+    }
+  }
+
+  /* --- Step 6: Lactate --- */
+  if(lactate!==null){
+    if(lactate>=4){res.lactateSev='Severe hyperlactataemia (≥4 mmol/L)';}
+    else if(lactate>=2){res.lactateSev='Hyperlactataemia (2–4 mmol/L)';}
+    else{res.lactateSev='Normal lactate';}
+  }
+
+  /* --- Electrolyte abnormalities --- */
+  if(k!==null){
+    if(k<3.0){res.kStatus='Severe hypokalaemia';}
+    else if(k<3.5){res.kStatus='Mild-moderate hypokalaemia';}
+    else if(k>5.5){res.kStatus='Hyperkalaemia';}
+    else{res.kStatus='Normal potassium';}
+  }
+
+  /* --- Build abnormality list --- */
+  res.warnings.forEach(w=>res.abnorm.push({sev:'Severe',text:'Check the numbers — '+w}));
+  if(res.phStatus!=='Normal pH') res.abnorm.push({sev:res.phSeverity,text:res.phStatus+' (pH '+pH.toFixed(2)+')'});
+  if(pco2>45) res.abnorm.push({sev:pco2>65?'Severe':pco2>55?'Moderate':'Mild',text:'Hypercapnia (PaCO₂ '+pco2+')'});
+  if(pco2<35) res.abnorm.push({sev:pco2<25?'Severe':'Mild',text:'Hypocapnia (PaCO₂ '+pco2+')'});
+  if(hco3<22) res.abnorm.push({sev:hco3<15?'Severe':hco3<18?'Moderate':'Mild',text:'Low bicarbonate (HCO₃ '+hco3+')'});
+  if(hco3>26) res.abnorm.push({sev:hco3>35?'Severe':'Mild',text:'Elevated bicarbonate (HCO₃ '+hco3+')'});
+  if(be!==null&&be<-2) res.abnorm.push({sev:be<-10?'Severe':be<-5?'Moderate':'Mild',text:'Base deficit (BE '+be+')'});
+  if(be!==null&&be>2) res.abnorm.push({sev:'Mild',text:'Base excess (BE '+be+')'});
+  if(res.venousSample) res.abnorm.push({sev:'Note',text:'Sample marked as venous — PaO₂ '+pao2+' reflects tissue O₂ extraction, not oxygenation. P/F ratio and A-a gradient are not calculated; a venous PaO₂ this low is expected and is not hypoxaemia.'});
+  else if(pao2!==null&&res.hypoxSev!=='Normal oxygenation') res.abnorm.push({sev:res.hypoxSev.split(' ')[0],text:res.hypoxSev+' (PaO₂ '+pao2+', P/F '+res.pf.toFixed(0)+')'+(res.sampleTypeUncertain?' — sample type unconfirmed, verify arterial before acting on this':'')});
+  if(res.aaHigh) res.abnorm.push({sev:'Moderate',text:'Elevated A-a gradient ('+res.aaGrad.toFixed(1)+' mmHg, limit '+res.aaLimit.toFixed(0)+' for this FiO₂) — parenchymal or vascular'});
+  if(res.agHigh) res.abnorm.push({sev:'Moderate',text:'High anion gap ('+res.ag.toFixed(0)+(res.agCorrected?', albumin-corrected; measured '+res.agRaw.toFixed(0):'')+') — HAGMA'});
+  if(res.hyperoxia) res.abnorm.push({sev:'Note',text:'PaO₂ '+pao2+' mmHg on FiO₂ '+fio2.toFixed(2)+' is above the usual target. Consider weaning the FiO₂ unless a specific target applies.'});
+  if(res.ddInterp&&res.ddInterp!=='Pure HAGMA') res.abnorm.push({sev:'Moderate',text:'Delta-delta: '+res.ddInterp});
+  if(lactate!==null&&lactate>=2) res.abnorm.push({sev:lactate>=4?'Severe':'Moderate',text:res.lactateSev+' ('+lactate+' mmol/L)'});
+  if(k!==null&&res.kStatus!=='Normal potassium') res.abnorm.push({sev:k<3.0||k>5.5?'Severe':'Mild',text:res.kStatus+' (K⁺ '+k+')'});
+  if(ca!==null){
+    if(ca<0.9) res.abnorm.push({sev:'Severe',text:'Severe ionized hypocalcaemia (Ca²⁺ '+ca+' mmol/L)'});
+    else if(ca<1.12) res.abnorm.push({sev:'Moderate',text:'Low ionized calcium (Ca²⁺ '+ca+' mmol/L)'});
+    else if(ca>1.35) res.abnorm.push({sev:'Moderate',text:'High ionized calcium (Ca²⁺ '+ca+' mmol/L)'});
+  }
+  if(!res.compAdequate&&res.comp!=='Not calculated') res.abnorm.push({sev:'Moderate',text:'Compensation: '+res.comp});
+
+  /* --- Management points --- */
+  buildMgmt(res);
+
+  lastResult=res;
+  renderResults(res);
+}
+
+/* ============================================================
+   Management builder
+   ============================================================ */
+function buildMgmt(res){
+  const c=res.context;
+  const add=(title,text)=>res.mgmt.push({title,text});
+
+  if(res.warnings&&res.warnings.length){
+    add('Check the numbers first',res.warnings.join(' ')+' Do not act on this interpretation until the values are confirmed.');
+  }
+  // pH management
+  if(res.phStatus==='Acidaemia'&&res.phSeverity==='Severe'){
+    add('Severe Acidaemia (pH <7.20) — Urgent Action','Consider urgent respiratory support (NIV/intubation) if respiratory; IV sodium bicarbonate is not routine. BICAR-ICU found benefit for a pH of 7.20 or lower with severe acute kidney injury, as a bridge while the cause is treated. In DKA it is only for a pH below about 7.0. Avoid excessive alkali in lactic acidosis. Follow your local protocol.');
+  }
+
+  // Respiratory acidosis
+  if(res.primary.includes('Respiratory Acidosis')||(res.primaryType==='resp'&&res.pco2>45)){
+    add('Respiratory Acidosis',(res.pH>=7.35?'The pH is normal, so this is not acute ventilatory failure unless the work of breathing is rising. ':'')+'Identify and treat the cause: COPD exacerbation, neuromuscular failure, sedation/opioid effect, pneumothorax, severe pneumonia. '+
+      (c==='ICU'?'In ICU: NIV first for COPD or neuromuscular weakness. Intubate if NIV fails or the airway is unsafe. Do not ventilate a chronic CO₂ retainer down to 40 mmHg. In COPD use oxygen 88–92% and accept hypercapnia while the pH recovers.':
+       c==='ED'?'In ED: look at work of breathing and GCS. Start NIV early in COPD. Do not chase a normal PaCO₂. Prepare for intubation if the patient is tiring.':
+       'In ward: controlled oxygen, chest X-ray and an early NIV referral for COPD. Escalate if the pH is falling or the patient is tiring.'));
+  }
+
+  // Respiratory alkalosis
+  if(res.primary.includes('Respiratory Alkalosis')||(res.primaryType==='resp'&&res.pco2<35)){
+    add('Respiratory Alkalosis','Common causes: anxiety/pain, pulmonary embolism, sepsis, pregnancy, liver failure, altitude, iatrogenic over-ventilation. Treat the underlying cause. If mechanically ventilated: reduce RR or Vt. Supplement O₂ if hypoxic. Consider PE if unexplained.');
+  }
+
+  // Metabolic acidosis
+  if(res.primary.includes('Metabolic Acidosis')||(res.primaryType==='met'&&res.hco3<22)){
+    if(res.agHigh||(res.lactate!==null&&res.lactate>=2)){
+      add('High Anion Gap Metabolic Acidosis (HAGMA)',(res.agHigh?'The anion gap is high. ':'The calculated gap is not high, but the lactate is. A low sodium or a low albumin can hide the gap. ')+'Causes to screen: lactate, ketones, uraemia, methanol, ethylene glycol, and salicylate. Also consider metformin, paracetamol (5-oxoproline), and propylene glycol from lorazepam infusions. '+
+        (res.lactateSev&&res.lactateSev.includes('hyperlact')?'Elevated lactate — look for shock, sepsis, or metformin. Treat the cause. Do not chase the lactate with bicarbonate.':'')+
+        ' In DKA: insulin, fluid, and potassium. In lactic acidosis: restore oxygen delivery.');
+    } else if(res.na===null||res.cl===null){
+      add('Anion gap not entered','Do not call this a normal anion gap acidosis until sodium and chloride are known.');
+    } else {
+      add('Normal Anion Gap Metabolic Acidosis (NAGMA)','Causes: diarrhoea/GI losses, renal tubular acidosis, acetazolamide, early renal failure, hyperchloraemic states. Check urine anion gap to distinguish renal vs GI cause. Oral/IV bicarbonate replacement may be indicated.');
+    }
+  }
+
+  // Metabolic alkalosis
+  if(res.primary.includes('Metabolic Alkalosis')||(res.primaryType==='met'&&res.hco3>26)){
+    add('Metabolic Alkalosis','Common causes: vomiting, NG tube losses, diuretics, hyperaldosteronism, hypokalaemia, contraction alkalosis. Correct volume depletion with IV 0.9% NaCl. Replace potassium. Stop offending agent. Acetazolamide in refractory cases. Avoid over-correcting.');
+  }
+
+  // Oxygenation
+  if(res.venousSample){
+    add('Venous Sample — Oxygenation Not Assessable','PaO₂/sO₂ from venous blood reflect tissue oxygen extraction, not lung oxygenation — P/F ratio and A-a gradient cannot be calculated from this sample. The pH, PaCO₂ and metabolic values above remain usable as a rough guide, but if oxygenation status is actually needed clinically, repeat with an arterial sample.');
+  } else if(res.pf!==undefined&&res.hypoxSev!=='Normal oxygenation'){
+    const pfGrade=res.hypoxSev+' (P/F '+Math.round(res.pf)+', PaO₂ '+res.pao2+')';
+    add(pfGrade,(res.sampleTypeUncertain?'Sample type is unconfirmed. Do not act on the P/F ratio until the sample is known to be arterial. ':'')+'A low P/F ratio is not ARDS by itself. ARDS also needs an acute bilateral infiltrate that is not cardiogenic. Target SpO₂ 94–98%, or 88–92% if the patient retains CO₂. '+(res.pf<=150?'If this is ARDS and the P/F stays ≤150, prone the patient. If intubated, use about 6 mL/kg and keep plateau ≤30.':'Increase oxygen, sit the patient up, and treat the cause.'));
+    if(res.aaHigh) add('Raised A-a Gradient','The gradient is above the limit for this FiO₂ ('+res.aaLimit.toFixed(0)+' mmHg). That points to lung or pulmonary vascular disease, not simple hypoventilation.');
+    else if(res.pf<300) add('A-a gradient within the limit','Hypoxaemia with a gradient inside the limit for this FiO₂ is more in keeping with hypoventilation or a low inspired oxygen than with parenchymal disease.');
+  }
+
+  // High AG causes detail
+  if(res.agHigh){
+    add('Anion Gap '+res.ag.toFixed(0)+' (High)','Normal AG 8–12. Elevated AG indicates unmeasured anions. '+(res.ddInterp?'Delta-delta ratio: '+res.ddInterp+'. ':'')+'Screen: serum lactate, ketones, renal function, osmolar gap (for toxic alcohol), salicylate level where indicated.');
+  }
+
+  // Lactate
+  if(res.lactateSev&&!res.lactateSev.includes('Normal')){
+    add('Hyperlactataemia','Severity: '+res.lactateSev+'. Type A: tissue hypoperfusion (sepsis, shock, cardiac arrest). Type B: metformin, hepatic failure, thiamine deficiency, mitochondrial disease. Treat underlying cause. Lactate clearance is a resuscitation target: recheck at 2 hours. Serial lactate guides resuscitation adequacy.');
+  }
+
+  // Potassium
+  if(res.kStatus&&!res.kStatus.includes('Normal')){
+    if(res.kStatus.includes('hypo')){
+      add('Hypokalaemia (K⁺ '+res.k+')',
+        (parseFloat(res.k)<3.0?'Severe. Replace potassium. A peripheral line is usually limited to 10 mmol/h. 20 mmol/h needs a central line and continuous monitoring. ':'Replace potassium and recheck. ')
+        +'Identify cause: diuretics, diarrhoea, alkalosis, hyperaldosteronism. Recheck after each dose. Concurrent hypomagnesaemia is common — check Mg²⁺.');
+    } else {
+      add('Hyperkalaemia (K⁺ '+res.k+')',
+        (parseFloat(res.k)>6.0?'Severe: ECG urgently. IV calcium gluconate 10 mL of 10% over 2 to 5 minutes, repeated if the ECG changes persist. Insulin 10 units with 25 g glucose, then check the glucose hourly for 6 hours. Salbutamol 10 to 20 mg nebulised. A potassium binder such as sodium zirconium cyclosilicate. Dialysis if refractory or the kidneys are failing.':'Moderate: treat the cause, stop potassium-raising drugs, repeat the ECG, and repeat the sample if haemolysis is possible. A newer binder (sodium zirconium cyclosilicate or patiromer) is preferred to calcium resonium. Insulin-dextrose if there are ECG changes or the level is rising.'));
+    }
+  }
+
+  // Compensation incomplete
+  if(res.compAdequate===false){
+    add('Incomplete Compensation / Mixed Disorder',''+res.comp+'. Consider whether a second primary process is present. Review clinical context carefully.');
+  }
+  if(res.ca!==null&&res.ca<0.9){
+    add('Severe ionized hypocalcaemia','Ionized calcium is '+res.ca+' mmol/L. Give intravenous calcium now (10 mL of 10% calcium gluconate) and watch the ECG. Check the magnesium. Albumin does not explain this result, because it is already the ionized value.');
+  } else if(res.ca!==null&&res.ca<1.12){
+    add('Low ionized calcium','Ionized calcium is '+res.ca+' mmol/L. Replace it and look for sepsis, citrate, a low magnesium, pancreatitis, or renal failure.');
+  } else if(res.ca!==null&&res.ca>1.35){
+    add('High ionized calcium','Ionized calcium is '+res.ca+' mmol/L. Look for malignancy, hyperparathyroidism, or excess calcium replacement. Give fluid if the patient is volume depleted.');
+  }
+  if(res.primaryType==='either'){
+    add('Normal pH, abnormal CO₂ or bicarbonate','This can be one compensated disorder or two disorders cancelling out. Check the anion gap and the history. A stable patient with a high CO₂ and a matching bicarbonate is not in acute ventilatory failure. Do not ventilate the CO₂ to normal.');
+  }
+  if(res.primary==='Mixed respiratory acidosis and metabolic alkalosis'){
+    add('Respiratory acidosis plus metabolic alkalosis','The bicarbonate is above the chronic respiratory expectation and the CO₂ is above the metabolic-alkalosis expectation. Treat both. Do not correct only the CO₂.');
+  }
+
+  // Context-specific add-ons
+  if(c==='ICU'){
+    add('ICU — General Principles','Continuous monitoring: arterial line for serial ABGs, SpO₂, ETCO₂ if intubated. Reassess ABG 30–60 min after any intervention. Document SOFA/APACHE score. Nutritional and fluid management guided by metabolic state.');
+  } else if(c==='ED'){
+    add('ED — Immediate Priorities','Keep the airway safe. Use controlled oxygen if the patient retains CO₂. Otherwise target SpO₂ 94–98%. Two intravenous lines, an ECG, and a lactate. Fluid if the patient is shocked. Decide early who needs NIV or intensive care.');
+  } else {
+    add('Ward — Escalation Criteria','Escalate to HDU/ICU if: pH <7.25, rising PaCO₂ with fatigue, P/F <200, SpO₂ <90% on ≥40% O₂, lactate ≥4 or rising, altered GCS. Contact outreach/MET team early.');
+  }
+}
+
+/* ============================================================
+   Render results
+   ============================================================ */
+function renderResults(res){
+  // Diagnosis card
+  const diagEl=document.getElementById('diagPanel');
+  const cls=res.phStatus==='Acidaemia'?'acid':res.phStatus==='Alkalaemia'?'alk':res.primaryType==='mixed'?'mixed':'norm';
+  const sevBadge=s=>`<span class="badge ${s==='Severe'?'acid':s==='Moderate'?'warn':'info'}">${s}</span>`;
+  const warnHTML=(res.warnings||[]).map(w=>`<div style="background:#4a1620;border:1px solid #a93244;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px"><b>Check the numbers first.</b> ${w}</div>`).join('');
+  let dHTML=warnHTML+`<div class="diag-card ${cls}">
+    <h3>${res.primary}</h3>
+    <p><b>pH Status:</b> ${res.phStatus} ${sevBadge(res.phSeverity)} (pH ${res.pH.toFixed(2)})</p>
+    <p><b>Compensation:</b> ${res.comp}</p>`;
+  if(res.venousSample) dHTML+=`<p><b>Oxygenation:</b> Not calculated — venous sample (PaO₂ ${res.pao2} reflects tissue extraction, not lung function)</p>`;
+  else if(res.pf!==undefined) dHTML+=`<p><b>Oxygenation:</b> ${res.hypoxSev} — P/F ${res.pf.toFixed(0)}, A-a gradient ${res.aaGrad.toFixed(1)} mmHg${res.sampleTypeUncertain?' <span style="color:#e0b04a">(sample type unconfirmed)</span>':''}</p>`;
+  if(res.agHigh) dHTML+=`<p><b>Anion Gap:</b> ${res.ag.toFixed(0)}${res.agCorrected?' (albumin-corrected)':''} (HIGH) — ${res.ddInterp||'HAGMA'}</p>`;
+  if(res.lactateSev) dHTML+=`<p><b>Lactate:</b> ${res.lactateSev}</p>`;
+  dHTML+=`</div>`;
+  diagEl.innerHTML=dHTML;
+
+  // Abnormalities
+  const abnEl=document.getElementById('abnormList');
+  if(res.abnorm.length===0){
+    abnEl.innerHTML='<li>No significant abnormalities detected.</li>';
+  } else {
+    abnEl.innerHTML=res.abnorm.map(a=>{
+      const col=a.sev==='Severe'?'#f07090':a.sev==='Moderate'?'#f0c36e':'#5dd89d';
+      return `<li><b style="color:${col}">[${a.sev}]</b> ${a.text}</li>`;
+    }).join('');
+  }
+
+  // Management
+  const mgmtEl=document.getElementById('mgmtPanel');
+  mgmtEl.innerHTML=res.mgmt.map(m=>`
+    <div class="mgmt-item">
+      <strong>${m.title}</strong>
+      <p>${m.text}</p>
+    </div>`).join('');
+
+  document.getElementById('resultsSection').style.display='block';
+  document.getElementById('resultsSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ============================================================
+   Serial trend
+   ============================================================ */
+function addToTrend(){
+  if(!lastResult){return;}
+  if(trendData.length>=4){trendData.shift();}
+  trendData.push({label:'T'+(trendData.length+1),pH:lastResult.pH,pco2:lastResult.pco2,hco3:lastResult.hco3,pf:lastResult.pf||null});
+  renderTrend();
+}
+
+function clearTrend(){trendData=[];renderTrend();}
+
+function renderTrend(){
+  const g=document.getElementById('trendGrid');
+  if(!trendData.length){g.innerHTML='<div style="font-size:12px;color:#9db1ba;grid-column:1/-1">No trend data yet. Click "Add Current ABG to Trend" after each interpretation.</div>';return;}
+  g.innerHTML=trendData.map(t=>`
+    <div class="trend-cell">
+      <div class="tl">${t.label}</div>
+      <span class="tv" style="color:${t.pH<7.35?'#f07090':t.pH>7.45?'#7dd9f0':'#5dd89d'}">${t.pH.toFixed(2)}</span>
+      <div class="tl">pH</div>
+      <span class="tv" style="color:#e0a15f">${t.pco2}</span>
+      <div class="tl">PaCO₂</div>
+      <span class="tv" style="color:#7dd9f0">${t.hco3}</span>
+      <div class="tl">HCO₃</div>
+      ${t.pf?`<span class="tv" style="color:#8edb9a">${Math.round(t.pf)}</span><div class="tl">P/F</div>`:''}
+    </div>`).join('');
+}
+setTimeout(initOCR,0);
+renderTrend(); // init empty
+
+/* ============================================================
+   Export
+   ============================================================ */
+function buildExportText(){
+  if(!lastResult) return '';
+  const r=lastResult;
+  let txt=`ABG INTERPRETATION SUMMARY\n`;
+  txt+=`Context: ${r.context} | ${new Date().toLocaleString()}\n`;
+  txt+=`─────────────────────────────\n`;
+  txt+=`pH: ${r.pH.toFixed(2)}  PaCO₂: ${r.pco2}  HCO₃: ${r.hco3}  BE: ${r.be??'—'}\n`;
+  if(r.pao2) txt+=`PaO₂: ${r.pao2}  FiO₂: ${r.fio2}  P/F: ${r.pf?.toFixed(0)??'—'}  A-a: ${r.aaGrad?.toFixed(1)??'—'}\n`;
+  if(r.na&&r.cl) txt+=`Na: ${r.na}  Cl: ${r.cl}  K: ${r.k??'—'}  AG: ${r.ag?.toFixed(0)??'—'}\n`;
+  if(r.lactate) txt+=`Lactate: ${r.lactate}\n`;
+  if(r.alb) txt+=`Albumin: ${r.alb}  Corrected AG: ${r.ag?.toFixed(0)??'—'}\n`;
+  if(r.warnings&&r.warnings.length) txt+=`CHECK THE NUMBERS: ${r.warnings.join(' ')}\n`;
+  txt+=`─────────────────────────────\n`;
+  txt+=`PRIMARY: ${r.primary}\n`;
+  txt+=`Compensation: ${r.comp}\n`;
+  if(r.hypoxSev) txt+=`Oxygenation: ${r.hypoxSev}\n`;
+  txt+=`─────────────────────────────\n`;
+  txt+=`ABNORMALITIES:\n`;
+  r.abnorm.forEach(a=>txt+=` • [${a.sev}] ${a.text}\n`);
+  txt+=`─────────────────────────────\n`;
+  txt+=`MANAGEMENT:\n`;
+  r.mgmt.forEach(m=>txt+=` • ${m.title}: ${m.text.substring(0,120)}…\n`);
+  return txt;
+}
+
+function exportSummary(){
+  const txt=buildExportText();
+  if(!txt){alert('No result to export yet.');return;}
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(()=>alert('Summary copied to clipboard!')).catch(()=>fallbackCopy(txt));
+  } else {fallbackCopy(txt);}
+}
+
+function fallbackCopy(txt){
+  const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Summary copied!');
+}
+
+function toggleExportBox(){
+  const b=document.getElementById('exportBox');
+  if(b.style.display==='block'){b.style.display='none';return;}
+  b.textContent=buildExportText();
+  b.style.display='block';
+}
+
+/* ============================================================
+   Reset
+   ============================================================ */
+function resetAll(){
+  ['fpH','fPaCO2','fPaO2','fHCO3','fBE','fFiO2','fNa','fCl','fK','fCa','fLactate','fSpO2','fTemp','fAge','fAlb'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const stSel=document.getElementById('fSampleType'); if(stSel) stSel.value='arterial';
+  const stNote=document.getElementById('sampleTypeNote'); if(stNote) stNote.textContent='';
+  document.getElementById('resultsSection').style.display='none';
+  document.getElementById('ocrStatus').style.display='none';
+  document.getElementById('previewWrap').style.display='none';
+  lastResult=null;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+<script src="icu-audio.js?v=20261115a"></script>
+</body>
+</html>

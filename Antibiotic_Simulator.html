@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antibiotic simulator</title>
+<style>
+
+:root{--primary:#0f766e;--primary-dark:#115e59;--secondary:#475569;--bg:#f4f7fb;--card:#fff;--text:#14213d;--border:#e2e8f0;--danger:#be123c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+.header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:16px 18px;background:var(--primary);color:#fff}
+.header h1{margin:0;font-size:18px;letter-spacing:.04em;text-transform:uppercase}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.btn-preset{background:#ecfdf5;color:#115e59;border:0;border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer}
+.layout{max-width:760px;margin:0 auto;padding:14px}
+.main-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+#stepName{margin:4px 0 0;font-weight:700}
+.btn-nav{position:static;display:flex;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.btn-nav .btn{flex:1}
+.step-item{display:flex;gap:8px;align-items:center;padding:8px;border-radius:10px;cursor:pointer;font-weight:700;color:var(--secondary);font-size:14px}
+.step-item.active{background:#ecfdf5;color:var(--primary-dark)}
+.step-number{width:22px;height:22px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.step-item.active .step-number{background:var(--primary);color:#fff}
+.step-title{font-size:20px;font-weight:800;color:var(--primary-dark);margin:4px 0}
+.step-desc{color:var(--secondary);font-weight:700;margin-bottom:12px}
+.form-label,label{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#334155;margin-bottom:6px}
+.radio-group,.checkbox-group{display:flex;flex-wrap:wrap;gap:8px}
+.chip-option{border:2px solid #cbd5e1;border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer}
+.chip-option.selected{background:var(--primary);color:#fff;border-color:var(--primary)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+input,select{width:100%;font-size:16px;font-weight:700;padding:8px;border:2px solid #cbd5e1;border-radius:10px}
+.btn-nav{display:flex;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer}
+.btn-prev{background:#e2e8f0}
+.btn-next{background:var(--primary);color:#fff}
+.btn:disabled{opacity:.45}
+.output-title{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:8px}
+.badge{border-radius:999px;padding:4px 8px;font-size:12px;font-weight:800}
+.badge-danger{background:#ffe4e6;color:#9f1239}
+.badge-success{background:#d1fae5;color:#065f46}
+.rec-box{background:#f8fafc;border-left:4px solid var(--primary);padding:10px 12px;border-radius:0 10px 10px 0;margin-bottom:10px;font-weight:700}
+.rec-box h4{margin:0 0 4px;color:var(--primary-dark)}
+.rec-box ul{margin:6px 0 0;padding-left:18px}
+.summary-item{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.report{display:flex;flex-direction:column;gap:8px}
+.report button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:12px;font-weight:800;font-size:16px}
+.report button.on{border-color:var(--primary);background:#ecfdf5}
+.report button.on.bad{border-color:var(--danger);background:#fff1f2}
+.tag{border-radius:8px;padding:2px 8px}
+.tag.S{background:#d1fae5;color:#065f46}
+.tag.I{background:#fef3c7;color:#92400e}
+.tag.R{background:#ffe4e6;color:#9f1239}
+canvas{width:100%;height:220px;background:#fff;border:2px solid #e2e8f0;border-radius:12px;display:block}
+.legend{display:flex;gap:14px;font-size:13px;font-weight:800;margin-top:8px}
+.legend i{display:inline-block;width:18px;height:4px;background:var(--primary);margin-right:6px;vertical-align:middle}
+.legend .red{background:#dc2626}
+.clock{border-radius:12px;padding:10px 12px;font-weight:800;margin:0 0 12px}
+.clock.red{background:#ffe4e6;color:#9f1239}
+.clock.yellow{background:#fef3c7;color:#92400e}
+.clock.green{background:#d1fae5;color:#065f46}
+.matrix{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-weight:800;margin:8px 0}
+.matrix .yes{color:#065f46}.matrix .no{color:#64748b}
+.group{margin:14px 0 6px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#0f766e}
+
+a{color:#0f766e}
+</style>
+</head>
+<body>
+<div class="header"><div><h1>Antibiotics</h1><p id="stepName">Source · 1 of 8</p></div></div>
+<div class="layout">
+<div class="main-panel">
+<div id="step-content"></div>
+<div id="answer">
+<div class="output-title"><span>What to do</span><span class="badge badge-success" id="status-badge">Empiric</span></div>
+<div id="recommendation-content"></div>
+<div id="summary-list"></div>
+<p><a href="index.html">All simulators</a></p>
+</div>
+<div class="btn-nav"><button class="btn btn-prev" id="btn-prev" type="button">Previous</button><button class="btn btn-next" id="btn-next" type="button">Next</button></div>
+</div>
+</div>
+<script>
+var S={age:'60',sex:'male',ht:'170',wt:'70',scr:'1',uo:'50',eff:'25',where:'hospital',source:'vap',sev:'shock',bact:'yes',blood:'yes',srcx:'yes',addMrsa:'yes',addPseudo:'yes',addAna:'no',allergy:'no',recent:'no',prior:'none',risks:[],sources:[],press:'no',mental:'clear',clinical:'high',pctTrend:'same',culture:'pending',altDx:'no',ecmo:'no',liver:'no',albumin:'normal',icu:'no',immuno:'no',abxLong:'no',hospLong:'no',colon:'no',surg:'no',tpn:'no',cvc:'no',sbp:'',map:'',lact:'',temp:'',hr:'',rr:'',spo:'',tlc:'',anc:'',pct:'',crp:'',plt:'',why:'off',org:'kleb',mech:'none',acq:'community',bio:'no',bili:'',dbp:'',pctPrev:'',crpPrev:'',mechKnown:'no',picks:[],mic:'',hasmic:'no',ast:'S',drug:'meropenem',inf:'extended',rrt:'none',load:'load',traj:'stable',vd:'increased',level:'no',identified:'yes',astYes:'yes',resp:'improving',control:'yes',po:'no'};
+function num(id){ var n=parseFloat(String(S[id]==null?'':S[id]).replace(',','.')); return Number.isFinite(n)?n:null; }
+function crcl(){
+  var age=num('age'), wt=num('wt'), scr=num('scr'), ht=num('ht');
+  if(age==null||wt==null||scr==null||ht==null||scr<=0||ht<=0) return null;
+  var inch=ht/2.54;
+  var ibw=(S.sex==='female'?45.5:50)+2.3*Math.max(0, inch-60);
+  var bmi=wt/Math.pow(ht/100,2);
+  var use=wt;
+  if(bmi>=30 && wt>ibw) use=ibw+0.4*(wt-ibw);
+  var c=(140-age)*use/(72*scr);
+  if(S.sex==='female') c*=0.85;
+  return Math.max(0,c);
+}
+function band(c){
+  if(c==null) return '';
+  if(c>130) return 'Augmented clearance';
+  if(c>=90) return 'Normal';
+  if(c>=60) return 'Mild impairment';
+  if(c>=30) return 'Moderate impairment';
+  return 'Severe impairment';
+}
+function box(id,label){ return '<div><label>'+label+'</label><input id="'+id+'" inputmode="decimal" value="'+(S[id]||'')+'"></div>'; }
+function sel(id,label,opts){
+  return '<div><label>'+label+'</label><select id="'+id+'">'+opts.map(function(o){
+    return '<option value="'+o[0]+'"'+(S[id]===o[0]?' selected':'')+'>'+o[1]+'</option>';
+  }).join('')+'</select></div>';
+}
+function out(title,lines,bad){
+  return '<div class="out'+(bad?' bad':'')+'"><b>'+title+'</b>'+(lines&&lines.length?'<ul>'+lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul>':'')+'</div>';
+}
+var ORG={
+  ecoli:['Escherichia coli','entero'], kleb:['Klebsiella pneumoniae','entero'], enterobacter:['Enterobacter cloacae complex','entero'],
+  pseudomonas:['Pseudomonas aeruginosa','pseudo'], acinetobacter:['Acinetobacter baumannii','acineto'], steno:['Stenotrophomonas maltophilia','steno'],
+  mrsa:['MRSA','mrsa'], mssa:['MSSA','mssa'], faecalis:['Enterococcus faecalis','faecalis'], enterococcus:['Enterococcus faecium','vre'], unknown:['Unknown gram-negative','entero']
+};
+var MECH={
+  none:'No enzyme named', esbl:'ESBL', ampc:'AmpC', kpc:'KPC', oxa48:'OXA-48-like',
+  ndm:'NDM', vim:'VIM', imp:'IMP', dtr:'Difficult-to-treat Pseudomonas', crab:'CRAB', steno:'Stenotrophomonas'
+};
+var PREF={
+  esbl:['meropenem'],
+  ampc:['cefepime','meropenem'],
+  kpc:['ceftazavi','merovab','imirele','cefiderocol'],
+  oxa48:['ceftazavi','cefiderocol'],
+  ndm:['aztavi','cazazi','cefiderocol'],
+  vim:['aztavi','cazazi','cefiderocol'],
+  imp:['aztavi','cazazi','cefiderocol'],
+  dtr:['ceftolozane','ceftazavi','imirele','cefiderocol'],
+  crab:['sulbactam','cefiderocol'],
+  steno:['tmp','cefiderocol']
+};
+var DRUG={
+  meropenem:['Meropenem','fT>MIC','ESBL bacteremia. Not NDM, KPC, or OXA-48.','Lowers valproate. Seizures if the dose ignores the kidneys.'],
+  cefepime:['Cefepime','fT>MIC','AmpC when the MIC is low. Susceptible Pseudomonas.','Encephalopathy, myoclonus, and seizures when it accumulates.'],
+  piptazo:['Piperacillin-tazobactam','fT>MIC','Susceptible mixed infection. Not ESBL bacteremia. Not AmpC.','Kidney injury when combined with vancomycin.'],
+  ceftazavi:['Ceftazidime-avibactam','fT>MIC','KPC and OXA-48-like. Not an MBL alone.','Fails if an NDM is also present.'],
+  merovab:['Meropenem-vaborbactam','fT>MIC','KPC. Not OXA-48. Not an MBL.','Vaborbactam does not cover every carbapenemase.'],
+  imirele:['Imipenem-relebactam','fT>MIC','KPC and some difficult Pseudomonas. Not an MBL.','Seizure risk of imipenem if the dose is high for the kidneys.'],
+  ceftolozane:['Ceftolozane-tazobactam','fT>MIC','Difficult Pseudomonas. Pneumonia is 3 g, not 1.5 g.','The urinary dose under-treats pneumonia.'],
+  cefiderocol:['Cefiderocol','fT>MIC','MBL, difficult Pseudomonas, selected CRAB, Stenotrophomonas, when susceptible.','Resistance can emerge. Confirm the MIC.'],
+  aztavi:['Aztreonam-avibactam','fT>MIC','NDM, VIM, or IMP Enterobacterales.','Aztreonam alone is not enough if an ESBL or AmpC is also there.'],
+  cazazi:['Ceftazidime-avibactam + aztreonam','fT>MIC','MBL Enterobacterales when aztreonam-avibactam is not available.','Both drugs still need a 3-hour infusion.'],
+  vancomycin:['Vancomycin','AUC/MIC','MRSA, including pneumonia.','Kidney injury, ear toxicity, and the red-man infusion reaction.'],
+  linezolid:['Linezolid','AUC/MIC','MRSA pneumonia. Not the best drug for bacteremia.','Marrow suppression, neuropathy, and serotonin syndrome with an SSRI.'],
+  daptomycin:['Daptomycin','Cmax/MIC','MRSA or VRE in the blood. Never pneumonia.','Muscle injury. Stop the statin. Surfactant kills it in the lung.'],
+  amikacin:['Amikacin','Cmax/MIC','Add-on for selected gram-negatives. Not pneumonia alone.','Kidney injury and hearing loss.'],
+  tmp:['Trimethoprim-sulfamethoxazole','AUC/MIC','Stenotrophomonas. Dose on the trimethoprim.','Potassium rises, kidneys worsen, marrow falls, severe rash.'],
+  sulbactam:['Sulbactam-durlobactam','fT>MIC','CRAB.','Still needs a susceptibility check.'],
+  tigecycline:['Tigecycline','AUC/MIC','Some intra-abdominal CRE. Not the blood.','Low blood levels. Nausea. Higher death in some bloodstream uses.'],
+  eravacycline:['Eravacycline','AUC/MIC','Selected CRE or CRAB outside the blood.','Not a bloodstream drug.'],
+  aztreonam:['Aztreonam','fT>MIC','Gram-negatives, including Pseudomonas, after penicillin anaphylaxis.','No anaerobic cover. An ESBL or a metallo-enzyme can destroy it.'],
+  ceftriaxone:['Ceftriaxone','fT>MIC','Third-generation cephalosporin. Community lung, urine, and meningitis.','Does not treat Pseudomonas, AmpC, or ESBL.'],
+  cefazolin:['Cefazolin','fT>MIC','First-generation cephalosporin. The narrow drug for MSSA.','Does not treat MRSA, Pseudomonas, or meningitis.'],
+  ampicillin:['Ampicillin','fT>MIC','Aminopenicillin. Susceptible Enterococcus faecalis, and Listeria in meningitis.','Does not treat ESBL, Pseudomonas, or Enterococcus faecium.'],
+  levofloxacin:['Levofloxacin','AUC/MIC','Fluoroquinolone. A reserve drug for community lung when a beta-lactam cannot be given.','Tendons, a long QT, and C. difficile.'],
+  ciprofloxacin:['Ciprofloxacin','AUC/MIC','Fluoroquinolone with Pseudomonas activity, mostly for urine.','Weak for pneumonia. Same harms as levofloxacin.'],
+  azithromycin:['Azithromycin','AUC/MIC','Macrolide. The atypical partner in community pneumonia.','Not a drug for bacteremia.'],
+  metronidazole:['Metronidazole','AUC/MIC','Nitroimidazole. Anaerobes only. Not automatic for every aspiration.','It does not treat gram-negative aerobes. Neuropathy if the course is long.'],
+  ampsulba:['Ampicillin-sulbactam','fT>MIC','Aspiration without a separate abscess, and some skin or abdominal infections.','A penicillin. No Pseudomonas activity.'],
+  clindamycin:['Clindamycin','AUC/MIC','Toxin suppression in necrotizing infection. Not MRSA treatment by itself.','C. difficile. Liver clears it.'],
+  polymyxin:['Polymyxin B','AUC/MIC','Polymyxin B for a carbapenem-resistant organism outside the urine.','Kidney injury. It does not reach the urine.'],
+  colistin:['Colistin','AUC/MIC','Colistin for a carbapenem-resistant organism in the urine.','Kidney injury. Use it for urine, not for other sites.'],
+  minocycline:['Minocycline','AUC/MIC','High-dose minocycline for invasive CRAB when it is the active partner.','Dizziness and pigmentation. Not a drug for the blood by itself.']
+};
+var BETA={meropenem:1,cefepime:1,piptazo:1,ceftazavi:1,merovab:1,imirele:1,ceftolozane:1,cefiderocol:1,aztavi:1,cazazi:1,sulbactam:1,aztreonam:1,ceftriaxone:1,cefazolin:1,ampicillin:1,ampsulba:1};
+function prefList(){ return (PREF[S.mech]||[]).filter(function(id){ return id!=='cefiderocol' || S.fideAvail==='yes'; }); }
+function siteBlock(id){
+  var kind=ORG[S.org][1];
+  if((id==='tigecycline'||id==='eravacycline'||id==='azithromycin') && (S.source==='bsi'||S.source==='endo'||S.source==='line')) return 'Blood levels are too low.';
+  if(id==='tigecycline' && S.source==='uti') return 'Tigecycline does not reach the urine.';
+  if(id==='tigecycline' && (S.source==='vap'||S.source==='cap')) return 'Tigecycline is a poor pneumonia drug.';
+  if(id==='daptomycin' && (S.source==='vap'||S.source==='cap')) return 'Surfactant in the lung inactivates daptomycin.';
+  if(id==='cefazolin' && S.source==='cns') return 'Cefazolin does not treat meningitis.';
+  if(id==='polymyxin' && S.source==='uti') return 'Polymyxin B does not reach the urine. Use colistin.';
+  if(id==='colistin' && S.source!=='uti') return 'Colistin is the urine drug. Use polymyxin B at other sites.';
+  if(id==='metronidazole' && S.source!=='iab' && S.source!=='cns') return 'Metronidazole does not treat this site.';
+  if(id==='azithromycin' && S.source!=='cap') return 'A macrolide is not the drug for this site.';
+  if(id==='ciprofloxacin' && (S.source==='vap'||S.source==='cap')) return 'Ciprofloxacin is a weak pneumonia drug.';
+  var gp={vancomycin:1,linezolid:1,daptomycin:1,cefazolin:1,ampicillin:1};
+  if(gp[id] && kind!=='mrsa' && kind!=='vre' && kind!=='mssa' && kind!=='faecalis'){
+    if(id==='ampicillin' && S.source==='cns') return '';
+    return 'This is a gram-positive drug. It does not treat this culture.';
+  }
+  if(!gp[id] && id!=='tmp' && id!=='metronidazole' && (kind==='mrsa'||kind==='vre'||kind==='mssa'||kind==='faecalis')) return 'This drug does not treat this gram-positive culture.';
+  return '';
+}
+function judge(){
+  var id=S.drug, pref=prefList(), block=siteBlock(id);
+  if(S.ast==='R'){
+    var alt=prefList();
+    var why=['Do not use a drug the report marks resistant.'];
+    if(alt.length) why.push('Look at '+alt.map(function(x){return DRUG[x][0];}).join(', ')+'.');
+    return {bad:true, title:'Lab says resistant', lines:why};
+  }
+  if(S.allergy==='anaphylaxis' && BETA[id]) return {bad:true, title:'Penicillin anaphylaxis', lines:['This is a beta-lactam. Do not start it until the allergy is reviewed. Aztreonam is the gram-negative substitute when the organism is still susceptible to it.']};
+  if(block) return {bad:true, title:'Wrong place or wrong bug', lines:[block]};
+  if(S.mech==='none'){
+    if(id==='polymyxin') return {bad:true, title:'Last drug, not the first', lines:['A polymyxin is not the first drug when no enzyme is named.']};
+    if(id==='aztreonam' && S.allergy!=='anaphylaxis') return {bad:true, title:'Not the first choice', lines:['Aztreonam is for penicillin anaphylaxis. It misses anaerobes and many resistant gram-negatives.']};
+    if(id==='aztreonam') return {bad:false, title:'Anaphylaxis substitute', lines:[DRUG.aztreonam[2], DRUG.aztreonam[3]]};
+    if(id==='cefazolin' && ORG[S.org][1]==='mssa') return {bad:false, title:'MSSA drug', lines:[DRUG.cefazolin[2], DRUG.cefazolin[3]]};
+    if(id==='vancomycin' && ORG[S.org][1]==='mssa') return {bad:true, title:'Too broad once MSSA is known', lines:['Switch to cefazolin.']};
+    if(id==='ampicillin' && ORG[S.org][1]==='faecalis') return {bad:false, title:'Faecalis drug', lines:[DRUG.ampicillin[2], DRUG.ampicillin[3]]};
+    if(id==='ampicillin') return {bad:true, title:'Too narrow', lines:['Ampicillin is for susceptible Enterococcus faecalis, or Listeria in meningitis.']};
+    if(id==='ceftriaxone' && ORG[S.org][1]==='pseudo') return {bad:true, title:'No Pseudomonas activity', lines:['Ceftriaxone does not treat Pseudomonas.']};
+    if(id==='ceftriaxone' && (S.source==='vap'||S.where==='hospital') && S.source!=='cns') return {bad:true, title:'Too narrow for a hospital infection', lines:['Ceftriaxone misses Pseudomonas and AmpC.']};
+    if(id==='levofloxacin' && S.allergy!=='anaphylaxis') return {bad:true, title:'Not the first drug', lines:['A fluoroquinolone is a reserve. Tendons, a long QT, and C. difficile.']};
+    if(id==='levofloxacin') return {bad:false, title:'Anaphylaxis reserve', lines:[DRUG.levofloxacin[2], DRUG.levofloxacin[3]]};
+    if(id==='ciprofloxacin' && S.allergy!=='anaphylaxis') return {bad:true, title:'Not the first drug', lines:['Save ciprofloxacin. It is weak for pneumonia and it harms tendons, the QT, and the gut.']};
+    if(id==='azithromycin') return {bad:false, title:'Partner only', lines:['Azithromycin covers atypicals. It does not replace the beta-lactam.']};
+    if(id==='metronidazole') return {bad:false, title:'Anaerobes only', lines:['Keep the gram-negative drug. Metronidazole does not replace it.']};
+    if(S.org==='pseudomonas' && id==='meropenem') return {bad:false, title:'Active if susceptible', lines:['Pseudomonas needs an antipseudomonal drug. Ertapenem would not be one.']};
+    if(ORG[S.org][1]==='mrsa' && (id==='vancomycin'||id==='linezolid')) return {bad:false, title:id==='linezolid'&&(S.source==='bsi'||S.source==='endo')?'Weak for the blood':'MRSA pathway', lines:[DRUG[id][2], DRUG[id][3]]};
+    if(ORG[S.org][1]==='mrsa' && id==='daptomycin') return {bad:false, title:'MRSA pathway', lines:[DRUG[id][2], DRUG[id][3]]};
+    if(ORG[S.org][1]==='vre' && id==='vancomycin') return {bad:true, title:'Vancomycin does not treat VRE', lines:['Use high-dose daptomycin or linezolid.']};
+    if(ORG[S.org][1]==='vre' && (id==='daptomycin'||id==='linezolid')) return {bad:false, title:'VRE pathway', lines:[DRUG[id][2], DRUG[id][3]]};
+    if(ORG[S.org][1]==='mssa' && id==='cefepime') return {bad:true, title:'Too broad', lines:['MSSA bacteremia wants cefazolin or an anti-staphylococcal penicillin, not a Pseudomonas drug.']};
+    return {bad:false, title:'No enzyme named', lines:['Use the narrowest susceptible drug for the site.', DRUG[id][3]]};
+  }
+  if(id==='polymyxin' && S.source==='uti') return {bad:true, title:'Not for urine', lines:['Polymyxin B does not reach the urine. Use colistin.']};
+  if(id==='colistin' && S.source!=='uti') return {bad:true, title:'Not outside the urine', lines:['Use polymyxin B outside the urine.']};
+  if(id==='polymyxin'||id==='colistin') return {bad:false, title:id==='colistin'?'Colistin for urine':'Polymyxin B outside the urine', lines:['This is the carbapenem-resistant choice used here. Polymyxin B does not treat urine. Colistin does.']};
+  if(pref.indexOf(id)>=0) return {bad:false, title:'Fits '+MECH[S.mech], lines:[DRUG[id][2], DRUG[id][3]]};
+  if(S.mech==='esbl' && id==='piptazo') return {bad:true, title:'Not for ESBL in the blood', lines:['A susceptible piperacillin result is not enough for ESBL bacteremia. Use a carbapenem.']};
+  if(S.mech==='ampc' && id==='piptazo') return {bad:true, title:'Tazobactam does not hold AmpC', lines:['Cefepime is the narrower active choice when the MIC allows it.']};
+  if((S.mech==='ndm'||S.mech==='vim'||S.mech==='imp') && id==='ceftazavi') return {bad:true, title:'Avibactam alone does not stop an MBL', lines:['Add aztreonam. Cefiderocol only if it is actually in stock.']};
+  if((S.mech==='oxa48') && id==='merovab') return {bad:true, title:'Vaborbactam is for KPC', lines:['OXA-48-like needs ceftazidime-avibactam.']};
+  if(S.mech==='kpc' && id==='meropenem') return {bad:true, title:'KPC hydrolyzes meropenem', lines:['A longer infusion does not replace avibactam, vaborbactam, or relebactam.']};
+  if(S.mech==='dtr' && (id==='meropenem'||id==='cefepime'||id==='piptazo')) return {bad:true, title:'The usual Pseudomonas drugs have already failed', lines:['Use a susceptible newer antipseudomonal agent.']};
+  if(S.mech==='crab' && id==='meropenem') return {bad:true, title:'Not a CRAB drug', lines:['Meropenem alone does not treat CRAB. Pair sulbactam-durlobactam with it, or use high-dose ampicillin-sulbactam plus another active drug.']};
+  if(S.mech==='steno' && (id==='meropenem'||id==='cefepime')) return {bad:true, title:'Inactive against Stenotrophomonas', lines:['Trimethoprim-sulfamethoxazole. Minocycline or levofloxacin only if the report says susceptible.']};
+  return {bad:true, title:'Does not match '+MECH[S.mech], lines:['Preferred: '+pref.map(function(x){return DRUG[x][0];}).join(', ')+'.']};
+}
+function doseWt(){
+  var wt=num('wt'), ht=num('ht');
+  if(wt==null||ht==null||ht<=0) return null;
+  var inch=ht/2.54;
+  var ibw=(S.sex==='female'?45.5:50)+2.3*Math.max(0, inch-60);
+  var bmi=wt/Math.pow(ht/100,2);
+  if(bmi>=30 && wt>ibw) return ibw+0.4*(wt-ibw);
+  return wt;
+}
+function g(mg){
+  if(mg===3375) return '3.375 g';
+  if(mg===2250) return '2.25 g';
+  if(mg>=1000) return (Math.round(mg/10)/100)+' g';
+  return Math.round(mg)+' mg';
+}
+function tier(){
+  if(S.rrt==='ihd') return 'hd';
+  if(S.rrt==='sled') return 'sled';
+  if(S.rrt==='crrt'){ var e=num('eff'); if(e==null) e=25; return e>=25?'crrt':'crrtLow'; }
+  var c=crcl();
+  if(c==null) return null;
+  if(c>=120 || S.traj==='arc') return 'arc';
+  return c;
+}
+function wantLoad(){ return S.load==='load' || S.vd!=='normal' || S.sev==='shock'; }
+function regimen(){
+  var t=tier(), c=crcl(), id=S.drug, wt=num('wt'), dw=doseWt();
+  if(t==null || (id!=='linezolid' && id!=='tigecycline' && id!=='azithromycin' && id!=='metronidazole' && id!=='clindamycin' && c==null && S.rrt==='none')) return null;
+  var mic=num('mic')||1;
+  var high=S.source==='cns'||S.source==='neuro'||S.source==='vap'||S.nec==='yes'||mic>=4||S.sev==='shock';
+  var lung=S.source==='vap'||S.source==='cap';
+  var row, loadMg, every, after=false, note='';
+  function pick(rows){ return rows; }
+  if(id==='meropenem'){
+    if(t==='arc') row=high?[2000,6]:[2000,8];
+    else if(t==='hd'){ row=[500,24]; after=true; }
+    else if(t==='crrt') row=high?[2000,8]:[1000,8];
+    else if(t==='crrtLow') row=[500,8];
+    else if(t==='sled') row=[1000,12];
+    else if(c>=50) row=high?[2000,8]:[1000,8];
+    else if(c>=26) row=[1000,12];
+    else if(c>=10) row=[500,12];
+    else row=[500,24];
+  } else if(id==='cefepime'){
+    if(t==='arc') row=[2000,6];
+    else if(t==='hd'){ row=[1000,24]; after=true; }
+    else if(t==='crrt') row=[2000,8];
+    else if(t==='crrtLow') row=[1000,12];
+    else if(t==='sled') row=[2000,12];
+    else if(c>=60) row=[2000,8];
+    else if(c>=30) row=[2000,12];
+    else if(c>=11) row=[2000,24];
+    else row=[1000,24];
+  } else if(id==='piptazo'){
+    var big=lung||S.source==='iab'||S.nec==='yes'||S.sev==='shock'||S.sev==='sepsis';
+    if(t==='arc'||t==='crrt') row=[4500,6];
+    else if(t==='crrtLow'||t==='sled') row=[4500,8];
+    else if(t==='hd'){ row=[2250,8]; after=true; }
+    else if(c>40) row=big?[4500,6]:[3375,6];
+    else if(c>=20) row=[2250,6];
+    else row=[2250,8];
+  } else if(id==='ceftazavi'){
+    if(t==='arc'||t==='crrt') row=[2500,8];
+    else if(t==='crrtLow'||t==='sled') row=[1250,8];
+    else if(t==='hd'||c<6){ row=[940,48]; after=t==='hd'; }
+    else if(c>=50) row=[2500,8];
+    else if(c>=31) row=[1250,8];
+    else if(c>=16) row=[940,12];
+    else row=[940,24];
+  } else if(id==='merovab'){
+    if(t==='arc'||t==='crrt') row=[4000,8];
+    else if(t==='crrtLow'||t==='sled') row=[2000,8];
+    else if(t==='hd'){ row=[1000,12]; after=true; }
+    else if(c>=50) row=[4000,8];
+    else if(c>=30) row=[2000,8];
+    else if(c>=15) row=[2000,12];
+    else row=[1000,12];
+  } else if(id==='imirele'){
+    if(t==='arc') row=[1250,6];
+    else if(t==='crrt') row=[1250,6];
+    else if(t==='crrtLow'||t==='sled') row=[750,6];
+    else if(t==='hd'){ row=[500,12]; after=true; }
+    else if(c>=90) row=[1250,6];
+    else if(c>=60) row=[1000,6];
+    else if(c>=30) row=[750,6];
+    else if(c>=15) row=[500,6];
+    else row=[500,12];
+  } else if(id==='ceftolozane'){
+    if(lung){
+      if(t==='arc'||t==='crrt') row=[3000,8];
+      else if(t==='hd'){ row=[450,8]; loadMg=2250; after=true; }
+      else if(c>=50) row=[3000,8];
+      else if(c>=30) row=[1500,8];
+      else row=[750,8];
+    } else {
+      if(t==='arc'||t==='crrt') row=[1500,8];
+      else if(t==='hd'){ row=[150,8]; loadMg=750; after=true; }
+      else if(c>=50) row=[1500,8];
+      else if(c>=30) row=[750,8];
+      else row=[375,8];
+    }
+    if(t==='crrtLow'||t==='sled') row=lung?[1500,8]:[750,8];
+  } else if(id==='cefiderocol'){
+    if(t==='arc') row=[2000,6];
+    else if(t==='crrt') row=[2000,8];
+    else if(t==='crrtLow'||t==='sled') row=[1500,8];
+    else if(t==='hd'){ row=[750,12]; after=true; }
+    else if(c>=120) row=[2000,6];
+    else if(c>=60) row=[2000,8];
+    else if(c>=30) row=[1500,8];
+    else if(c>=15) row=[1000,8];
+    else row=[750,12];
+  } else if(id==='aztavi'||id==='cazazi'){
+    var az=2000, ev=8;
+    if(t==='hd'|| (c!=null && c<10)){ az=500; ev=8; after=t==='hd'; }
+    else if(c!=null && c<30 && t!=='crrt' && t!=='arc'){ az=1000; ev=8; }
+    row=[az,ev];
+    note=id==='cazazi'?'Give this aztreonam with the ceftazidime-avibactam dose for the same clearance, both over 3 hours.':'Avibactam is the matching product amount, in the same bag, over 3 hours.';
+  } else if(id==='aztreonam'){
+    var az2=2000, ev2=8;
+    if(t==='hd'|| (c!=null && c<10)){ az2=500; ev2=8; after=t==='hd'; }
+    else if(c!=null && c<30 && t!=='crrt' && t!=='arc'){ az2=1000; ev2=8; }
+    row=[az2,ev2];
+    note='No anaerobic cover. An ESBL or a metallo-enzyme can destroy it.';
+  } else if(id==='vancomycin'){
+    var kg=wt||70;
+    loadMg=Math.min(3000, Math.round(kg*(S.sev==='shock'?25:20)/250)*250);
+    var md=Math.min(2000, Math.round((dw||kg)*15/250)*250);
+    var ev=c>=90||t==='arc'?8:c>=50||t==='crrt'?12:24;
+    if(t==='hd'||t==='sled'||(c!=null&&c<20)) ev=24;
+    row=[md,ev];
+    note='Target AUC/MIC 400–600. Check a level. Do not chase a trough of 15 by habit.';
+    if(loadMg>1500) note+=' Infuse the load over at least 2 hours.';
+  } else if(id==='linezolid'){
+    row=[600,12];
+  } else if(id==='daptomycin'){
+    var per=S.sev==='shock'||S.source==='bsi'||S.source==='endo'?10:8;
+    var dmg=Math.round((dw||wt||70)*per/50)*50;
+    var evd=(t==='hd'||t==='vl'||(c!=null&&c<30))?48:24;
+    if(t==='crrt'||t==='crrtLow') evd=24;
+    row=[dmg,evd];
+    loadMg=dmg;
+  } else if(id==='amikacin'){
+    var am=Math.min(2000, Math.round((dw||wt||70)*15/50)*50);
+    var eva=t==='hd'?48:(c>=60||t==='arc'||t==='crrt')?24:(c>=40)?36:48;
+    row=[am,eva];
+    loadMg=am;
+    note='Aim a peak about '+(8*mic).toFixed(0)+'–'+(10*mic).toFixed(0)+' mg/L. Stop if the kidneys or the hearing change.';
+  } else if(id==='tmp'){
+    var tm=Math.max(80, Math.round((dw||wt||70)*5/40)*40);
+    var evt=8;
+    if(t==='hd'||(c!=null&&c<15)) evt=24;
+    else if(c!=null&&c<30) evt=12;
+    if(t==='crrt') evt=8;
+    row=[tm,evt];
+    note='This milligram is the trimethoprim part.';
+  } else if(id==='sulbactam'){
+    var evs=6;
+    if(t==='arc'||(c!=null&&c>=130)) evs=4;
+    else if(t==='hd'){ evs=12; after=true; }
+    else if(c!=null&&c<15) evs=12;
+    else if(c!=null&&c<30) evs=12;
+    else if(c!=null&&c<45) evs=8;
+    if(t==='crrt') evs=6;
+    if(t==='crrtLow') evs=8;
+    row=[1000,evs];
+    note='1 g sulbactam with 1 g durlobactam.';
+  } else if(id==='tigecycline'){
+    if(S.highTige){ row=[100,12]; loadMg=200; note='High-dose tigecycline. Use it only where it reaches the infection. Not for blood, urine, or pneumonia.'; }
+    else { row=[50,12]; loadMg=100; }
+  } else if(id==='eravacycline'){
+    row=[Math.max(10, Math.round((dw||wt||70)*1/10)*10),12];
+  } else if(id==='ceftriaxone'){
+    row=S.source==='cns'?[2000,12]:[2000,24];
+    note='Cleared by the liver and the kidney. Ordinary renal failure does not change this dose.';
+  } else if(id==='cefazolin'){
+    var evz=8;
+    if(t==='hd'){ evz=24; after=true; }
+    else if(t!=='crrt' && t!=='arc' && c!=null && c<30) evz=24;
+    else if(t!=='crrt' && t!=='arc' && c!=null && c<50) evz=12;
+    row=[2000,evz];
+  } else if(id==='ampicillin'){
+    var eva=(S.source==='cns'||S.source==='endo'||S.source==='bsi')?4:6;
+    if(t==='hd'){ eva=12; after=true; }
+    else if(t!=='crrt' && t!=='arc' && c!=null && c<30) eva=12;
+    else if(t!=='crrt' && t!=='arc' && c!=null && c<50) eva=8;
+    row=[2000,eva];
+  } else if(id==='levofloxacin'){
+    var evl=(t==='hd'||(t!=='crrt'&&t!=='arc'&&c!=null&&c<50))?48:24;
+    row=[750,evl];
+    note='Tendons, a long QT, and C. difficile.';
+  } else if(id==='ciprofloxacin'){
+    var evc=8;
+    if(t==='hd'){ evc=24; after=true; }
+    else if(t!=='crrt'&&t!=='arc'&&c!=null&&c<30) evc=12;
+    row=[400,evc];
+    note='Weak for pneumonia.';
+  } else if(id==='azithromycin'){
+    row=[500,24];
+    note='Partner for community pneumonia. Not a bacteremia drug.';
+  } else if(id==='metronidazole'){
+    row=[500,8];
+  } else if(id==='ampsulba'){
+    if(S.highSul){
+      var evh=8;
+      if(t==='hd'||(c!=null&&c<30 && t!=='crrt' && t!=='arc')){ evh=12; after=t==='hd'; }
+      row=[9000,evh];
+      note='9 g is 6 g of ampicillin plus 3 g of sulbactam. This is the invasive CRAB dose.';
+    } else {
+    var evs=6;
+    if(t==='hd'||(c!=null&&c<15)){ evs=24; after=t==='hd'; }
+    else if(c!=null&&c<30 && t!=='crrt' && t!=='arc') evs=12;
+    row=[3000,evs];
+    note='3 g is 2 g of ampicillin plus 1 g of sulbactam. It does not cover Pseudomonas.';
+    }
+  } else if(id==='clindamycin'){
+    row=[900,8];
+    note=S.liver==='yes'?'The liver is failing. Do not increase clindamycin.':'Suppresses toxin. It is not the MRSA drug, and it can cause C. difficile.';
+  } else if(id==='polymyxin'){
+    var kg=dw||wt||70;
+    row=[Math.round(kg*1.25/10)*10,12];
+    loadMg=Math.round(kg*2.5/10)*10;
+    note='Polymyxin B. Not adjusted for the creatinine. It does not reach the urine.';
+  } else if(id==='colistin'){
+    var mu=4.5;
+    if(t==='hd'||(c!=null&&c<15 && t!=='crrt' && t!=='arc')){ mu=2; after=t==='hd'; }
+    else if(c!=null&&c<30 && t!=='crrt' && t!=='arc') mu=2.5;
+    else if(c!=null&&c<50 && t!=='crrt' && t!=='arc') mu=3;
+    note='Colistin, as million IU of the prodrug. For urine. The load is 9 million IU.';
+    return {mg:mu, every:12, infH:0.5, load:'9 million IU IV once', maint:mu+' million IU IV every 12 hours'+(after?', plus a dose after dialysis':''), infuseLabel:'30 minutes', note:note, pk:'AUC/MIC'};
+  } else if(id==='minocycline'){
+    row=[200,12];
+    note='200 mg every 12 hours. This is the CRAB partner dose, not a skin dose.';
+  }
+  if(!row) return null;
+  every=row[1];
+  var mg=row[0];
+  if(loadMg==null && wantLoad() && (id==='meropenem'||id==='cefepime') && mg<2000 && t!=='hd' && !(typeof t==='number' && t<30)) loadMg=2000;
+  if(loadMg==null) loadMg=mg;
+  var loadText=(wantLoad()||id==='vancomycin'||id==='tigecycline'||id==='polymyxin')?g(loadMg)+' IV once':'No extra load. Start with '+g(mg);
+  var infH=0.5;
+  var pk=DRUG[id][1];
+  if(id==='ceftriaxone'||id==='cefazolin'||id==='ampicillin'||id==='ampsulba'||id==='clindamycin'||id==='metronidazole') infH=0.5;
+  else if(pk==='fT>MIC'){
+    if(S.inf==='continuous') infH=every;
+    else if(S.inf==='extended'||id==='cefiderocol'||id==='merovab'||id==='sulbactam'||id==='aztavi'||id==='cazazi'||id==='aztreonam') infH=Math.min(3, every-0.25);
+    else if(id==='ceftazavi') infH=Math.min(S.inf==='extended'?3:2, every-0.25);
+    else if(id==='ceftolozane') infH=S.inf==='extended'?Math.min(3, every-0.25):1;
+    else infH=0.5;
+  } else if(id==='vancomycin') infH=(Math.max(loadMg||0, mg)>1500)?2:1;
+  var infuseLabel=S.inf==='continuous'&&pk==='fT>MIC'?('the whole '+every+' hours'):(infH>=1?infH+' hours':Math.round(infH*60)+' minutes');
+  if(t==='crrt'||t==='crrtLow') note=((note?note+' ':'')+'CRRT effluent '+(num('eff')||25)+' mL/kg/h.');
+  if(t==='sled') note=((note?note+' ':'')+'SLED sits between dialysis and CRRT.');
+  var maint=g(mg)+' IV every '+every+' hours'+(after?', after dialysis':'');
+  if(id==='sulbactam') maint='1 g / 1 g IV every '+every+' hours'+(after?', after dialysis':'');
+  return {mg:mg, every:every, infH:infH, load:loadText, maint:maint, infuseLabel:infuseLabel, note:note, pk:pk};
+}
+function doseLine(){
+  var r=regimen();
+  if(!r) return 'Enter age, sex, height, weight, and creatinine.';
+  return 'Load '+r.load+'. Then '+r.maint+'. Infuse over '+r.infuseLabel+'.'+(r.note?' '+r.note:'');
+}
+function mechWarn(){
+  var kind=ORG[S.org][1], m=S.mech;
+  if((m==='esbl'||m==='kpc'||m==='oxa48'||m==='ndm'||m==='vim'||m==='imp') && kind!=='entero' && kind!=='unknown') return 'That enzyme is an Enterobacterales mechanism. It does not describe this organism.';
+  if(m==='dtr' && kind!=='pseudo') return 'Difficult-to-treat is a Pseudomonas result.';
+  if(m==='crab' && kind!=='acineto') return 'CRAB means Acinetobacter.';
+  if(m==='steno' && kind!=='steno') return 'This pathway is only for Stenotrophomonas.';
+  if(m==='ampc' && S.org!=='enterobacter') return 'The classic AmpC risk here is Enterobacter, Klebsiella aerogenes, or Citrobacter freundii.';
+  return '';
+}
+function hasRisk(x){ return S.risks && S.risks.indexOf(x)>=0; }
+function needMrsa(){ return S.prior==='mrsa'||hasRisk('MRSA')||!!(S.flags&&S.flags.mrsa); }
+function needPseudo(){ return S.prior==='dtr'||hasRisk('DTR')||S.neutro==='yes'||!!(S.flags&&S.flags.pseudo); }
+function needVre(){ return hasRisk('VRE')||S.prior==='vre'||(S.culture==='pos'&&ORG[S.org][1]==='vre'); }
+function needAna(){ return !!(S.flags&&S.flags.ana); }
+function hasSource(x){ return !!(S.sources && S.sources.indexOf(x)>=0); }
+var SRC={
+  cap:{engine:'cap',where:'community'},
+  hap:{engine:'vap',where:'hospital',pseudo:1},
+  vap:{engine:'vap',where:'hospital',pseudo:1},
+  asp:{engine:'asp',where:'community',note:'Do not add metronidazole to every aspiration. Add it only for a lung abscess, empyema, or another anaerobic source.'},
+  lungabs:{engine:'asp',where:'community',ana:1,note:'Drain an empyema. A lung abscess is weeks, not 5 days.'},
+  uti:{engine:'uti',where:'community'},
+  cyst:{engine:'uti',where:'community'},
+  pyelo:{engine:'uti',where:'community'},
+  urosep:{engine:'uti',where:'community'},
+  cauti:{engine:'uti',where:'hospital',pseudo:1,note:'Change the catheter and culture the new one.'},
+  chol:{engine:'iab',where:'community',ana:1,note:'Biliary infection needs source control, not a broader drug alone.'},
+  app:{engine:'iab',where:'community',ana:1},
+  perit:{engine:'iab',where:'community',ana:1},
+  iaabs:{engine:'iab',where:'community',ana:1,note:'Drain the abscess. The clock starts after that.'},
+  paiab:{engine:'iab',where:'hospital',ana:1,pseudo:1},
+  cell:{engine:'ssti',where:'community'},
+  skabs:{engine:'ssti',where:'community',mrsa:1,note:'Drain the abscess.'},
+  dfi:{engine:'ssti',where:'community',mrsa:1,ana:1,note:'A severe diabetic foot needs MRSA, gram-negatives, and anaerobes.'},
+  nec:{engine:'ssti',where:'community',mrsa:1,ana:1,nec:1,note:'Necrotizing infection is a surgical emergency.'},
+  wound:{engine:'ssti',where:'hospital',mrsa:1,ana:1},
+  men:{engine:'cns',where:'community'},
+  enceph:{engine:'cns',where:'community',note:'Start acyclovir 10 mg/kg IV every 8 hours, and adjust it for the kidneys. Keep a bacterial regimen until the spinal fluid says otherwise.'},
+  brainabs:{engine:'cns',where:'community',ana:1,note:'A brain abscess needs drainage when it is safe, then weeks of antibiotics, including anaerobes.'},
+  neuro:{engine:'neuro',where:'hospital',mrsa:1,pseudo:1,note:'After neurosurgery, ceftriaxone alone is the wrong drug. Externalize or remove the drain.'},
+  bact:{engine:'bsi',where:'community'},
+  clabsi:{engine:'line',where:'hospital',mrsa:1,note:'Remove the line.'},
+  endo:{engine:'endo',where:'community',mrsa:1,note:'Gentamicin is not automatic. Use 1 mg/kg every 8 hours only when a synergy regimen needs it.'},
+  prosth:{engine:'endo',where:'hospital',mrsa:1,note:'A device infection is not cured by antibiotics alone. Plan removal.'},
+  osteo:{engine:'bone',where:'community',mrsa:1},
+  septicj:{engine:'bone',where:'community',mrsa:1,note:'Drain the joint.'},
+  pji:{engine:'bone',where:'hospital',mrsa:1,note:'The operation decides the duration. Rifampin is later, not the first drug.'},
+  ssi:{engine:'ssti',where:'hospital',mrsa:1},
+  postsep:{engine:'unk',where:'hospital',pseudo:1},
+  device:{engine:'line',where:'hospital',mrsa:1,pseudo:1,note:'Remove the device.'},
+  neut:{engine:'unk',where:'hospital',neutro:1,pseudo:1},
+  trans:{engine:'unk',where:'hospital',neutro:1,pseudo:1,note:'Cover bacteria first. A transplant is not a reason to add an antifungal automatically.'},
+  immuno:{engine:'unk',where:'hospital',pseudo:1,note:'The threshold for Pseudomonas is lower. Still no automatic antifungal.'},
+  unk:{engine:'unk',where:'community'}
+};
+function syncPrimary(){
+  var order=['neuro','cns','endo','vap','asp','iab','line','bone','uti','cap','ssti','bsi','unk'];
+  var f={mrsa:0,pseudo:0,ana:0,neutro:0,nec:0,hospital:S.icu==='yes'};
+  (S.sources||[]).forEach(function(id){
+    var m=SRC[id]; if(!m) return;
+    if(m.mrsa) f.mrsa=1; if(m.pseudo) f.pseudo=1; if(m.ana) f.ana=1; if(m.neutro) f.neutro=1; if(m.nec) f.nec=1;
+    if(m.where==='hospital') f.hospital=1;
+  });
+  var s='';
+  for(var i=0;i<order.length;i++){
+    if((S.sources||[]).some(function(id){ return SRC[id]&&SRC[id].engine===order[i]; })){ s=order[i]; break; }
+  }
+  S.flags=f;
+  S.nec=f.nec?'yes':'no';
+  S.neutro=f.neutro?'yes':'no';
+  if((S.acq==='hospital'||S.acq==='device') && s==='cap') s='vap';
+  if(S.acq==='hospital'||S.acq==='device') f.hospital=1;
+  if(S.acq==='device' && (s==='uti'||s==='ssti'||s==='bsi'||s==='unk')) f.pseudo=1;
+  S.flags=f;
+  S.source=s||'unk';
+  S.where=f.hospital?'hospital':'community';
+}
+function coverMiss(){
+  var miss=[];
+  if(S.bact==='no') return ['Not bacterial'];
+  if(needMrsa()!==(S.addMrsa==='yes')) miss.push('MRSA');
+  if(needPseudo()!==(S.addPseudo==='yes')) miss.push('Pseudomonas');
+  if(needAna()!==(S.addAna==='yes')) miss.push('Anaerobes');
+  if((S.sev==='shock'||S.sev==='sepsis') && S.blood!=='yes') miss.push('Cultures');
+  return miss;
+}
+function empiric(){
+  var lines=[];
+  if(S.prior==='ndm'||S.prior==='vim'||S.prior==='imp') lines.push('A previous MBL is known. Do not rely on meropenem.');
+  else if(S.prior==='kpc'||S.prior==='oxa') lines.push('A previous serine carbapenemase is known. Meropenem alone is the wrong start.');
+  else if(S.prior==='dtr') lines.push('A previous difficult Pseudomonas is known. The usual antipseudomonal beta-lactams may fail.');
+  else if(S.prior==='crab') lines.push('A previous CRAB is known. A carbapenem does not cover it.');
+  else if(S.where==='community' && S.source==='cap') lines.push('Community lung. Pseudomonas is not automatic.');
+  if(S.sev==='low') lines.push('This may not be bacterial. Look for another cause before starting a broad drug.');
+  var mrsa=S.prior==='mrsa'||S.source==='line'||S.source==='ssti'||(S.where==='hospital'&&S.source==='vap');
+  if(mrsa) lines.push('MRSA cover is reasonable: vancomycin or linezolid.');
+  if(S.where==='hospital'&&(S.source==='vap'||S.source==='iab'||S.source==='bsi')||S.prior==='dtr') lines.push('Pseudomonas cover is reasonable. Ertapenem does not count.');
+  if(S.source==='iab') lines.push('Anaerobic cover belongs with an abdominal source.');
+  if(S.recent==='yes') lines.push('Recent antibiotics raise the chance of resistance.');
+  var c=crcl();
+  if(c!=null && c>130) lines.push('Clearance is augmented. A normal dose may fall short.');
+  return lines;
+}
+function doseFor(id){
+  if(!S.picks) S.picks=[];
+  if(DRUG[id] && S.picks.indexOf(id)<0) S.picks.push(id);
+  var prev=S.drug, r;
+  S.drug=id; r=regimen(); S.drug=prev;
+  if(!r) return DRUG[id][0];
+  var line=DRUG[id][0]+': '+r.load+', then '+r.maint+', over '+r.infuseLabel+'.';
+  if((id==='aztavi'||id==='cazazi') && r.note) line+=' '+r.note;
+  return line;
+}
+function mdrLevel(){
+  var keys=['ABX','HOSP','ICU','SURG','MDR','ESBL','CRE','DTR','MRSA','VRE','DIAL','CATH','CVC','VENT','IMMUNO','LTCF'];
+  var n=0;
+  keys.forEach(function(k){ if(hasRisk(k)) n++; });
+  if(S.bio==='high') n++;
+  if(hasRisk('CRE')||hasRisk('DTR')||hasRisk('MDR')) return 'High';
+  if(n>=3) return 'High';
+  if(n>=1) return 'Moderate';
+  return 'Low';
+}
+function empiricNow(){
+  var src=S.source, hosp=S.where==='hospital', shock=S.sev==='shock'||S.sev==='sepsis';
+  var broad=hasRisk('ABX')||S.sev==='shock'||mdrLevel()==='High';
+  var gnb=null, lines=[];
+  S.picks=[];
+  if((hasSource('uti')||hasSource('cyst')) && S.sources.length===1 && !shock && S.acq!=='hospital' && S.acq!=='device') return ['Uncomplicated urine infection. A tablet for 3 to 5 days. Do not start a Pseudomonas drug.'];
+  var p='none';
+  if(hasRisk('ESBL')) p='esbl';
+  if(p==='esbl') gnb='meropenem';
+  else if(S.nec==='yes') gnb=broad?'meropenem':'piptazo';
+  else if(src==='ssti' && needAna()) gnb='piptazo';
+  else if(S.neutro==='yes') gnb=broad?'meropenem':'cefepime';
+  else if(src==='neuro') gnb=broad?'meropenem':'cefepime';
+  else if(src==='unk') gnb=hosp?(broad?'meropenem':'cefepime'):'ctx';
+  else if(src==='bone') gnb='ctx';
+  else if(src==='vap'||(src==='uti'&&hosp)||(src==='bsi'&&hosp)) gnb=broad?'meropenem':'cefepime';
+  else if(src==='iab') gnb=hosp?'meropenem':'piptazo';
+  else if(src==='asp' && !needAna()) gnb='ampsulba';
+  else if(src==='asp') gnb='ctx';
+  else if(src==='cap'||src==='uti'||src==='endo'||src==='bsi') gnb='ctx';
+  else if(src==='cns') gnb='ctx-cns';
+  else if(src==='ssti') gnb='cefazolin';
+  if(hasRisk('CRE')||S.prior==='ndm'||S.prior==='kpc'||S.prior==='oxa'||S.prior==='crab'||S.prior==='dtr'){
+    gnb=S.source==='uti'?'colistin':'polymyxin';
+    lines.push(S.source==='uti'?'A carbapenem-resistant organism was found before. The infection is in the urine, so this is colistin.':'A carbapenem-resistant organism was found before. This is not urine, so this is polymyxin B.');
+  } else if(hasRisk('DTR') && (gnb==='cefepime'||gnb==='piptazo')){
+    lines.push('Previous MDR Pseudomonas. Start meropenem and check the last susceptibility. Do not guess a newer drug.');
+    gnb='meropenem';
+  } else if(mdrLevel()==='High' && hosp && needPseudo() && (gnb==='cefepime'||gnb==='piptazo'||gnb==='ctx')){
+    lines.push('MDR risk is high. Meropenem replaces the narrower gram-negative drug.');
+    gnb='meropenem';
+  }
+  var ana=S.allergy==='anaphylaxis';
+  var ordinary=gnb==='meropenem'||gnb==='cefepime'||gnb==='piptazo'||gnb==='ctx'||gnb==='ctx-cns'||gnb==='cefazolin'||gnb==='ampsulba';
+  var special=gnb==='aztavi'||gnb==='ceftazavi'||gnb==='ceftolozane'||gnb==='sulbactam';
+  if(ana && special){
+    lines.push('The organism from before still needs a beta-lactam. Do not give it until the allergy is reviewed.');
+    gnb=null;
+  } else if(ana && ordinary){
+    if(gnb==='ctx-cns'){
+      lines.push('Do not give ceftriaxone. Keep vancomycin. Ask before any beta-lactam, including meropenem.');
+      gnb=null;
+    } else if(gnb==='ampsulba'){
+      lines.push('Penicillin anaphylaxis. Do not give ampicillin-sulbactam.');
+      gnb=null;
+    } else if(gnb==='cefazolin'){
+      lines.push('Penicillin anaphylaxis. Do not give cefazolin. Vancomycin replaces it.');
+      gnb=null;
+    } else if(src==='cap'||src==='asp'){
+      lines.push(doseFor('levofloxacin')+' This replaces ceftriaxone.');
+      gnb=null;
+    } else {
+      gnb='aztreonam';
+    }
+  }
+  if(shock) lines.unshift('Shock. Draw the cultures, then give this now.');
+  if(gnb==='ctx'||gnb==='ctx-cns') lines.push(doseFor('ceftriaxone'));
+  if(gnb==='ctx' && src==='cap') lines.push(doseFor('azithromycin')+' This is only the atypical partner.');
+  if(gnb && DRUG[gnb]) lines.push(doseFor(gnb));
+  if(needAna() && gnb!=='meropenem' && gnb!=='piptazo' && gnb!=='aztavi' && gnb!=='ampsulba') lines.push(doseFor('metronidazole')+' This is the anaerobe drug. It does not replace the other one.');
+  if(S.nec==='yes'){
+    lines.unshift('Urgent source control. Call surgery now.');
+    lines.push(doseFor('clindamycin')+' For the toxin, not for MRSA.');
+  }
+  if(needVre() && src!=='cns' && src!=='neuro'){
+    if(src==='vap'||src==='cap'||src==='asp') lines.push(doseFor('linezolid')+' Previous VRE. Not vancomycin, and not daptomycin in the lung.');
+    else lines.push(doseFor('daptomycin')+' Previous VRE. Not vancomycin.');
+  } else if((needMrsa()||S.prior==='mrsa'||(ana && src==='ssti')) && src!=='cns' && src!=='neuro') lines.push(doseFor('vancomycin')+' This is the MRSA drug.');
+  if(src==='cns'||src==='neuro'){
+    if(needVre()) lines.push(doseFor('linezolid')+' Previous VRE. Vancomycin will not treat it, and daptomycin does not enter this space.');
+    else lines.push(doseFor('vancomycin')+(src==='neuro'?' This is for the hospital gram-positive, including MRSA.':' This is for resistant pneumococcus, not MRSA.'));
+    if(src==='cns' && !hasSource('brainabs') && (num('age')||0)>=50 && !ana) lines.push(doseFor('ampicillin')+' For Listeria.');
+    if(src==='cns' && !hasSource('brainabs') && (num('age')||0)>=50 && ana) lines.push('Age 50 or more, but penicillin anaphylaxis: do not add ampicillin.');
+  }
+  if(src==='endo' && !needVre() && !(needMrsa()||S.prior==='mrsa')) lines.push(doseFor('vancomycin')+' Until the culture names the gram-positive.');
+  if(src==='line' && !needMrsa() && !needVre()) lines.push(doseFor('vancomycin')+' Then remove the line.');
+  (S.sources||[]).forEach(function(id){ if(SRC[id]&&SRC[id].note) lines.push(SRC[id].note); });
+  return lines;
+}
+function series(){
+  var mic=num('mic'); if(mic==null) mic=1;
+  var r=regimen();
+  var every=r?r.every:8, inf=r?r.infH:0.5, mg=r?r.mg:1000;
+  var c=crcl(); if(c==null) c=80;
+  var ke=0.15*(c/80);
+  if(S.traj==='arc'||c>130) ke*=1.7;
+  if(S.traj==='aki') ke*=0.4;
+  if(S.rrt==='crrt'||S.traj==='rrt'){
+    var e=num('eff'); if(e==null) e=25;
+    ke=0.08+e/400;
+  }
+  var vd=S.vd==='marked'?1.8:S.vd==='increased'?1.35:1;
+  var peak=(32*(mg/1000))/vd;
+  var pts=[], step=Math.max(0.25, every/32);
+  for(var t=0;t<=every+0.001;t+=step){
+    var y;
+    if(S.inf==='continuous' && DRUG[S.drug][1]==='fT>MIC') y=peak*0.45;
+    else if(t<=inf) y=peak*(inf?t/inf:1);
+    else y=peak*Math.exp(-ke*(t-inf));
+    pts.push(y);
+  }
+  var above=pts.filter(function(y){return y>mic;}).length/pts.length;
+  var peakNow=Math.max.apply(null, pts);
+  return {pts:pts, mic:mic, above:above, every:every, step:step, peak:peakNow};
+}
+function draw(){
+  var c=document.getElementById('chart'); if(!c) return;
+  var dpr=Math.min(2, devicePixelRatio||1);
+  var W=c.clientWidth||640, H=c.clientHeight||220;
+  c.width=W*dpr; c.height=H*dpr;
+  var g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  var s=series();
+  var max=Math.max(s.mic*1.4, 8, Math.max.apply(null,s.pts));
+  var L=46,T=16,B=28,R=W-10, n=s.pts.length-1;
+  var X=function(i){ return L+(R-L)*i/n; };
+  var Y=function(v){ return T+(H-T-B)*(1-v/max); };
+  g.font='12px sans-serif'; g.fillStyle='#334155'; g.strokeStyle='#e2e8f0';
+  [0, s.every/2, s.every].forEach(function(h){
+    var i=Math.round(h/s.step);
+    g.fillText((Math.round(h*10)/10)+' h', X(Math.min(n,i))-10, H-8);
+  });
+  g.fillText('mg/L', 4, 12);
+  g.strokeStyle='#dc2626'; g.setLineDash([5,4]); g.beginPath(); g.moveTo(L,Y(s.mic)); g.lineTo(R,Y(s.mic)); g.stroke(); g.setLineDash([]);
+  g.fillText('MIC '+s.mic, L, Y(s.mic)-4);
+  g.strokeStyle='#0f766e'; g.lineWidth=3; g.beginPath();
+  s.pts.forEach(function(v,i){ if(i) g.lineTo(X(i),Y(v)); else g.moveTo(X(i),Y(v)); });
+  g.stroke();
+}
+
+function labOf(id){
+  var m=S.mech, kind=ORG[S.org][1];
+  if(id==='polymyxin'||id==='colistin') return (m==='kpc'||m==='oxa48'||m==='ndm'||m==='vim'||m==='imp'||m==='crab'||m==='dtr'||kind==='acineto')?'S':'R';
+  if(id==='metronidazole') return 'S';
+  if(kind==='mssa') return (id==='cefazolin'||id==='vancomycin'||id==='linezolid'||id==='daptomycin')?'S':'R';
+  if(kind==='mrsa') return (id==='vancomycin'||id==='linezolid'||id==='daptomycin')?'S':'R';
+  if(kind==='vre') return (id==='linezolid'||id==='daptomycin')?'S':'R';
+  if(kind==='faecalis') return (id==='ampicillin'||id==='vancomycin')?'S':'R';
+  if(id==='ceftriaxone') return (m==='none' && kind==='entero')?'S':'R';
+  if(id==='ciprofloxacin'||id==='levofloxacin'){
+    if(m!=='none') return 'R';
+    if(kind==='entero') return 'S';
+    if(kind==='pseudo' && id==='ciprofloxacin') return 'S';
+    return 'R';
+  }
+  if(m==='esbl'){
+    if(id==='cefepime') return 'I';
+    if(id==='meropenem'||id==='ceftazavi'||id==='merovab'||id==='imirele') return 'S';
+    if(id==='piptazo') return 'S';
+    return 'R';
+  }
+  if(m==='ampc') return (id==='cefepime'||id==='meropenem'||id==='piptazo')?'S':'R';
+  if(m==='kpc') return (id==='ceftazavi'||id==='merovab'||id==='imirele'||id==='cefiderocol')?'S':'R';
+  if(m==='oxa48') return (id==='ceftazavi'||id==='cefiderocol'||id==='aztavi')?'S':'R';
+  if(m==='ndm'||m==='vim'||m==='imp') return (id==='aztavi'||id==='cazazi'||id==='cefiderocol')?'S':'R';
+  if(m==='dtr') return (id==='ceftolozane'||id==='ceftazavi'||id==='imirele'||id==='cefiderocol')?'S':'R';
+  if(m==='crab'||kind==='acineto') return (id==='sulbactam'||id==='cefiderocol')?'S':'R';
+  if(m==='steno'||kind==='steno') return (id==='tmp'||id==='cefiderocol')?'S':'R';
+  if(kind==='pseudo') return (id==='meropenem'||id==='cefepime'||id==='piptazo'||id==='ceftolozane'||id==='ceftazavi'||id==='cefiderocol')?'S':'R';
+  if(id==='meropenem'||id==='cefepime'||id==='piptazo'||id==='ceftazavi') return 'S';
+  return 'R';
+}
+function reportDrugs(){
+  var m=S.mech, kind=ORG[S.org][1], list;
+  if(kind==='mssa') list=['cefazolin','vancomycin','linezolid'];
+  else if(kind==='mrsa'||kind==='vre') list=['vancomycin','linezolid','daptomycin'];
+  else if(kind==='faecalis') list=['ampicillin','vancomycin'];
+  else if(m==='esbl') list=['ceftriaxone','meropenem','piptazo','cefepime','levofloxacin'];
+  else if(m==='ampc') list=['ceftriaxone','cefepime','piptazo','meropenem'];
+  else if(m==='kpc') list=['meropenem','ceftazavi','merovab','imirele','cefiderocol','polymyxin'];
+  else if(m==='oxa48') list=['meropenem','merovab','ceftazavi','cefiderocol','polymyxin'];
+  else if(m==='ndm'||m==='vim'||m==='imp') list=['meropenem','ceftazavi','aztavi','cazazi','cefiderocol','polymyxin'];
+  else if(m==='dtr') list=['meropenem','cefepime','piptazo','ciprofloxacin','ceftolozane','ceftazavi','imirele','cefiderocol','polymyxin'];
+  else if(m==='crab'||kind==='acineto') list=['meropenem','sulbactam','cefiderocol','polymyxin'];
+  else if(m==='steno'||kind==='steno') list=['meropenem','tmp','cefiderocol'];
+  else if(kind==='pseudo') list=['meropenem','cefepime','piptazo','ciprofloxacin','ceftolozane'];
+  else list=['ceftriaxone','cefepime','piptazo','meropenem','levofloxacin'];
+  if(S.source==='iab' && list.indexOf('metronidazole')<0) list.push('metronidazole');
+  return list;
+}
+function syncDrug(){
+  var list=reportDrugs().filter(function(id){ return labOf(id)==='S'; });
+  S.drug=list[0]||reportDrugs()[0];
+  S.ast=labOf(S.drug);
+}
+
+
+
+
+
+var STEPS=['Patient','Labs and films','Antibiotic','Culture','Antifungal','Diagnosis'];
+function chip(key,val,label){ return '<div class="chip-option'+(String(S[key])===String(val)?' selected':'')+'" data-k="'+key+'" data-v="'+val+'">'+label+'</div>'; }
+function go(n){ S.step=n; render(); }
+function mapNow(){
+  var s=num('sbp'), d=num('dbp');
+  if(s==null||d==null) return null;
+  return d+(s-d)/3;
+}
+function severity(){
+  var map=mapNow();
+  var shock=map!=null&&map<65;
+  var organ=(num('rr')!=null&&num('rr')>=22)||(num('spo')!=null&&num('spo')<92)||(num('plt')!=null&&num('plt')<100)||(num('scr')!=null&&num('scr')>=2)||(num('bili')!=null&&num('bili')>=2);
+  if(shock) return {band:'red', name:'Shock', sev:'shock', clock:'Shock is present.'};
+  if(organ) return {band:'yellow', name:'Sepsis', sev:'sepsis', clock:'An organ is failing. The mean pressure is at least 65.'};
+  return {band:'green', name:'Not shock', sev:'stable', clock:'Shock is not present.'};
+}
+function crBad(){ var c=num('scr'); return c!=null && (c>1.2 || c<0.6); }
+function applyLabs(){
+  var sev=severity();
+  S.sev=sev.sev;
+  S.inf=(sev.sev==='shock'||sev.sev==='sepsis')?'extended':'standard';
+  var ast=num('ast'), alt=num('alt'), bili=num('bili');
+  if((bili!=null&&bili>=2)||(ast!=null&&ast>=120)||(alt!=null&&alt>=120)||S.liver==='yes') S.liver='yes';
+  if(S.o2==='tube'||S.ettCx==='pos'){ if(!S.acqTouch) S.acq='hospital'; }
+}
+function hasSx(x){ return S.sx && S.sx.indexOf(x)>=0; }
+function hasCxr(x){ return S.cxrs && S.cxrs.indexOf(x)>=0; }
+function hasCt(x){ return S.cts && S.cts.indexOf(x)>=0; }
+var CXR=[['clear','Clear'],['uni','One lung, infiltrate'],['consol','One lung, consolidation'],['effusion','One lung, effusion'],['cavity','One lung, cavity'],['collapse','One lung, collapse'],['ptx','One lung, pneumothorax'],['bilat','Both lungs, infiltrates'],['ards','Both lungs, ARDS'],['edema','Both lungs, edema'],['cardio','Cardiomegaly']];
+var CTF=[['oneinf','One lung, infiltrate'],['oneconsol','One lung, consolidation'],['oneeff','One lung, effusion'],['onecav','One lung, cavity'],['both','Both lungs, infiltrates'],['ards','Both lungs, ARDS'],['edema','Both lungs, edema'],['collection','Abdominal collection'],['biliary','Biliary obstruction'],['divert','Appendicitis or diverticulitis'],['pyelo','Pyelonephritis'],['panc','Pancreatitis'],['perf','Perforation'],['brain','Brain abscess'],['necro','Necrotizing soft tissue'],['none','No acute source']];
+function filmLabel(list, id){ var row=list.filter(function(x){return x[0]===id;})[0]; return row?row[1]:id; }
+function suggest(){
+  var ids=[], why=[];
+  var one=hasCxr('uni')||hasCxr('consol')||hasCxr('effusion')||hasCxr('cavity')||hasCxr('collapse')||hasCxr('ptx')||hasCt('oneinf')||hasCt('oneconsol')||hasCt('oneeff')||hasCt('onecav');
+  var both=hasCxr('bilat')||hasCxr('ards')||hasCxr('edema')||hasCt('both')||hasCt('ards')||hasCt('edema');
+  var lung=one||both;
+  var tube=S.o2==='tube';
+  var hospital=S.acq==='hospital'||S.acq==='device'||tube||S.ettCx==='pos';
+  if(hasCxr('cavity')||hasCxr('effusion')||hasCt('onecav')||hasCt('oneeff')){ ids.push('lungabs'); why.push('There is a cavity or a pleural collection. It needs drainage.'); }
+  else if(lung && (tube||S.ettCx==='pos')){ ids.push('vap'); why.push((both?'Both lungs are involved':'One lung is involved')+', and the patient is intubated.'); }
+  else if(lung && hospital){ ids.push('hap'); why.push(both?'Both lungs are involved. This is hospital pneumonia.':'One lung is involved. This is hospital pneumonia.'); }
+  else if(lung){ ids.push('cap'); why.push(both?'Both lungs are involved. This is community pneumonia.':'One lung is involved. This is community pneumonia.'); }
+  else if(!hasCxr('clear') && (hasSx('cough')||hasSx('breath'))){
+    ids.push(tube?'vap':(hospital?'hap':'cap'));
+    why.push(tube?'Cough or breathlessness, and the patient is intubated. No film is selected yet.':'Cough or breathlessness. No film is selected yet.');
+  }
+  if(S.urineDx==='pyuria'||S.urineDx==='nitrite'||hasCt('pyelo')||S.urineCx==='pos'||hasSx('urine')){
+    ids.push(S.cath==='yes'||S.acq==='device'?'cauti':'pyelo');
+    why.push(hasSx('urine')&&S.urineDx==='notdone'&&!hasCt('pyelo')?'Urinary symptoms. The urine result is not back.':'The urine points to a urinary source.');
+  }
+  if(hasCt('biliary')){ ids.push('chol'); why.push('CT shows biliary obstruction.'); }
+  if(hasCt('divert')){ ids.push('app'); why.push('CT shows diverticulitis or appendicitis.'); }
+  if(hasCt('collection')||hasCt('panc')){ ids.push(hasCt('collection')?'iaabs':'unk'); if(hasCt('collection')) why.push('CT shows an abdominal collection. Drain it.'); if(hasCt('panc')) why.push('CT shows pancreatitis. Antibiotics are not automatic.'); }
+  if(hasCt('perf')){ ids.push('perit'); why.push('CT shows a perforation. This needs source control.'); }
+  if(hasCt('brain')){ ids.push('brainabs'); why.push('CT shows a brain abscess.'); }
+  if(hasCt('necro')){ ids.push('nec'); why.push('CT fits a necrotizing soft-tissue infection. Call surgery.'); }
+  if(hasSx('cns') && !hasCt('brain') && ids.indexOf('men')<0 && ids.indexOf('brainabs')<0){ ids.push('men'); why.push('Headache or neck stiffness. This may be meningitis.'); }
+  if(hasSx('skin') && !hasCt('necro') && ids.indexOf('nec')<0){ ids.push('cell'); why.push('Skin symptoms. Not necrotizing unless the examination or the scan says so.'); }
+  if(hasSx('abd') && !hasCt('biliary') && !hasCt('divert') && !hasCt('collection') && !hasCt('perf') && !hasCt('panc')) why.push('Abdominal pain. CT has not named an abdominal source.');
+  if(S.bloodCx==='pos' && !ids.length){ ids.push('bact'); why.push('The blood culture is positive and no source is on the films. Name the organism next.'); }
+  else if(S.bloodCx==='pos') why.push('The blood culture is also positive. Name that organism on the culture page.');
+  if(!ids.length){ ids.push('unk'); why.push('Nothing localizes the infection. The source is unknown.'); }
+  var clean=[]; ids.forEach(function(id){ if(id!=='unk' && clean.indexOf(id)<0) clean.push(id); });
+  if(clean.length) ids=clean; else if(ids.indexOf('unk')<0) ids=['unk'];
+  return {ids:ids.filter(function(id,i){return ids.indexOf(id)===i;}), why:why};
+}
+function activeSources(){ return suggest().ids; }
+function page1Infer(){
+  var lines=[], m=mapNow();
+  if(m!=null) lines.push('Mean pressure '+Math.round(m)+'.');
+  if(m!=null&&m<65) lines.push('Shock is present.');
+  else if(m!=null) lines.push('Shock is not present.');
+  if(S.o2==='tube') lines.push('The patient is intubated.');
+  else if(S.o2==='niv') lines.push('NIV. Not intubated.');
+  else if(S.o2==='hfnc') lines.push('High-flow oxygen. Not intubated.');
+  else if(S.o2==='mask'||S.o2==='nc') lines.push('Oxygen by cannula or mask.');
+  if(hasSx('cough')||hasSx('breath')) lines.push('Symptoms point to the lung.');
+  if(hasSx('urine')) lines.push('Symptoms point to the urine.');
+  if(hasSx('abd')) lines.push('Symptoms point to the abdomen.');
+  if(hasSx('cns')) lines.push('Symptoms point to the nervous system.');
+  if(hasSx('skin')) lines.push('Symptoms point to the skin.');
+  if(hasSx('diarrhea')) lines.push('Diarrhea is present. It does not name the source by itself.');
+  if(num('temp')!=null&&num('temp')>=100.4) lines.push('Temperature is high.');
+  if(num('spo')!=null&&num('spo')<92) lines.push('Oxygen saturation is low.');
+  if(!lines.length) lines.push('Nothing to infer yet.');
+  return lines;
+}
+function srcName(id){
+  var names={cap:'Community pneumonia',hap:'Hospital pneumonia',vap:'Ventilator pneumonia',lungabs:'Lung abscess or empyema',pyelo:'Pyelonephritis',cauti:'Catheter urine infection',uti:'Urine infection',chol:'Cholangitis',app:'Appendicitis or diverticulitis',iaabs:'Abdominal collection',men:'Meningitis',brainabs:'Brain abscess',nec:'Necrotizing soft-tissue infection',cell:'Cellulitis',bact:'Bacteremia',unk:'Source not identified'};
+  return names[id]||id;
+}
+function page2Infer(){
+  var sug=suggest(), lines=[];
+  if(severity().sev==='shock') lines.push('Shock is present.');
+  lines.push('Suspected source: '+sug.ids.map(srcName).join(', ')+'.');
+  sug.why.forEach(function(w){ lines.push(w); });
+  if(num('scr')!=null&&num('scr')>1.2) lines.push('Creatinine is high. The dose will be reduced.');
+  if(num('bili')!=null&&num('bili')>=2) lines.push('Bilirubin is high.');
+  return lines;
+}
+function inferInner(lines){ return '<h4>Inference</h4><ul>'+lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul>'; }
+function refreshSources(){
+  S.sources=activeSources();
+  applyLabs();
+  syncPrimary();
+}
+function stdDose(id){
+  if(id==='meropenem') return (S.crabMero||S.source==='vap'||S.source==='cns'||S.sev==='shock'||S.nec==='yes')?'2 g IV every 8 hours':'1 g IV every 8 hours';
+  if(id==='cefepime') return '2 g IV every 8 hours';
+  if(id==='piptazo') return '4.5 g IV every 6 hours';
+  if(id==='ceftriaxone') return (S.source==='cns')?'2 g IV every 12 hours':'2 g IV every 24 hours';
+  if(id==='vancomycin') return '15–20 mg/kg IV, then by the AUC';
+  if(id==='linezolid') return '600 mg IV or by mouth every 12 hours';
+  if(id==='daptomycin') return '8–10 mg/kg IV every 24 hours';
+  if(id==='ampsulba') return S.highSul?'9 g IV every 8 hours, which is 6 g of ampicillin plus 3 g of sulbactam':'3 g IV every 6 hours';
+  if(id==='metronidazole') return '500 mg IV every 8 hours';
+  if(id==='cefazolin') return '2 g IV every 8 hours';
+  if(id==='ampicillin') return '2 g IV every 4 hours';
+  if(id==='azithromycin') return '500 mg every 24 hours';
+  if(id==='levofloxacin') return '750 mg every 24 hours';
+  if(id==='ceftazavi') return '2.5 g IV every 8 hours';
+  if(id==='merovab') return '4 g IV every 8 hours';
+  if(id==='aztavi') return 'Aztreonam-avibactam, both drugs, every 8 hours';
+  if(id==='cazazi') return 'Ceftazidime-avibactam 2.5 g plus aztreonam 2 g, both every 8 hours, each over 3 hours';
+  if(id==='cefiderocol') return '2 g IV every 8 hours';
+  if(id==='ceftolozane') return (S.source==='vap'||S.source==='cap')?'3 g IV every 8 hours':'1.5 g IV every 8 hours';
+  if(id==='sulbactam') return 'Sulbactam-durlobactam 1 g / 1 g IV, renal-adjusted';
+  if(id==='tmp') return '8–12 mg/kg/day of trimethoprim, divided';
+  if(id==='clindamycin') return '900 mg IV every 8 hours';
+  if(id==='polymyxin') return '2.5 mg/kg IV once, then 1.25 mg/kg every 12 hours';
+  if(id==='colistin') return '9 million IU IV once, then 4.5 million IU every 12 hours';
+  if(id==='minocycline') return '200 mg IV every 12 hours';
+  if(id==='tigecycline') return S.highTige?'200 mg IV once, then 100 mg every 12 hours':'100 mg IV once, then 50 mg every 12 hours';
+  return 'Standard adult dose';
+}
+function shownDose(id){
+  if(!DRUG[id]) return stdDose(id);
+  if(!crBad() && S.rrt==='none') return 'Standard dose: '+stdDose(id)+'. Creatinine is not deranged, so this dose is not reduced.';
+  var prev=S.drug, r; S.drug=id; r=regimen(); S.drug=prev;
+  var c=crcl();
+  if(!r) return 'Standard dose: '+stdDose(id)+'. Enter age, sex, height, and weight to adjust it.';
+  var hep=(S.liver==='yes'&&(id==='metronidazole'||id==='clindamycin'))?' Liver is impaired. Do not increase this dose.':'';
+  return 'Standard dose: '+stdDose(id)+'. Clearance '+(c==null?'not calculated':Math.round(c)+' mL/min')+'. Give '+r.maint+', over '+r.infuseLabel+'.'+hep;
+}
+function bugPlan(ids){
+  var has={}, drugs=[], notes=[];
+  ids.forEach(function(id){ has[id]=1; });
+  function add(id){ if(id && drugs.indexOf(id)<0) drugs.push(id); }
+  S.highSul=0; S.crabMero=0; S.highTige=0;
+  var urine=S.source==='uti';
+  function poly(){ return urine?'colistin':'polymyxin'; }
+  function tigeOk(){ return S.source==='iab'||S.source==='ssti'||S.source==='asp'; }
+  var pseudoOnly=has.pseudo&&!has.ecoli&&!has.kleb&&!has.proteus&&!has.enterobacter&&!has.serratia&&!has.esbl&&!has.kpc&&!has.oxa&&!has.creunk;
+  if(has.kpc){
+    add('ceftazavi');
+    notes.push('KPC. Ceftazidime-avibactam, or meropenem-vaborbactam, or imipenem-relebactam, if that one is susceptible.');
+  } else if(has.oxa){
+    add('ceftazavi');
+    notes.push('OXA-48-like. Ceftazidime-avibactam.');
+  } else if(has.ndm && !has.crab && !pseudoOnly){
+    if(S.fideAvail==='yes'){
+      add('aztavi');
+      notes.push('NDM or another MBL. Cefiderocol is in stock, so use it only if the report says susceptible. Otherwise aztreonam-avibactam.');
+    } else {
+      add('cazazi');
+      notes.push('NDM or another MBL. Cefiderocol is not stocked. Ceftazidime-avibactam plus aztreonam.');
+    }
+  } else if(has.creunk){
+    notes.push('Enzyme not known. Do the susceptibility and a carbapenemase test. Do not guess a drug.');
+  } else if(has.esbl){
+    add('meropenem');
+  } else if(has.enterobacter||has.serratia){
+    add('cefepime');
+    notes.push('Ceftriaxone is the wrong drug. AmpC can appear on treatment.');
+  } else if(has.ecoli||has.kleb||has.proteus||has.hflu||has.pneumo){
+    add('ceftriaxone');
+  }
+  if(has.crab){
+    if(S.crabRole==='colon') notes.push('CRAB colonization. No treatment.');
+    else if(S.crabRole!=='invasive') notes.push('CRAB. Say if this is colonization or an invasive infection.');
+    else if(S.crabMbl==='yes'){
+      notes.push('CRAB with an MBL. Do not use sulbactam.');
+      if(S.fideAvail==='no'){
+        notes.push('Cefiderocol is not available. Use minocycline, polymyxin B, or tigecycline only if the site can take it.');
+        if(S.crabPartner==='tigecycline' && tigeOk()){ S.highTige=1; add('tigecycline'); }
+        else if(S.crabPartner==='tigecycline') notes.push('Tigecycline does not fit blood, urine, or pneumonia.');
+        else if(S.crabPartner && S.crabPartner!=='cefiderocol') add(S.crabPartner==='polymyxin'?poly():S.crabPartner);
+        else notes.push(tigeOk()?'Pick minocycline, polymyxin B, or tigecycline.':'Pick minocycline or polymyxin B. Tigecycline does not fit this site.');
+      } else if(S.fideAvail==='yes'){
+        if(S.crabPartner && S.crabPartner!=='tigecycline') add(S.crabPartner==='polymyxin'?poly():S.crabPartner);
+        else notes.push('Pick cefiderocol, minocycline, or polymyxin B.');
+      } else notes.push('Can you get cefiderocol?');
+    } else if(S.sdAvail==='yes'){
+      add('sulbactam'); S.crabMero=1; add('meropenem');
+      notes.push('Invasive CRAB. Sulbactam-durlobactam plus meropenem.');
+    } else if(S.sdAvail==='no'){
+      if(S.fideAvail==='no'){
+        S.highSul=1; add('ampsulba');
+        notes.push('Cefiderocol is not available. High-dose ampicillin-sulbactam plus one susceptible agent.');
+        if(S.crabPartner==='tigecycline' && tigeOk()){ S.highTige=1; add('tigecycline'); notes.push('Tigecycline fits this site.'); }
+        else if(S.crabPartner==='tigecycline') notes.push('Tigecycline does not fit blood, urine, or pneumonia. Use minocycline or polymyxin B.');
+        else if(S.crabPartner && S.crabPartner!=='cefiderocol') add(S.crabPartner==='polymyxin'?poly():S.crabPartner);
+        else notes.push(tigeOk()?'Add minocycline, polymyxin B, or tigecycline.':'Add minocycline or polymyxin B. Tigecycline does not fit this site.');
+      } else if(S.fideAvail==='yes'){
+        S.highSul=1; add('ampsulba');
+        notes.push('Sulbactam-durlobactam is not available. High-dose ampicillin-sulbactam plus one active agent.');
+        if(S.crabPartner) add(S.crabPartner==='polymyxin'?poly():S.crabPartner);
+        else notes.push('Add cefiderocol, minocycline, or polymyxin B.');
+      } else notes.push('Can you get cefiderocol?');
+    } else notes.push('Is sulbactam-durlobactam available?');
+    if(urine && (S.crabPartner==='polymyxin')) notes.push('Urine, so colistin replaces polymyxin B.');
+  }
+  if(has.dtr){
+    if(S.psaDrug==='cefiderocol' && S.fideAvail!=='yes'){
+      add(poly());
+      notes.push(urine?'Cefiderocol is not stocked. This is urine, so colistin.':'Cefiderocol is not stocked. Polymyxin B.');
+    } else if(S.psaDrug) add(S.psaDrug);
+    else notes.push(S.fideAvail==='yes'?'Difficult Pseudomonas. Use whichever the report marks susceptible: ceftolozane-tazobactam, ceftazidime-avibactam, imipenem-relebactam, or cefiderocol.':'Difficult Pseudomonas. Cefiderocol is not stocked. Use whichever is susceptible: ceftolozane-tazobactam, ceftazidime-avibactam, or imipenem-relebactam. If none is active, use '+(urine?'colistin.':'polymyxin B.'));
+  } else if(has.pseudo && (has.ndm||S.psaMech==='mbl')){
+    if(S.fideAvail==='yes'){
+      add('cefiderocol');
+      notes.push('Pseudomonas with an MBL. Cefiderocol is in stock. Use it only if the report says susceptible.');
+    } else {
+      add(poly());
+      notes.push(urine?'Pseudomonas with an MBL. Cefiderocol is not stocked. Colistin, because this is urine.':'Pseudomonas with an MBL. Cefiderocol is not stocked. Polymyxin B.');
+    }
+  } else if(has.pseudo){
+    add((has.bacteroides||has.anaerobe)?'piptazo':'cefepime');
+  } else if(has.acineto && !has.crab){
+    add('ampsulba');
+    notes.push('Ampicillin-sulbactam only if this Acinetobacter is susceptible. Tap CRAB if it is carbapenem resistant.');
+  }
+  if((has.bacteroides||has.anaerobe) && drugs.indexOf('meropenem')<0 && drugs.indexOf('piptazo')<0 && drugs.indexOf('aztavi')<0) add('metronidazole');
+  if(has.mssa) add('cefazolin');
+  if(has.mrsa) add('vancomycin');
+  if(has.faecalis) add('ampicillin');
+  if(has.vre) add((S.source==='vap'||S.source==='cap')?'linezolid':'daptomycin');
+  if(has.strep && drugs.indexOf('ceftriaxone')<0 && drugs.indexOf('cefepime')<0 && drugs.indexOf('meropenem')<0) add('ceftriaxone');
+  if(has.legionella) add('azithromycin');
+  if(has.steno){
+    add('tmp');
+    notes.push(S.fideAvail==='yes'?'Stenotrophomonas. Trimethoprim-sulfamethoxazole. Cefiderocol only if the report says susceptible.':'Stenotrophomonas. Trimethoprim-sulfamethoxazole. Cefiderocol is not stocked. Minocycline or levofloxacin only if the report says susceptible.');
+  }
+  if(has.esbl && !has.kpc && !has.ndm && !has.oxa && !has.pseudo) notes.push('Ertapenem 1 g every 24 hours is an alternative only if the patient is stable and Pseudomonas is not a concern.');
+  if(has.mssa) notes.push('MSSA. Cefazolin. Stop vancomycin once this is known.');
+  if(has.mrsa) notes.push('MRSA. Vancomycin by the AUC. Linezolid 600 mg every 12 hours if the lung or the marrow makes vancomycin a poor fit.');
+  if(has.faecalis) notes.push('Enterococcus faecalis. Ampicillin if susceptible.');
+  if(has.vre) notes.push('VRE. Not vancomycin. Linezolid, or daptomycin if it is not pneumonia.');
+  if(!ids.length) notes.push('Select every organism on the report. More than one is allowed.');
+  return {drugs:drugs, notes:notes};
+}
+function hasAf(x){ return S.afRisks && S.afRisks.indexOf(x)>=0; }
+function sepsisOn(){
+  if(S.csSepsis==='yes') return true;
+  if(S.csSepsis==='no') return false;
+  return S.sev==='shock'||S.sev==='sepsis';
+}
+function candidaScore(){
+  applyLabs();
+  var sepsisPts=sepsisOn()?2:0;
+  var surgPts=S.csSurg==='yes'?1:0;
+  var tpnPts=S.csTpn==='yes'?1:0;
+  var colPts=S.csCol==='yes'?1:0;
+  var n=sepsisPts+surgPts+tpnPts+colPts;
+  return {n:n, sepsisPts:sepsisPts, surgPts:surgPts, tpnPts:tpnPts, colPts:colPts, start:n>=3};
+}
+function fungusPlan(ids){
+  var lines=[], notes=[];
+  function push(t){ lines.push(t); }
+  var c=crcl(), low=c!=null&&c<50;
+  ids.forEach(function(id){
+    if(id==='albicans'){
+      if(S.sev==='shock') push('Candida albicans in shock: micafungin 100 mg IV every 24 hours. Fluconazole after it is susceptible and the patient is stable.');
+      else push('Candida albicans: fluconazole 800 mg once, then '+(low?'200 mg':'400 mg')+' every 24 hours.'+(low?' Clearance is low, so the daily dose is halved.':''));
+    }
+    if(id==='glabrata') push('Candida glabrata: micafungin 100 mg IV every 24 hours. Do not start fluconazole.');
+    if(id==='parapsilosis') push('Candida parapsilosis: fluconazole 800 mg once, then '+(low?'200 mg':'400 mg')+' every 24 hours.');
+    if(id==='auris') push('Candida auris: micafungin 100 mg IV every 24 hours. Liposomal amphotericin 5 mg/kg is only if the echinocandin fails or resistance is shown.');
+    if(id==='aspergillus') push('Aspergillus: voriconazole 6 mg/kg every 12 hours for two doses, then 4 mg/kg every 12 hours.'+(low?' Clearance is under 50. Do not use the intravenous form. Give it by mouth.':''));
+    if(id==='mucor') push('Mucorales: liposomal amphotericin 5–10 mg/kg IV every 24 hours. Do not reduce it for a high creatinine. Watch the kidneys.');
+    if(id==='crypto') push('Cryptococcus: liposomal amphotericin 3–4 mg/kg every 24 hours plus flucytosine 25 mg/kg every '+(c!=null&&c<20?'24':c!=null&&c<40?'12':'6')+' hours.');
+    if(id==='pjp') push('Pneumocystis: trimethoprim-sulfamethoxazole 15–20 mg/kg/day of trimethoprim, divided every 6 to 8 hours. This is not the Stenotrophomonas dose.');
+  });
+  if(!ids.length) notes.push('Name the fungus only if you have it. A score under 3 is not a reason to start one.');
+  return {lines:lines, notes:notes};
+}
+function abxHtml(){
+  refreshSources();
+  var sev=severity();
+  if(!S.sources.length) return '<div class="rec-box"><h4>No source yet</h4></div>';
+  var lines=empiricNow();
+  var picks=S.picks||[];
+  var demo='';
+  if(crBad()||S.rrt!=='none'){
+    demo='<div class="step-desc">Creatinine is '+(num('scr')==null?'missing':num('scr'))+'. Clearance uses age, sex, height, and weight. Change them if they are wrong.</div><div class="grid">'+box('age','Age')+box('ht','Height cm')+box('wt','Weight kg')+'</div><div class="form-group"><label class="form-label">Sex</label><div class="radio-group">'+chip('sex','male','Male')+chip('sex','female','Female')+'</div></div><div class="form-group"><label class="form-label">Kidney replacement</label><div class="radio-group">'+chip('rrt','none','No')+chip('rrt','crrt','CRRT')+chip('rrt','ihd','Hemodialysis')+'</div></div>'+(S.rrt==='crrt'?'<div class="grid">'+box('eff','CRRT mL/kg/h')+'</div>':'');
+  }
+  return '<div class="form-group"><label class="form-label">Penicillin allergy</label><div class="radio-group">'+chip('allergy','no','None')+chip('allergy','rash','Rash')+chip('allergy','anaphylaxis','Anaphylaxis')+'</div></div>'
+    +'<div class="form-group"><label class="form-label">Where it was caught</label><div class="radio-group">'+chip('acq','community','Community')+chip('acq','hospital','Hospital')+'</div></div>'
+    +'<div class="rec-box"><h4>Start this</h4><ul>'+lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul></div>'
+    +demo
+    +'<div id="doseout">'+picks.map(function(id){return '<div class="rec-box"><h4>'+DRUG[id][0]+'</h4><p>'+shownDose(id)+'</p></div>';}).join('')+'</div>'
+    +(severity().sev==='shock'?'<p class="step-desc">Shock is present.</p>':'');
+}
+function summaryHtml(){
+  refreshSources();
+  var sug=suggest(), m=mapNow(), sc=candidaScore();
+  var bugs=S.bugs||[], fungi=S.fungi||[];
+  var bug=bugPlan(bugs), fung=fungusPlan(fungi);
+  var lines=empiricNow();
+  var cx=(S.cxrs||[]).map(function(id){return filmLabel(CXR,id);});
+  var ct=(S.cts||[]).map(function(id){return filmLabel(CTF,id);});
+  var bugNames={mssa:'MSSA',mrsa:'MRSA',strep:'Streptococcus',pneumo:'S. pneumoniae',hflu:'H. influenzae',ecoli:'E. coli',kleb:'Klebsiella',proteus:'Proteus',enterobacter:'Enterobacter',serratia:'Serratia',faecalis:'E. faecalis',vre:'VRE',pseudo:'Pseudomonas',acineto:'Acinetobacter',steno:'Stenotrophomonas',bacteroides:'Bacteroides',legionella:'Legionella',anaerobe:'Mixed anaerobes',esbl:'ESBL',kpc:'KPC',ndm:'NDM',oxa:'OXA-48',dtr:'Difficult Pseudomonas',crab:'CRAB',creunk:'CRE, enzyme not known'};
+  var funNames={albicans:'Candida albicans',glabrata:'Candida glabrata',parapsilosis:'Candida parapsilosis',auris:'Candida auris',aspergillus:'Aspergillus',mucor:'Mucorales',crypto:'Cryptococcus',pjp:'Pneumocystis'};
+  var org=bugs.length?bugs.map(function(id){return bugNames[id]||id;}).join(', '):'No organism selected';
+  var fun=fungi.length?fungi.map(function(id){return funNames[id]||id;}).join(', '):'No fungus selected';
+  return '<div class="rec-box"><h4>Diagnosis</h4><ul>'
+    +'<li>'+(m==null?'Mean pressure not calculated.':('Mean pressure '+Math.round(m)+'. '+(m<65?'Shock is present.':'Shock is not present.')))+'</li>'
+    +'<li>Temperature '+(num('temp')==null?'not entered':num('temp')+' °F')+'.</li>'
+    +'<li>Source: '+sug.ids.map(srcName).join(', ')+'.</li>'
+    +sug.why.map(function(w){return '<li>'+w+'</li>';}).join('')
+    +'<li>Chest film: '+(cx.length?cx.join(', '):'not selected')+'.</li>'
+    +'<li>CT: '+(ct.length?ct.join(', '):'not selected')+'.</li>'
+    +'</ul></div>'
+    +'<div class="rec-box"><h4>Antibiotic</h4><ul>'+lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul></div>'
+    +'<div class="rec-box"><h4>Culture</h4><p>'+org+'</p><ul>'+bug.drugs.map(function(id){return '<li>'+(DRUG[id]?DRUG[id][0]:id)+'. '+shownDose(id)+'</li>';}).join('')+bug.notes.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul></div>'
+    +'<div class="rec-box"><h4>Antifungal</h4><p>Candida score '+sc.n+'. '+(sc.start?'An echinocandin can be considered.':'Do not start an antifungal from the score.')+'</p><p>'+fun+'</p><ul>'+fung.lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul></div>'
+    +'<p class="step-desc">Check this before you give it.</p>';
+}
+function cultureHtml(){
+  refreshSources();
+  var plan=bugPlan(S.bugs||[]);
+  return plan.drugs.map(function(id){return '<div class="rec-box"><h4>'+(DRUG[id]?DRUG[id][0]:id)+'</h4><p>'+shownDose(id)+'</p></div>';}).join('')
+    +'<ul>'+plan.notes.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul>';
+}
+function stepHtml(){
+  var n=S.step, h='';
+  if(n===1){
+    var sev=severity();
+    h='<div class="step-title">Patient</div>'
+      +'<div class="group">Symptoms</div><div class="checkbox-group">'
+      +[['cough','Cough or sputum'],['breath','Breathlessness'],['urine','Burning urine or flank pain'],['abd','Abdominal pain'],['cns','Headache or neck stiffness'],['skin','Red or painful skin'],['diarrhea','Diarrhea']].map(function(s){return '<div class="chip-option'+(hasSx(s[0])?' selected':'')+'" data-sx="'+s[0]+'">'+s[1]+'</div>';}).join('')
+      +'</div><div class="group">Vitals</div><div class="grid">'+box('temp','Temperature °F')+box('hr','Pulse')+box('rr','Respiratory rate')+box('sbp','Systolic')+box('dbp','Diastolic')+box('spo','SpO2')+'</div>'
+      +'<p id="mapline" class="step-desc">'+(mapNow()==null?'Enter systolic and diastolic to calculate the mean pressure.':'Mean pressure '+Math.round(mapNow())+'.'+(mapNow()<65?' Shock is present.':' Shock is not present.'))+'</p>'
+      +'<div class="form-group"><label class="form-label">Oxygen</label><div class="radio-group">'+chip('o2','nc','Nasal cannula')+chip('o2','mask','Oxygen mask')+chip('o2','hfnc','HFNC')+chip('o2','niv','NIV')+chip('o2','tube','Intubated')+'</div></div>'
+      +'<div id="infer1" class="rec-box">'+inferInner(page1Infer())+'</div>';
+  }
+  if(n===2){
+    h='<div class="step-title">Are the labs back?</div><div class="radio-group">'+chip('labsOn','no','Not yet')+chip('labsOn','yes','Yes')+'</div>';
+    if(S.labsOn==='yes'){
+      h+='<div class="grid">'+box('tlc','WBC')+box('pct','Procalcitonin')+box('hb','Hemoglobin')+box('plt','Platelets')+box('urea','Urea')+box('scr','Creatinine')+box('bili','Bilirubin')+box('ast','AST')+box('alt','ALT')+'</div>'
+        +'<div class="form-group"><label class="form-label">Urine</label><div class="radio-group">'+chip('urineDx','notdone','Not done')+chip('urineDx','normal','Normal')+chip('urineDx','pyuria','Pus cells')+chip('urineDx','nitrite','Nitrite')+chip('urineDx','blood','Blood')+'</div></div>'
+        +'<div class="form-group"><label class="form-label">Urinary catheter</label><div class="radio-group">'+chip('cath','no','No')+chip('cath','yes','Yes')+'</div></div>'
+        +'<div class="form-group"><label class="form-label">Blood culture</label><div class="radio-group">'+chip('bloodCx','notsent','Not sent')+chip('bloodCx','pending','Pending')+chip('bloodCx','neg','Negative')+chip('bloodCx','pos','Positive')+'</div></div>'
+        +'<div class="form-group"><label class="form-label">Urine culture</label><div class="radio-group">'+chip('urineCx','notsent','Not sent')+chip('urineCx','pending','Pending')+chip('urineCx','neg','Negative')+chip('urineCx','pos','Positive')+'</div></div>'
+        +'<div class="form-group"><label class="form-label">Tracheal culture</label><div class="radio-group">'+chip('ettCx','notsent','Not sent')+chip('ettCx','pending','Pending')+chip('ettCx','neg','Negative')+chip('ettCx','pos','Positive')+'</div></div>';
+      if(num('pct')!=null) h+='<p class="step-desc">Procalcitonin is '+num('pct')+'. It does not choose the antibiotic.</p>';
+      if(num('hb')!=null && num('hb')<7) h+='<p class="step-desc">Hemoglobin is low. It does not change the antibiotic.</p>';
+    } else if(S.labsOn==='no') h+='<p class="step-desc">The blood numbers are not back. The films can still be entered.</p>';
+    h+='<div class="group">Chest film</div><div class="step-desc">Tap every finding that is present.</div><div class="checkbox-group">'
+      +CXR.map(function(x){return '<div class="chip-option'+(hasCxr(x[0])?' selected':'')+'" data-cxr="'+x[0]+'">'+x[1]+'</div>';}).join('')
+      +'</div><div class="group">CT</div><div class="step-desc">Tap every finding that is present.</div><div class="checkbox-group">'
+      +CTF.map(function(x){return '<div class="chip-option'+(hasCt(x[0])?' selected':'')+'" data-ct="'+x[0]+'">'+x[1]+'</div>';}).join('')
+      +'</div><div id="infer2" class="rec-box">'+inferInner(page2Infer())+'</div>';
+  }
+  if(n===3) h='<div class="step-title">Antibiotic</div><div id="live">'+abxHtml()+'</div>';
+  if(n===4){
+    var bugs=[['mssa','MSSA'],['mrsa','MRSA'],['strep','Streptococcus'],['pneumo','S. pneumoniae'],['hflu','H. influenzae'],['ecoli','E. coli'],['kleb','Klebsiella'],['proteus','Proteus'],['enterobacter','Enterobacter'],['serratia','Serratia'],['faecalis','E. faecalis'],['vre','VRE'],['pseudo','Pseudomonas'],['acineto','Acinetobacter'],['steno','Stenotrophomonas'],['bacteroides','Bacteroides'],['legionella','Legionella'],['anaerobe','Mixed anaerobes'],['esbl','ESBL'],['kpc','KPC'],['oxa','OXA-48'],['ndm','NDM or MBL'],['creunk','CRE, enzyme not known'],['dtr','Difficult Pseudomonas'],['crab','CRAB']];
+    var picked=S.bugs||[];
+    var ask='';
+    if(picked.some(function(id){return id==='ndm'||id==='crab'||id==='dtr'||id==='pseudo'||id==='steno';})){
+      ask+='<div class="group">Cefiderocol in stock</div><div class="radio-group">'+chip('fideAvail','no','No')+chip('fideAvail','yes','Yes')+'</div>';
+    }
+    if(picked.indexOf('crab')>=0){
+      ask+='<div class="group">CRAB</div><div class="radio-group">'+chip('crabRole','colon','Colonization')+chip('crabRole','invasive','Invasive infection')+'</div>';
+      if(S.crabRole==='invasive'){
+        ask+='<div class="form-group"><label class="form-label">Sulbactam-durlobactam available</label><div class="radio-group">'+chip('sdAvail','yes','Yes')+chip('sdAvail','no','No')+'</div></div>';
+        ask+='<div class="form-group"><label class="form-label">NDM or another MBL</label><div class="radio-group">'+chip('crabMbl','no','No')+chip('crabMbl','yes','Yes')+'</div></div>';
+        if(S.crabMbl==='yes'||S.sdAvail==='no'){
+          var partners=chip('crabPartner','minocycline','Minocycline')+chip('crabPartner','polymyxin','Polymyxin B');
+          if(S.fideAvail==='yes') partners=chip('crabPartner','cefiderocol','Cefiderocol')+partners;
+          else if(S.source==='iab'||S.source==='ssti'||S.source==='asp') partners+=chip('crabPartner','tigecycline','Tigecycline');
+          ask+='<div class="form-group"><label class="form-label">Active partner</label><div class="radio-group">'+partners+'</div></div>';
+        }
+      }
+    }
+    if(picked.indexOf('dtr')>=0){
+      var psa=chip('psaDrug','ceftolozane','Ceftolozane-tazobactam')+chip('psaDrug','ceftazavi','Ceftazidime-avibactam')+chip('psaDrug','imirele','Imipenem-relebactam');
+      if(S.fideAvail==='yes') psa+=chip('psaDrug','cefiderocol','Cefiderocol');
+      ask+='<div class="group">Pseudomonas, which drug is susceptible</div><div class="radio-group">'+psa+'</div>';
+    }
+    h='<div class="step-title">Organism identified</div><div class="step-desc">Tap every organism that grew.</div><div class="checkbox-group">'
+      +bugs.map(function(b){return '<div class="chip-option'+((S.bugs||[]).indexOf(b[0])>=0?' selected':'')+'" data-bug="'+b[0]+'">'+b[1]+'</div>';}).join('')+'</div>'+ask+'<div id="live">'+cultureHtml()+'</div>';
+  }
+  if(n===5){
+    var sc=candidaScore();
+    var risks=[['abd','Recent abdominal surgery, perforation, or leak'],['panc','Necrotizing pancreatitis'],['abx','Prolonged broad-spectrum antibiotics'],['icu','Prolonged ICU stay'],['tpn','TPN'],['cvc','Central line'],['rrt','CRRT or hemodialysis'],['immuno','Immunosuppression or neutropenia'],['colon','Candida at more than one site']];
+    var fungi=[['albicans','Candida albicans'],['glabrata','Candida glabrata'],['parapsilosis','Candida parapsilosis'],['auris','Candida auris'],['aspergillus','Aspergillus'],['mucor','Mucorales'],['crypto','Cryptococcus'],['pjp','Pneumocystis']];
+    h='<div class="step-title">Antifungal</div>'
+      +'<div class="group">Any major Candida risk</div><div class="step-desc">Tap every one that applies.</div><div class="checkbox-group">'
+      +risks.map(function(r){return '<div class="chip-option'+(hasAf(r[0])?' selected':'')+'" data-af="'+r[0]+'">'+r[1]+'</div>';}).join('')
+      +'</div><div class="group">Candida score</div>'
+      +'<div class="checkbox-group">'
+      +'<div class="chip-option'+(sc.sepsisPts?' selected':'')+'" data-cs="sepsis">Severe sepsis, 2 points</div>'
+      +'<div class="chip-option'+(sc.surgPts?' selected':'')+'" data-cs="surg">Surgery, 1 point</div>'
+      +'<div class="chip-option'+(sc.tpnPts?' selected':'')+'" data-cs="tpn">Parenteral nutrition, 1 point</div>'
+      +'<div class="chip-option'+(sc.colPts?' selected':'')+'" data-cs="colon">Candida at more than one site, 1 point</div>'
+      +'</div><div class="rec-box"><h4>Score '+sc.n+'</h4><p>Severe sepsis '+sc.sepsisPts+' + surgery '+sc.surgPts+' + parenteral nutrition '+sc.tpnPts+' + multifocal Candida '+sc.colPts+'.</p><p>'+(sc.start?'At 3 or more, micafungin 100 mg IV every 24 hours can be started until the fungus is named.':'Under 3. Do not start.')+'</p></div>'
+      +'<div class="group">If a fungus is named</div><div class="checkbox-group">'
+      +fungi.map(function(f){return '<div class="chip-option'+((S.fungi||[]).indexOf(f[0])>=0?' selected':'')+'" data-fungus="'+f[0]+'">'+f[1]+'</div>';}).join('')+'</div>'
+      +'<div id="livefungus"></div>';
+  }
+  if(n===6) h='<div class="step-title">Diagnosis</div>'+summaryHtml();
+  return h;
+}
+function renderRec(){
+  applyLabs();
+  var live=document.getElementById('live');
+  if(live && S.step===3) live.innerHTML=abxHtml();
+  if(live && S.step===4) live.innerHTML=cultureHtml();
+  var fg=document.getElementById('livefungus');
+  if(fg){
+    var plan=fungusPlan(S.fungi||[]);
+    fg.innerHTML=plan.lines.map(function(l){return '<div class="rec-box"><p>'+l+'</p></div>';}).join('')+plan.notes.map(function(l){return '<p class="step-desc">'+l+'</p>';}).join('');
+  }
+}
+function render(){
+  try{
+  if(!S.step||S.step<1) S.step=1;
+  if(S.step>6) S.step=6;
+  document.getElementById('stepName').textContent=STEPS[S.step-1]+' · '+S.step+' of '+STEPS.length;
+  document.getElementById('step-content').innerHTML=stepHtml();
+  var ans=document.getElementById('answer');
+  if(ans) ans.style.display='none';
+  document.getElementById('btn-prev').disabled=S.step===1;
+  document.getElementById('btn-next').textContent=S.step===6?'Done':'Next';
+  renderRec();
+  }catch(err){
+    var box=document.getElementById('step-content');
+    if(box) box.innerHTML='<div class="rec-box"><h4>This page did not open</h4><p>'+String(err&&err.message||err)+'</p></div>';
+  }
+}
+document.body.addEventListener('click', function(e){
+  if(e.target.closest('#btn-next')||e.target.closest('#btn-prev')) return;
+  var src=e.target.closest('[data-src]');
+  if(src){
+    var id=src.dataset.src, sug=suggest().ids;
+    if(sug.indexOf(id)>=0){
+      if(!S.off) S.off=[];
+      var i=S.off.indexOf(id);
+      if(i>=0) S.off.splice(i,1); else S.off.push(id);
+    } else {
+      if(!S.picked) S.picked=[];
+      var j=S.picked.indexOf(id);
+      if(j>=0) S.picked.splice(j,1); else S.picked.push(id);
+    }
+    refreshSources(); render(); return;
+  }
+  var bug=e.target.closest('[data-bug]');
+  if(bug){
+    if(!S.bugs) S.bugs=[];
+    var i=S.bugs.indexOf(bug.dataset.bug);
+    if(i>=0) S.bugs.splice(i,1); else S.bugs.push(bug.dataset.bug);
+    render(); return;
+  }
+  var fu=e.target.closest('[data-fungus]');
+  if(fu){
+    if(!S.fungi) S.fungi=[];
+    var i=S.fungi.indexOf(fu.dataset.fungus);
+    if(i>=0) S.fungi.splice(i,1); else S.fungi.push(fu.dataset.fungus);
+    render(); return;
+  }
+  var film=e.target.closest('[data-cxr]');
+  if(film){
+    if(!S.cxrs) S.cxrs=[];
+    var i=S.cxrs.indexOf(film.dataset.cxr);
+    if(i>=0) S.cxrs.splice(i,1); else S.cxrs.push(film.dataset.cxr);
+    render(); return;
+  }
+  var ctf=e.target.closest('[data-ct]');
+  if(ctf){
+    if(!S.cts) S.cts=[];
+    var j=S.cts.indexOf(ctf.dataset.ct);
+    if(j>=0) S.cts.splice(j,1); else S.cts.push(ctf.dataset.ct);
+    render(); return;
+  }
+  var sx=e.target.closest('[data-sx]');
+  if(sx){
+    if(!S.sx) S.sx=[];
+    var i=S.sx.indexOf(sx.dataset.sx);
+    if(i>=0) S.sx.splice(i,1); else S.sx.push(sx.dataset.sx);
+    render(); return;
+  }
+  var af=e.target.closest('[data-af]');
+  if(af){
+    if(!S.afRisks) S.afRisks=[];
+    var id=af.dataset.af, i=S.afRisks.indexOf(id);
+    if(i>=0) S.afRisks.splice(i,1); else S.afRisks.push(id);
+    if(id==='abd') S.csSurg=S.afRisks.indexOf('abd')>=0?'yes':'no';
+    if(id==='tpn') S.csTpn=S.afRisks.indexOf('tpn')>=0?'yes':'no';
+    if(id==='colon') S.csCol=S.afRisks.indexOf('colon')>=0?'yes':'no';
+    render(); return;
+  }
+  var cs=e.target.closest('[data-cs]');
+  if(cs){
+    if(cs.dataset.cs==='sepsis') S.csSepsis=sepsisOn()?'no':'yes';
+    if(cs.dataset.cs==='surg') S.csSurg=S.csSurg==='yes'?'no':'yes';
+    if(cs.dataset.cs==='tpn') S.csTpn=S.csTpn==='yes'?'no':'yes';
+    if(cs.dataset.cs==='colon') S.csCol=S.csCol==='yes'?'no':'yes';
+    render(); return;
+  }
+  var b=e.target.closest('[data-k]');
+  if(!b) return;
+  S[b.dataset.k]=b.dataset.v;
+  if(b.dataset.k==='acq') S.acqTouch=1;
+  render();
+});
+document.body.addEventListener('input', function(e){
+  if(!e.target.id) return;
+  S[e.target.id]=e.target.value;
+  var i1=document.getElementById('infer1');
+  if(i1) i1.innerHTML=inferInner(page1Infer());
+  var mapline=document.getElementById('mapline');
+  if(mapline){
+    var m=mapNow();
+    mapline.textContent=m==null?'Enter systolic and diastolic to calculate the mean pressure.':'Mean pressure '+Math.round(m)+'.'+(m<65?' Shock is present.':' Shock is not present.');
+  }
+  var i2=document.getElementById('infer2');
+  if(i2) i2.innerHTML=inferInner(page2Infer());
+  var dose=document.getElementById('doseout');
+  if(dose){
+    refreshSources();
+    var picks=S.picks||[];
+    dose.innerHTML=picks.map(function(id){return '<div class="rec-box"><h4>'+DRUG[id][0]+'</h4><p>'+shownDose(id)+'</p></div>';}).join('');
+  }
+});
+document.getElementById('btn-prev').onclick=function(){ if(S.step>1) go(S.step-1); };
+document.getElementById('btn-next').onclick=function(){ if(S.step<6) go(S.step+1); else location.href='index.html'; };
+S.step=1;
+S.labsOn=S.labsOn||'';
+S.ctChest=S.ctChest||'';
+S.cxrs=S.cxrs||[];
+S.cts=S.cts||[];
+S.ct=S.ct||'notdone';
+S.urineDx=S.urineDx||'notdone';
+S.bloodCx=S.bloodCx||'notsent';
+S.urineCx=S.urineCx||'notsent';
+S.ettCx=S.ettCx||'notsent';
+S.o2=S.o2||'';
+S.sx=S.sx||[];
+S.afRisks=S.afRisks||[];
+S.cath=S.cath||'no';
+S.bugs=S.bugs||[];
+S.fideAvail=S.fideAvail||'no';
+S.fungi=S.fungi||[];
+S.off=S.off||[];
+S.picked=S.picked||[];
+S.acq=S.acq||'community';
+render();
+
+</script>
+</body>
+</html>

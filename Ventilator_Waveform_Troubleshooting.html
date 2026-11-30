@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="theme-color" content="#071b3a">
+<title>Ventilator waveforms</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #f4f7fb; color: #14213d; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; line-height: 1.4; }
+  button, input { font: inherit; }
+  button { cursor: pointer; border: 1px solid #d7e0ec; background: #fff; color: #14213d; border-radius: 14px; min-height: 44px; padding: 8px 12px; }
+  button.on { background: #1457a6; color: #fff; border-color: #1457a6; }
+  button.good { background: #067647; color: #fff; border-color: #067647; }
+  button.bad { background: #b42318; color: #fff; border-color: #b42318; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 16px 16px 40px; }
+  .hero { background: linear-gradient(135deg, #071b3a, #1457a6); color: #fff; border-radius: 24px; padding: 24px 18px; }
+  h1 { font-size: clamp(28px, 7vw, 42px); line-height: 1.05; margin: 8px 0; }
+  h2 { margin: 18px 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #5f6f86; }
+  p { margin: 0; }
+  a { color: #9ec5ff; }
+  .lede { color: #dbe9ff; font-size: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  canvas { width: 100%; display: block; background: #0e1520; border-radius: 16px; }
+  #scalars { height: 420px; }
+  .nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  @media (min-width: 720px) { .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .num { background: #fff; border: 1px solid #d7e0ec; border-radius: 14px; padding: 8px 10px; }
+  .num span { display: block; color: #5f6f86; font-size: 12px; }
+  .num b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .hi { color: #b42318; }
+  .ok { color: #067647; }
+  .panel { background: #fff; border: 1px solid #d7e0ec; border-radius: 16px; padding: 12px; margin-top: 10px; }
+  .slider { margin-top: 10px; }
+  .slider label { display: flex; justify-content: space-between; font-size: 14px; color: #334155; }
+  input[type=range] { width: 100%; accent-color: #1457a6; }
+  .top { display: flex; gap: 8px; margin-top: 12px; }
+  .top button { flex: 1; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const PRESETS = [
+  { id:"normal", name:"Normal volume control", mode:"VC", rr:14, vt:480, ti:1.0, peep:5, R:8, C:50, leak:0, starve:0, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"No alarm. Use this as the reference breath.",
+    tell:"Pressure rises after a small step, and peak is close to plateau. Flow is square in inspiration and returns to zero before the next breath. Volume returns to the baseline. Nothing to change." },
+  { id:"pc", name:"Normal pressure control", mode:"PC", rr:16, vt:420, ti:1.0, peep:8, R:8, C:45, leak:0, starve:0, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"Pressure-control breath. Compare the shape with volume control.",
+    tell:"Pressure is square. Flow decelerates and is near zero at the end of inspiration, so the lung has met the set pressure. Volume rises fast, then flattens, and returns to the baseline." },
+  { id:"resistance", name:"High resistance", mode:"VC", rr:14, vt:500, ti:1.0, peep:5, R:28, C:50, leak:0, starve:0, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"Wheeze after intubation. The peak-pressure alarm is on. Plateau is not high.",
+    tell:"Pressure: a large gap from peak to plateau. Flow: inspiration is still square, but expiration is scooped and slow. Volume still returns unless the next breath arrives first. Bronchospasm, a kink, biting, or a small tube. Not a stiff lung. Treat the airway. Do not start by cutting the tidal volume." },
+  { id:"compliance", name:"Low compliance", mode:"VC", rr:18, vt:400, ti:0.9, peep:10, R:8, C:18, leak:0, starve:0, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:18,
+    stem:"Peak and plateau are both high. The gap between them is small.",
+    tell:"Pressure climbs steeply and plateau is high. Expiratory flow is brisk and reaches zero. Volume is the set tidal volume and returns to baseline. Stiff lung or chest wall: ARDS, edema, pneumothorax, mainstem intubation, or the abdomen. The traces do not say which. Examine the chest." },
+  { id:"autopeep", name:"Auto-PEEP", mode:"VC", rr:26, vt:560, ti:1.0, peep:5, R:22, C:55, leak:0, starve:0, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"COPD. The rate was turned up for a low pH. The patient cannot finish exhaling.",
+    tell:"Flow is still negative when the next breath starts. Volume has not reached the baseline. The next pressure breath starts on a lung that is still full. Lower the rate and shorten inspiration." },
+  { id:"leak", name:"Leak", mode:"VC", rr:14, vt:500, ti:1.0, peep:5, R:10, C:45, leak:0.55, starve:0, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"Exhaled tidal volume is much smaller than inhaled. Pressure is ordinary.",
+    tell:"Volume falls during expiration but does not reach the baseline, then jumps when the next breath resets it. Expiratory flow is smaller than inspiratory flow. Pressure looks ordinary. Cuff, circuit, or a chest tube bubbling the tidal volume away." },
+  { id:"beak", name:"Overdistension", mode:"VC", rr:16, vt:720, ti:1.1, peep:5, R:8, C:28, leak:0, starve:0, saw:0, miss:0, double:0, beak:1, fight:0, pinsp:14,
+    stem:"Large tidal volume on a stiff lung. Pressure turns up at the end.",
+    tell:"Pressure hooks upward at the end of inspiration. Flow is still the square volume-control flow. Volume is large. The last millilitres cost too much pressure. Drop the tidal volume." },
+  { id:"starve", name:"Flow starvation", mode:"VC", rr:18, vt:450, ti:1.15, peep:5, R:10, C:40, leak:0, starve:1, saw:0, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"Awake and air hungry. The inspiratory pressure curve caves in.",
+    tell:"Pressure scoops down in the middle of inspiration. Flow stays square because volume control will not give more. Volume keeps rising. Raise the inspiratory flow, or change to a pressure mode." },
+  { id:"saw", name:"Secretions", mode:"VC", rr:16, vt:460, ti:0.95, peep:6, R:14, C:40, leak:0, starve:0, saw:1, miss:0, double:0, beak:0, fight:0, pinsp:14,
+    stem:"A rattle in the circuit. Flow and pressure are jagged.",
+    tell:"Sawtooth oscillations sit on flow and on pressure. Volume is otherwise one breath. Secretions or water in the tubing. Suction the airway and drain the circuit." },
+  { id:"miss", name:"Ineffective trigger", mode:"VC", rr:22, vt:500, ti:0.9, peep:5, R:24, C:50, leak:0, starve:0, saw:0, miss:1, double:0, beak:0, fight:0, pinsp:14,
+    stem:"COPD, uncomfortable. Efforts are visible. Breaths are not.",
+    tell:"Pressure dips and flow makes a small bump, but volume does not rise. The patient could not trigger through auto-PEEP. Treat the trapping. A little set PEEP can close the trigger gap. Do not only make the trigger more sensitive." },
+  { id:"double", name:"Double trigger", mode:"VC", rr:16, vt:480, ti:0.7, peep:5, R:8, C:45, leak:0, starve:0, saw:0, miss:0, double:1, beak:0, fight:0, pinsp:14,
+    stem:"Two breaths fire with almost no expiration between them.",
+    tell:"Pressure, flow, and volume each show a second breath stacked on the first. The exhaled volume of the pair is about twice the set tidal volume. Lengthen inspiration or raise the flow so one breath is enough." },
+  { id:"cycle", name:"Delayed cycling", mode:"PC", rr:16, vt:420, ti:1.45, peep:5, R:8, C:40, leak:0, starve:0, saw:0, miss:0, double:0, beak:0, fight:1, pinsp:14,
+    stem:"The ventilator is still inflating after the patient has started to exhale.",
+    tell:"Pressure spikes at the end of inspiration. Flow is cut off, and may reverse, while the breath is still inspiratory. Volume flattens, then the breath finally releases. Shorten the inspiratory time. In pressure support, cycle earlier." },
+];
+
+let screen = "explore";
+let cfg = Object.assign({}, PRESETS[0]);
+let quiz = [];
+let qi = 0;
+let picked = null;
+let score = 0;
+
+function generate(c) {
+  const T = 60 / c.rr;
+  const Ti = Math.min(c.ti, T * 0.55);
+  const dt = 0.008;
+  const warm = T * 4;
+  const show = T * 3;
+  const R = Math.max(4, c.R);
+  const C = Math.max(8, c.C);
+  let lung = 0;
+  let meas = 0;
+  const all = [];
+  for (let t = 0; t < warm + show; t += dt) {
+    const phase = t % T;
+    if (phase < dt) meas = 0;
+    const second = c.double && phase > Ti + 0.12 && phase < Ti + 0.12 + Math.min(0.45, Ti);
+    const insp = phase < Ti || second;
+    let flow = 0;
+    let effort = 0;
+    if (insp) {
+      if (c.mode === "VC") {
+        flow = (c.vt / 1000) / Ti;
+      } else {
+        const drive = (c.pinsp - lung / C) / R;
+        flow = Math.max(0, drive);
+      }
+      lung += flow * 1000 * dt;
+      meas += flow * 1000 * dt;
+      if (c.starve && phase > Ti * 0.12 && phase < Ti * 0.88) {
+        effort = 14 * Math.sin(Math.PI * (phase - Ti * 0.12) / (Ti * 0.76));
+      }
+      if (c.fight && phase > Ti * 0.7) {
+        const u = (phase - Ti * 0.7) / (Ti * 0.3);
+        effort = -12 * u;
+        flow = Math.max(-0.45, flow - 0.7 * u);
+      }
+    } else {
+      const trueFlow = -Math.max(0, lung / C) / R;
+      const seen = trueFlow * (1 - c.leak);
+      lung = Math.max(0, lung + trueFlow * 1000 * dt);
+      meas = Math.max(0, meas + seen * 1000 * dt);
+      flow = seen;
+      if (c.miss && phase > Ti + 0.34 && phase < Ti + 0.64) {
+        const u = (phase - (Ti + 0.34)) / 0.3;
+        effort = 7 * Math.sin(Math.PI * u);
+        flow += 0.28 * Math.sin(Math.PI * u);
+      }
+    }
+    let paw = c.peep + flow * R + lung / C - effort;
+    if (c.beak && lung > c.vt * 0.78) {
+      const x = (lung - c.vt * 0.78) / (c.vt * 0.22);
+      paw += 22 * x * x;
+    }
+    if (c.saw) {
+      paw += 2.6 * Math.sin(t * 95);
+      flow += 0.32 * Math.sin(t * 95);
+    }
+    if (t >= warm) all.push({ t: t - warm, paw, flow: flow * 60, meas, lung });
+  }
+  let ppeak = 0, pplat = 0, vend = 0, flowEnd = 0;
+  const lastT = all[all.length - 1].t;
+  const start = lastT - T;
+  let maxInsp = 0, flowSum = 0, flowN = 0, endMeas = 0;
+  const beakExtra = (lung) => (c.beak && lung > c.vt * 0.78 ? 22 * ((lung - c.vt * 0.78) / (c.vt * 0.22)) ** 2 : 0);
+  all.forEach((p) => {
+    if (p.t < start) return;
+    const phase = p.t - start;
+    if (p.paw > ppeak) ppeak = p.paw;
+    if (p.meas > maxInsp) maxInsp = p.meas;
+    if (Math.abs(phase - Ti) < dt * 1.5) pplat = c.peep + p.lung / C + beakExtra(p.lung);
+    if (phase > T - 0.08) { vend = p.lung; flowSum += p.flow; flowN++; endMeas = p.meas; }
+  });
+  flowEnd = flowN ? flowSum / flowN : 0;
+  const vti = maxInsp;
+  const vte = Math.max(0, maxInsp - endMeas);
+  const peepi = vend / C;
+  return { pts: all.filter((p) => p.t >= start - T), T, Ti, ppeak, pplat, vti, vte, peepi, flowEnd, vend };
+}
+
+let live = null;
+let rafId = 0;
+function draw(series) {
+  live = series;
+  if (!document.getElementById("scalars") || !series) return;
+  if (!rafId) rafId = requestAnimationFrame(loop);
+}
+function loop(now) {
+  const canvas = document.getElementById("scalars");
+  if (!canvas || !live) { rafId = 0; return; }
+  paintScalars(canvas, live, now / 1000);
+  rafId = requestAnimationFrame(loop);
+}
+function setup(canvas) {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  const rect = canvas.getBoundingClientRect();
+  const pw = Math.max(1, Math.round(rect.width * dpr));
+  const ph = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+function sample(pts, key, time) {
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t, span = t1 - t0 || 1;
+  let u = t0 + ((time % span) + span) % span;
+  const i = Math.min(pts.length - 2, Math.max(0, Math.floor((u - t0) / span * (pts.length - 1))));
+  const a = pts[i], b = pts[i + 1];
+  const f = (u - a.t) / ((b.t - a.t) || 1);
+  return a[key] + (b[key] - a[key]) * Math.max(0, Math.min(1, f));
+}
+function paintScalars(canvas, series, now) {
+  const { ctx, w, h } = setup(canvas);
+  ctx.fillStyle = "#0b0f14";
+  ctx.fillRect(0, 0, w, h);
+  const rows = [
+    { key:"paw", name:"Paw", unit:"cmH2O", color:"#ffe14a", lo:0, hi:40 },
+    { key:"flow", name:"Flow", unit:"L/min", color:"#3dff4a", lo:-80, hi:80 },
+    { key:"meas", name:"Volume", unit:"mL", color:"#5ce1ff", lo:0, hi:700 },
+  ];
+  const pts = series.pts;
+  const rh = h / 3;
+  const windowSec = 10;
+  const left = 58;
+  rows.forEach((row, i) => {
+    const y0 = i * rh;
+    let lo = row.lo, hi = row.hi;
+    pts.forEach((p) => { lo = Math.min(lo, p[row.key]); hi = Math.max(hi, p[row.key]); });
+    if (row.key === "flow") { const m = Math.max(80, Math.abs(lo), Math.abs(hi)); lo = -m; hi = m; }
+    if (row.key === "paw") { lo = Math.min(0, lo); hi = Math.max(40, hi + 2); }
+    if (row.key === "meas") { lo = 0; hi = Math.max(700, hi); }
+    const pad = 10;
+    const mapY = (v) => y0 + rh - pad - ((v - lo) / (hi - lo || 1)) * (rh - pad * 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, y0 + 1, w, rh - 2);
+    ctx.clip();
+    ctx.strokeStyle = "rgba(255,255,255,.14)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const yz = mapY(0);
+    ctx.moveTo(left, yz); ctx.lineTo(w - 6, yz); ctx.stroke();
+    ctx.fillStyle = row.color;
+    ctx.font = "12px ui-monospace, monospace";
+    ctx.fillText(row.name, 6, y0 + 16);
+    ctx.fillText(hi.toFixed(0), 6, y0 + 32);
+    ctx.fillText(row.unit, 6, y0 + 46);
+    ctx.fillText(lo.toFixed(0), 6, y0 + rh - 8);
+    ctx.beginPath();
+    ctx.strokeStyle = row.color;
+    ctx.lineWidth = 1.8;
+    const n = Math.max(2, Math.floor(w - left));
+    for (let x = 0; x <= n; x++) {
+      const time = now - windowSec + (x / n) * windowSec;
+      const y = mapY(sample(pts, row.key, time));
+      const px = left + x;
+      if (x === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function nums(series) {
+  const gap = series.ppeak - series.pplat;
+  const leakPct = series.vti > 0 ? Math.max(0, (series.vti - series.vte) / series.vti * 100) : 0;
+  return [
+    ["Ppeak", series.ppeak.toFixed(0), "cmH2O", series.ppeak > 35 ? "hi" : ""],
+    ["Pplat", series.pplat.toFixed(0), "cmH2O", series.pplat > 30 ? "hi" : ""],
+    ["Peak − plat", gap.toFixed(0), "cmH2O", gap > 10 && series.pplat < 28 ? "hi" : series.pplat >= 28 ? "" : "ok"],
+    ["PEEPi", series.peepi.toFixed(1), "cmH2O", series.peepi > 2 ? "hi" : "ok"],
+    ["VTi", Math.round(series.vti), "mL", ""],
+    ["VTe", Math.round(series.vte), "mL", leakPct > 20 ? "hi" : ""],
+    ["Leak", Math.round(leakPct), "%", leakPct > 20 ? "hi" : "ok"],
+    ["End flow", series.flowEnd.toFixed(0), "L/min", series.flowEnd < -5 ? "hi" : "ok"],
+  ];
+}
+
+const app = document.getElementById("app");
+function drawUI() {
+  if (screen === "quiz") return drawQuiz();
+  if (screen === "done") return drawDone();
+  const hub = location.hostname.endsWith("github.io") && !/embed=1/.test(location.search) ? '<p><a href="index.html">← All simulators</a></p>' : "";
+  const preset = PRESETS.find((p) => p.id === cfg.id) || PRESETS[0];
+  app.innerHTML = `<div class="wrap">
+    <div class="hero">${hub}
+      <div style="font-size:13px;letter-spacing:.08em;font-weight:700">RESPIRATORY CRITICAL CARE</div>
+      <h1>Ventilator waveforms</h1>
+      <p class="lede">Three scalars only, scrolling like the ventilator. Yellow is pressure in cmH2O. Green is flow in L/min. Blue is volume in mL. Turn Sound on for the ventilator breath.</p>
+      <div class="top">
+        <button class="on" id="tabE">Explore</button>
+        <button id="tabQ">Troubleshoot</button>
+      </div>
+    </div>
+    <h2>Pattern</h2>
+    <div class="row" id="presets">${PRESETS.map((p) => `<button data-id="${p.id}" class="${p.id===cfg.id?"on":""}">${p.name}</button>`).join("")}</div>
+    <h2>Pressure, flow, volume</h2>
+    <canvas id="scalars"></canvas>
+    <div class="panel"><b>What the three traces show</b><p style="margin-top:6px">Pressure: peak versus plateau, a dip with no breath, or a spike at the end of inspiration.</p><p style="margin-top:6px">Flow: square or decelerating, expiration that never reaches zero, or a sawtooth.</p><p style="margin-top:6px">Volume: back to the baseline, short of it, or two breaths stacked.</p></div>
+    <div class="nums" id="nums"></div>
+    <div class="panel" id="tell"></div>
+    <h2>Change the breath</h2>
+    <div class="panel" id="sliders"></div>
+  </div>`;
+  document.getElementById("tabQ").onclick = startQuiz;
+  document.getElementById("presets").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const p = PRESETS.find((x) => x.id === b.dataset.id);
+    cfg = Object.assign({}, p);
+    drawUI();
+  };
+  const sliders = [
+    ["rr","Rate", 10, 30, 1, " /min"],
+    ["vt","Tidal volume", 300, 800, 10, " mL"],
+    ["ti","Inspiratory time", 0.5, 1.6, 0.05, " s"],
+    ["peep","Set PEEP", 0, 16, 1, ""],
+    ["R","Resistance", 5, 35, 1, ""],
+    ["C","Compliance", 12, 70, 1, " mL/cm"],
+  ];
+  document.getElementById("sliders").innerHTML = sliders.map(([k,lab,min,max,step,unit]) =>
+    `<div class="slider"><label>${lab}<b id="v-${k}"></b></label><input id="s-${k}" type="range" min="${min}" max="${max}" step="${step}" value="${cfg[k]}"></div>`
+  ).join("") + `<div class="row" style="margin-top:12px">
+      <button id="m-VC" class="${cfg.mode==="VC"?"on":""}">Volume control</button>
+      <button id="m-PC" class="${cfg.mode==="PC"?"on":""}">Pressure control</button>
+    </div>`;
+  sliders.forEach(([k]) => {
+    const el = document.getElementById("s-"+k);
+    el.oninput = () => { cfg[k] = Number(el.value); cfg.id = "custom"; refresh(); };
+  });
+  document.getElementById("m-VC").onclick = () => { cfg.mode = "VC"; drawUI(); };
+  document.getElementById("m-PC").onclick = () => { cfg.mode = "PC"; drawUI(); };
+  refresh();
+  document.getElementById("tell").innerHTML = `<b>${preset.name}</b><p style="margin-top:6px">${preset.stem}</p><p style="margin-top:6px;color:#334155">${preset.tell}</p>`;
+}
+function refresh() {
+  const series = generate(cfg);
+  draw(series);
+  const box = document.getElementById("nums");
+  if (!box) return;
+  box.innerHTML = nums(series).map(([l,v,u,cls]) => `<div class="num"><span>${l}</span><b class="${cls}">${v}</b><span>${u}</span></div>`).join("");
+  ["rr","vt","ti","peep","R","C"].forEach((k) => {
+    const lab = document.getElementById("v-"+k);
+    if (lab) lab.textContent = (k==="ti" ? Number(cfg[k]).toFixed(2) : cfg[k]) + ({rr:" /min",vt:" mL",ti:" s",peep:"",R:"",C:" mL/cm"}[k]);
+  });
+}
+function startQuiz() {
+  quiz = PRESETS.filter((p) => p.id !== "pc").map((p) => p.id);
+  for (let i = quiz.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [quiz[i], quiz[j]] = [quiz[j], quiz[i]]; }
+  qi = 0; score = 0; picked = null; screen = "quiz"; drawQuiz();
+}
+function optionsFor(id) {
+  const names = PRESETS.filter((p) => p.id !== "pc").map((p) => p.id);
+  const distract = names.filter((n) => n !== id);
+  for (let i = distract.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [distract[i], distract[j]] = [distract[j], distract[i]]; }
+  const opts = [id, ...distract.slice(0, 3)];
+  for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+  return opts;
+}
+let currentOpts = [];
+function drawQuiz() {
+  const id = quiz[qi];
+  const preset = PRESETS.find((p) => p.id === id);
+  cfg = Object.assign({}, preset);
+  if (!picked) currentOpts = optionsFor(id);
+  const hub = location.hostname.endsWith("github.io") && !/embed=1/.test(location.search) ? '<p><a href="index.html">← All simulators</a></p>' : "";
+  app.innerHTML = `<div class="wrap">
+    <div class="hero">${hub}
+      <div style="font-size:13px;letter-spacing:.08em;font-weight:700">TRACE ${qi+1} OF ${quiz.length}</div>
+      <h1>What is wrong?</h1>
+      <p class="lede">${preset.stem}</p>
+      <div class="top"><button id="back">Explore</button><button id="next" ${picked?"":"disabled"}>Next</button></div>
+    </div>
+    <h2>Pressure, flow, volume</h2>
+    <canvas id="scalars"></canvas>
+    <span id="s-rr" hidden>${cfg.rr}</span>
+    <div class="panel"><b>What the three traces show</b><p style="margin-top:6px">Pressure: peak versus plateau, a dip with no breath, or a spike at the end of inspiration.</p><p style="margin-top:6px">Flow: square or decelerating, expiration that never reaches zero, or a sawtooth.</p><p style="margin-top:6px">Volume: back to the baseline, short of it, or two breaths stacked.</p></div>
+    <div class="nums" id="nums"></div>
+    <h2>Diagnosis</h2>
+    <div class="row" id="opts"></div>
+    <div class="panel" id="why" style="display:${picked?"block":"none"}"></div>
+  </div>`;
+  document.getElementById("back").onclick = () => { screen = "explore"; cfg = Object.assign({}, PRESETS[0]); drawUI(); };
+  document.getElementById("opts").innerHTML = currentOpts.map((oid) => `<button data-id="${oid}">${PRESETS.find(p=>p.id===oid).name}</button>`).join("");
+  document.getElementById("opts").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b || picked) return;
+    picked = b.dataset.id;
+    if (picked === id) score++;
+    drawQuiz();
+  };
+  if (picked) {
+    document.querySelectorAll("#opts button").forEach((b) => {
+      if (b.dataset.id === id) b.className = "good";
+      else if (b.dataset.id === picked) b.className = "bad";
+    });
+    document.getElementById("why").innerHTML = `<b>${picked===id?"Right.":"Not that pattern."}</b><p style="margin-top:6px">${preset.tell}</p>`;
+    document.getElementById("next").disabled = false;
+    document.getElementById("next").onclick = () => {
+      picked = null; qi++;
+      if (qi >= quiz.length) { screen = "done"; drawDone(); }
+      else drawQuiz();
+    };
+  }
+  const series = generate(cfg);
+  draw(series);
+  document.getElementById("nums").innerHTML = nums(series).map(([l,v,u,cls]) => `<div class="num"><span>${l}</span><b class="${cls}">${v}</b><span>${u}</span></div>`).join("");
+}
+function drawDone() {
+  app.innerHTML = `<div class="wrap"><div class="hero">
+    <div style="font-size:13px;letter-spacing:.08em;font-weight:700">DONE</div>
+    <h1>${score} of ${quiz.length}</h1>
+    <p class="lede">Peak minus plateau is resistance. Plateau minus PEEP is compliance. Flow that never returns to zero is trapping. A volume that never returns to zero is a leak.</p>
+    <div class="top"><button id="again">Again</button><button id="explore">Explore</button></div>
+  </div></div>`;
+  document.getElementById("again").onclick = startQuiz;
+  document.getElementById("explore").onclick = () => { screen = "explore"; cfg = Object.assign({}, PRESETS[0]); drawUI(); };
+}
+drawUI();
+</script>
+<script src="icu-audio.js?v=20261115a"></script>
+</body>
+</html>

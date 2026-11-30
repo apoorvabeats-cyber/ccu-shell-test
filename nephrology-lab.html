@@ -1,0 +1,413 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nephrology Learning Lab</title>
+<style>
+:root{--bg:#f4f6f8;--fg:#13202b;--cd:#fff;--mu:#5a6b79;--ac:#0a7a8f;--bd:#d5dce2;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e151c;--fg:#e6edf3;--cd:#17212b;--mu:#8fa1b0;--ac:#3cc3d9;--bd:#2a3744;--bad:#ff7b6b}}
+:root[data-theme=dark]{--bg:#0e151c;--fg:#e6edf3;--cd:#17212b;--mu:#8fa1b0;--ac:#3cc3d9;--bd:#2a3744;--bad:#ff7b6b}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px}
+h1{font-size:16px;margin:0;flex:1}h1 small{display:block;font:11px system-ui;color:var(--mu)}
+button{font:inherit;border:1px solid var(--bd);background:var(--cd);color:var(--fg);border-radius:14px;padding:4px 10px}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#nv{display:flex;gap:6px;overflow-x:auto;padding:0 10px 6px}#nv button{white-space:nowrap}
+#st{position:relative;height:58vh;min-height:320px;flex:none;background:#0a141d}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:8px;top:6px;color:#cfe;font:11px system-ui;pointer-events:none}
+#lead,#labs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#labs span{position:absolute;color:#e8eef2;font:11px/1.15 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;text-shadow:0 1px 2px #041018;transform:translate(-50%,-50%)}
+#labs span.ez{pointer-events:auto;cursor:pointer;background:rgba(8,16,24,.8);border:1px solid #6a8294;border-radius:8px;padding:2px 6px;font-size:10px;text-align:center;text-shadow:none}
+#labs span.ez.on{border-color:#8fe0d2;color:#fff}
+#labs span.ez i{display:block;font-style:normal;font-size:9px;font-weight:600}
+#labs span.ez i.m{color:#ffb0a2}
+#labs span.ez i.p{color:#9ee6b8}
+#lead line{stroke:#b7c6d0;stroke-width:1}
+#hint{position:absolute;left:8px;bottom:6px;color:#9bb;font:11px system-ui;pointer-events:none}
+#tb{position:absolute;right:8px;top:8px;bottom:8px;width:16px;border:2px solid #7fb;border-radius:3px 3px 9px 9px;display:flex;align-items:flex-end;overflow:hidden}
+#tf{display:block;width:100%;height:0;background:#e8d36a;transition:height .3s}
+#pn{flex:1;overflow:auto;padding:0 10px 14px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+h3{margin:4px 0}p{margin:5px 0}
+table{width:100%;border-collapse:collapse;font-size:12px}td{border-top:1px solid var(--bd);padding:3px 4px;vertical-align:top}
+label{display:block;margin:7px 0 0;font-size:12px}label i{color:var(--mu)}label b{float:right}
+input[type=range]{width:100%;display:block}
+.bx{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:12px}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gr div{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:11px;color:var(--mu)}.gr b{display:block;font-size:15px;color:var(--fg)}.gr .w b{color:var(--bad)}
+.dz{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.a{stroke-dasharray:5 4;animation:fl 1s linear infinite;fill:none}.enz{cursor:pointer}.enz.on text{font-weight:700}@keyframes fl{to{stroke-dashoffset:-9}}@media(prefers-reduced-motion:reduce){.a{animation:none}}
+</style></head><body>
+<header><h1>Nephrology Learning Lab<small>Explore. Manipulate. Understand.</small></h1><button onclick="location.href='index.html'">Hub</button><button id="vx">Voice</button><button id="sp">×2</button><button id="rs">Reset</button></header>
+<div id="nv"></div>
+<div id="st"><canvas id="cv"></canvas><svg id="lead"></svg><div id="labs"></div><div id="hud"></div><div id="hint">Pinch to zoom</div><div id="tb"><i id="tf"></i></div></div>
+<div id="pn"><div class="tabs" id="tabs"><button data-t="0" class="on">Explore</button><button data-t="1">Output</button><button data-t="2">Drugs</button><button data-t="3">Disease</button></div><div id="c"></div></div>
+<script src="vendor/three128/three.min.js"></script>
+<script src="vendor/three128/GLTFLoader.js"></script>
+<script>
+const T=THREE,$=s=>document.querySelector(s),cl=(x,a,b)=>Math.min(b,Math.max(a,x)),cv=$('#cv');
+const S0={Ra:1,Re:1,Kf:1,PBS:18,MAP:90,ang:1,ald:1,adh:1,glu:5,fl:2},D0={loop:0,thz:0,cai:0,sglt:0,amil:0,mra:0,tolv:0,acei:0,nsaid:0,mann:0};
+let dis=0,S={...S0},D={...D0},sel='all',kp=null,tab=0,cut=false,SPD=2,iNa,iK,ins,O,dr=0;
+const newB=()=>({W:42,Na:3000,K:3000,Bp:0,acc:0,ua:0,uk:0});let B=newB();
+/* ---------- coupled renal engine ---------- */
+function calc(){
+const Na=140*((B.Na+B.K)/6000)/(B.W/42),Ks=4+(B.K-3000)/250,Hs=24+B.Bp/25,rf=cl(1-8*(B.Na/3000-1),.3,3);
+const a=S.ang*rf*(1-.8*D.acei),act=Math.max(0,S.ald*rf*(1-.5*D.acei)*(1-.7*D.mra));
+const rem1=1-cl(.65*(1+.1*(a-1))-.2*D.cai-.05*D.sglt-.1*D.mann,.2,.8),G=Math.max(.1,1-.7*D.loop-.3*D.mann),rem2=rem1*(1-.714*(1-.85*D.loop));
+const tgf=cl(1+.3*(rem2/.1*(1-.85*D.loop)-1),.7,1.8);
+const Ra=S.Ra*tgf*(1+.5*D.nsaid),Re=S.Re*(.5+.5*a),F=S.MAP/90*2/(Ra+Re),rbf=1100*F,rpf=rbf*.55,pgc=10+50*F*Re;
+let g=100,pi=0,nfp=0;for(let i=0;i<40;i++){pi=25.2*(1+1.3*Math.min(g/rpf,.8));nfp=Math.max(0,pgc-S.PBS-pi);g=.5*g+.5*12.5*S.Kf*nfp}
+const gg=Math.max(g,.3),rem3=rem2*(1-.5*(1-.7*D.thz)),rem4=rem3*(1-cl(.88*(.4+.6*act)*(1-.85*D.amil),0,.97));
+const Wd=rem1*(1-.43*G),ae=S.adh*(1-.95*D.tolv),pm=ae/(ae+.04),Wu=Wd*(1-pm*(.35+.65*G));
+const fG=gg*S.glu/1000,Tm=2.1*(1-.8*D.sglt),x=fG-Tm,sp=.03*Tm+.005,gl=.5*(x+Math.sqrt(x*x+sp*sp)),mn=.6*D.mann*gg/125,NaE=rem4*gg*Na/1000;
+const kF=.125*(.4+.6*act)*(1-.85*D.amil)*(.5+.5*Wd/.2)*(.5+.5*rem3/.05)*Math.pow(Ks/4,2.5),kE=kF*gg*Ks/1000;
+const feu=cl(.62-.12*pm+.12*(1-G),.2,.8),Pu=.3/(gg*feu)*1000;
+const fB=gg*Hs/1000,bic=Math.max(0,Hs-26*(1-.3*D.cai))*gg/1000,nae=.049*(.6+.4*Math.min(act,1.5))*(1-.5*D.amil)*cl(1+.1*(24-Hs),.3,3)*Math.min(1,Math.sqrt(gg/125));
+let V=Wu*gg+(gl+mn)/.3;const osm=2*(NaE+kE)+.3+gl+mn+.1;if(osm/V>1.2)V=osm/1.2;
+const uo=osm/V*1000,Po=2*Na+S.glu+Pu,uh=bic/V*1000,ph=bic>5e-4?6.1+Math.log10(Math.max(uh,.2)/1.8):cl(6-.7*Math.log2(nae/.049),4.5,6.5);
+const e=Math.min(1,gl/Math.max(fG,1e-6)),b1=.2+.45*D.cai;
+return{act,kF,pm,g,rpf,rbf,pgc,pi,nfp,ff:g/rpf,Ra,Re,V,uo,uNa:NaE/V*1000,uK:kE/V*1000,uCl:Math.max(0,NaE+kE+.6*nae-bic-.04)/V*1000,ph,uG:gl/V*1000,uB:uh,fena:rem4*100,feu:feu*100,fwc:V*(1-uo/Po),Na,Ks,Po,Hs,NaE,kE,bic,nae,
+fr:{w:[1,rem1,Wd,Wd,Wd,Wu],na:[1,rem1,rem1,rem2,rem3,rem4],k:[1,rem1,rem1,rem2,rem2,kF],g:[1,e,e,e,e,e],b:[1,b1,b1,b1*.25,b1*.25,Math.min(1,bic/Math.max(fB,1e-6))]}}}
+const base=calc();iNa=base.NaE;iK=base.kE;ins=S0.fl*1000/1440-base.V;
+function step(o,dm){B.W=cl(B.W+(S.fl*1000/1440-ins-o.V)*dm,25,60);B.Na=cl(B.Na+(iNa-o.NaE)*dm,1500,4500);B.K=cl(B.K+(iK-o.kE)*dm,1500,4000);B.Bp=cl(B.Bp+(o.nae-.049-o.bic)*dm,-300,300);B.acc+=o.V*dm;if(B.acc>500)B.acc=0;B.ua+=o.NaE*dm;B.uk+=o.kE*dm}
+/* ---------- 3D scene ---------- */
+const R=new T.WebGLRenderer({canvas:cv,antialias:true});R.localClippingEnabled=true;R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.1,100),look=new T.Vector3(-3,1,0),tp=new T.Vector3(-3,1,19),tl=new T.Vector3(-3,1,0);cam.position.set(-3,1,32);
+sc.add(new T.AmbientLight(0xffffff,.75));const dl=new T.DirectionalLight(0xffffff,.7);dl.position.set(3,5,8);sc.add(dl);
+new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe($('#st'));
+const mat=(c,o)=>new T.MeshPhongMaterial({color:c,transparent:true,opacity:o,side:T.DoubleSide,shininess:60}),V3=(x,y,z=0)=>new T.Vector3(x,y,z);
+const K=new T.Group(),N=new T.Group();sc.add(K,N);
+const clip=new T.Plane(V3(0,0,-1),0),ks=[],nm=[],cu={};
+const Kg=new T.Group();K.add(Kg);
+function km(id,geo,c,o,p,shell){const m=new T.Mesh(geo,mat(c,o));m.userData.id=id;if(shell)m.userData.shell=1;m.position.set(...p);Kg.add(m);ks.push(m);return m}
+function clearKidney(){while(ks.length){const m=ks.pop();if(m.parent)m.parent.remove(m);if(m.geometry)m.geometry.dispose()}}
+function fallbackKidney(){
+const sg=new T.SphereGeometry(1,40,28);
+km('capsule',sg,0xe9b8a0,.45,[0,0,0],1).scale.set(1.58,2.4,1.08);
+km('cortex',sg,0xc8714f,.92,[0,0,0],1).scale.set(1.5,2.3,1);
+for(let i=0;i<6;i++){const ang=(40+i*56)*Math.PI/180,px=Math.cos(ang)*.85,py=Math.sin(ang)*1.4,m=km('medulla',new T.ConeGeometry(.42,1,12),0x7d2a2a,.95,[px,py,0]);m.rotation.z=Math.atan2(-py,-px)-Math.PI/2}
+km('pelvis',sg,0xf2d36b,.9,[.55,0,0]).scale.set(.35,.5,.3);
+const kt=(id,pts,r,c)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V3(...p))),40,r,8),mat(c,.9));m.userData.id=id;Kg.add(m);ks.push(m)};
+kt('ureter',[[.6,-.2],[1.2,-.8],[1.2,-2.5],[1.1,-4]],.09,0xf2d36b);kt('artery',[[3.2,1.1],[2,.8],[.9,.6]],.13,0xd0443a);kt('vein',[[3.2,.1],[2,.2],[.9,.25]],.15,0x4a6fd0);
+}
+function kidId(name){const n=name.toLowerCase();
+if(n.includes('capsule'))return 'capsule';
+if(n.includes('pyramid')||n.includes('papilla'))return 'medulla';
+if(n.includes('pelvis')||n.includes('calyx'))return 'pelvis';
+if(n.includes('ureter'))return 'ureter';
+if(n.includes('artery'))return 'artery';
+if(n.includes('vein'))return 'vein';
+return 'cortex'}
+const KCOL={capsule:0xf0d2c4,cortex:0xa85a48,medulla:0x6d2e2c,pelvis:0xead7b8,ureter:0xd7c4a4,artery:0xc4473c,vein:0x4a6aa8};
+fallbackKidney();
+if(T.GLTFLoader){new T.GLTFLoader().load('kidney/kidney.glb?v=20261104d',gltf=>{
+const keep=[];gltf.scene.traverse(o=>{if(o.isMesh)keep.push(o)});
+if(!keep.length)return;
+clearKidney();
+keep.forEach(o=>{
+const n=o.name.toLowerCase(),id=kidId(o.name);
+const shell=id==='capsule'||n.includes('outer_cortex');
+let col=KCOL[id];
+if(n.includes('column'))col=0x7d3b34;
+else if(n.includes('papilla'))col=0x8d4540;
+else if(n.includes('outer_cortex'))col=0xb56a52;
+const op=id==='capsule'?0.5:1;
+const mtl=mat(col,op);mtl.transparent=op<1;mtl.depthWrite=op>.6;
+o.material=mtl;o.userData.id=id;if(shell)o.userData.shell=1;
+Kg.add(o);ks.push(o);
+});
+const box=new T.Box3();
+ks.forEach(m=>{if(m.userData.id==='ureter'||m.userData.id==='artery'||m.userData.id==='vein')return;m.updateMatrix();const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();box.union(g.boundingBox.clone().applyMatrix4(m.matrix))});
+const size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3()),s=4.6/Math.max(size.y,1e-4);
+Kg.scale.setScalar(s);
+Kg.position.set(-c.x*s,-c.y*s+0.1,-c.z*s);
+hl();
+if(typeof buildKidneyTags==='function')buildKidneyTags();
+});}
+const tube=(id,pts,r,c,key)=>{const q=new T.CatmullRomCurve3(pts),m=new T.Mesh(new T.TubeGeometry(q,90,r,10,false),mat(c,.5));m.userData={id,b:.5};N.add(m);nm.push(m);cu[key]=q};
+const wig=(a,b,amp,n,f)=>{const A=V3(...a),Z=V3(...b),d=Z.clone().sub(A),p=V3(-d.y,d.x).normalize(),o=[];for(let i=0;i<=n;i++){const t=i/n;o.push(A.clone().lerp(Z,t).addScaledVector(p,Math.sin(t*Math.PI*f)*amp))}return o};
+const neckPts=[V3(-6,2.84,0),V3(-5.72,3.06,0),V3(-5.46,3.18,0)];
+const pctWig=wig([-5.3,3.3],[-2.5,3.6],.5,60,6);
+tube('pct',pctWig,.2,0xf0a35a,'pct');
+cu.pct=new T.CatmullRomCurve3(neckPts.concat(pctWig));
+const neck=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(neckPts.concat([pctWig[0]])),28,.15,8,false),mat(0xf0a35a,.72));
+neck.userData={id:'pct',b:.72,link:1};neck.renderOrder=2;N.add(neck);nm.push(neck);
+tube('loop',[V3(-2.5,3.6),V3(-2.5,0),V3(-2.5,-3.5),V3(-2.1,-4.5)],.09,0x6aa8ff,'dl');
+const mac=V3(-7.14,4.70,.2);
+const alPts=[V3(-2.1,-4.5),V3(-1.6,-3.5),V3(-1.55,0),V3(-1.75,1.7),V3(-2.55,1.92,.7),V3(-3.5,2.08,.22),V3(-4.9,2.12,0),V3(-6.15,2.28,0),V3(-7.12,3.28,.06),V3(-7.26,4.12,.1),mac];
+tube('loop',alPts,.15,0x4f7fe0,'al');nm[nm.length-1].userData.jga=1;
+const dctWig=wig([-1.5,2.8],[1,3.2],.32,50,4);
+tube('dct',[mac.clone(),V3(-7.38,3.72,.22),V3(-6.95,2.58,.16),V3(-5.4,1.62,.4),V3(-3.5,1.52,.6),V3(-2.5,1.68,.85),V3(-1.62,2.15,.3)].concat(dctWig),.16,0x66c28a,'dct');
+tube('cd',[V3(1,3.2),V3(2,2.5),V3(2.2,0),V3(2.2,-4.6)],.22,0xd8b24a,'cd');
+const md=new T.Mesh(new T.SphereGeometry(.2,18,12),mat(0xd4684a,.98));
+md.scale.set(1.15,.48,.85);md.position.copy(mac);md.renderOrder=4;md.userData={id:'loop',b:.98,jga:1};N.add(md);nm.push(md);
+const Gc=V3(-6,4,0);
+function addGlo(mesh,b,cap){mesh.userData={id:'glo',b:b,cap:cap?1:0};N.add(mesh);nm.push(mesh);return mesh}
+const bow=addGlo(new T.Mesh(new T.SphereGeometry(1.16,32,24),mat(0xe8dcc8,.07)),.07,1);
+bow.material.depthWrite=false;bow.material.side=T.DoubleSide;bow.renderOrder=3;bow.position.copy(Gc);
+const affTip=V3(-6.62,4.12,.06),effTip=V3(-5.38,4.16,.06),coil=[];
+coil.push(affTip.clone(),V3(-6.35,4.02,.08));
+for(let i=0;i<=80;i++){const t=i/80,a=t*Math.PI*2*4,env=Math.sin(t*Math.PI),rad=.12+.5*env;
+coil.push(V3(Gc.x+Math.cos(a)*rad,Gc.y+.1-Math.sin(t*Math.PI)*.66,Gc.z+Math.sin(a)*rad*.8))}
+coil.push(V3(-5.62,4.02,.08),effTip.clone());
+const tuft=addGlo(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(coil),280,.072,8,false),mat(0xc23b3b,.98)),.98,0);
+tuft.renderOrder=1;
+const cyl=(a,b,r,c)=>{const A=V3(...a),Z=V3(...b),d=Z.clone().sub(A),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),16),mat(c,.92));m.position.copy(A.clone().add(Z).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());m.renderOrder=2;return addGlo(m,.92,0)};
+const aff=cyl([-9,6.8,0],[-6.62,4.12,.06],.2,0xd0443a),eff=cyl([-5.38,4.16,.06],[-3,6.8,0],.13,0xa83232);
+function span(a,b,n){const o=[];for(let i=0;i<n;i++)o.push(a.clone().lerp(b,i/n));return o}
+const vc=new T.CatmullRomCurve3(span(V3(-9,6.8,0),affTip,8).concat(coil,span(effTip,V3(-3,6.8,0),8).slice(1),[V3(-3,6.8,0)]));
+/* particles: lumen solutes survive only while u < remaining fraction; the rest drift out through the wall = reabsorbed */
+const TY=[['w',0x62b0ff,110,.05],['na',0xffd23f,80,.07],['k',0xb26bff,40,.07],['g',0xffffff,50,.085],['b',0xff9a3c,50,.07]],PL=[];
+TY.forEach(([k,c,n,s])=>{for(let i=0;i<n;i++)PL.push({k,c,s,u:Math.random(),T:Math.random(),v:.8+Math.random()*.4,ph:Math.random()*6.28,rho:Math.random()})});
+for(let i=0;i<24;i++)PL.push({k:'rbc',c:0xe0312b,s:.11,T:i/24,ph:i});
+const im=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial(),PL.length);im.frustumCulled=false;N.add(im);PL.forEach((p,i)=>im.setColorAt(i,new T.Color(p.c)));
+const SK=['pct','dl','al','dct','cd'],len=SK.map(k=>cu[k].getLength()),tot=len.reduce((a,b)=>a+b),Tb=[0];len.forEach(l=>Tb.push(Tb[Tb.length-1]+l/tot));
+const rd=[.2,.09,.15,.16,.22],fi=(a,t)=>{let i=0;while(i<4&&t>Tb[i+1])i++;return a[i]+(a[i+1]-a[i])*(t-Tb[i])/(Tb[i+1]-Tb[i])},du=new T.Object3D();
+const wr=x=>(((x%1)+1)%1)||0;/* keep a particle's position on its curve even if one frame's time step is odd */
+function anim(dt,o){const sp=.04*(.3+.7*o.g/125);
+aff.scale.x=aff.scale.z=cl(Math.pow(o.Ra,-.45),.5,1.6);eff.scale.x=eff.scale.z=cl(Math.pow(o.Re,-.45),.5,1.6);
+PL.forEach((p,i)=>{let P,s=p.s;
+if(p.k=='rbc'){p.T=wr(p.T+dt*.07*o.rbf/1100);P=vc.getPoint(p.T);P.x+=Math.cos(p.ph)*.03;P.y+=Math.sin(p.ph)*.03}
+else{p.T=wr(p.T+dt*sp*p.v);let j=0;while(j<4&&p.T>Tb[j+1])j++;P=cu[SK[j]].getPoint((p.T-Tb[j])/(Tb[j+1]-Tb[j]));
+const off=cl((p.u-fi(o.fr[p.k],p.T))/.08,0,1),r=rd[j];P.x+=Math.cos(p.ph)*(p.rho*r*.6+off*r*2.4);P.y+=Math.sin(p.ph)*(p.rho*r*.6+off*r*2.4);s*=1-.55*off}
+du.position.copy(P);du.scale.setScalar(s);du.updateMatrix();im.setMatrixAt(i,du.matrix)});im.instanceMatrix.needsUpdate=true}
+const liftC=new T.Color(),liftW=new T.Color(0xffffff);
+function liftHex(hex){return liftC.setHex(hex).lerp(liftW,.48).getHex()}
+function hl(){K.visible=sel=='kid';N.visible=!K.visible;
+const wide=sel!=='kid'&&sel!=='all'&&zoom>=1.6,view=wide?'all':sel;
+nm.forEach(m=>{const extra=(m.userData.jga&&(view==='glo'||view==='loop'))||(m.userData.link&&(view==='glo'||view==='pct'));const on=view==='all'||m.userData.id===view||extra;m.material.opacity=on?(m.userData.cap?m.userData.b:(view==='all'?m.userData.b:Math.min(1,m.userData.b+.28))):.08;m.material.emissive.setHex(on&&view!=='all'&&!m.userData.cap?0x331810:0)});
+ks.forEach(m=>{const id=m.userData.id;if(m.userData.baseCol==null)m.userData.baseCol=m.material.color.getHex();const on=!!kp&&id===kp;m.material.color.setHex(on?liftHex(m.userData.baseCol):m.userData.baseCol);m.material.emissive.setHex(on?0xe08a55:0);if('emissiveIntensity' in m.material)m.material.emissiveIntensity=on?0.85:1;if(m.userData.shell){m.material.clippingPlanes=cut?[clip]:[];m.material.opacity=cut?(id==='capsule'?0.08:0.3):(id==='capsule'?0.5:0.96);m.material.transparent=true;m.material.depthWrite=!cut;m.material.needsUpdate=true}})}
+/* ---------- content ---------- */
+const FOC={kid:[[0,-.35,0],[.45,-.1,9]],all:[[-3.4,.9,0],[-3.4,.9,20.5]],glo:[[-6.2,4.05,0],[-5.35,4.45,5.6]],pct:[[-4.2,3.25,0],[-4.2,3.25,7.4]],loop:[[-4.2,.2,0],[-4.2,.2,14]],dct:[[0,3,0],[0,3,6]],cd:[[2.2,-1,0],[2.2,-1,11]]};
+const NV=[['kid','Kidney'],['all','Nephron'],['glo','Glomerulus'],['pct','PCT'],['loop','Loop'],['dct','DCT'],['cd','Collecting duct']];
+const DR={loop:['Furosemide / torsemide','loop · NKCC2'],thz:['Thiazide / chlorthalidone','DCT · NCC'],cai:['Acetazolamide','PCT · carbonic anhydrase'],sglt:['Dapagliflozin / empagliflozin','PCT · SGLT2'],amil:['Amiloride','CD · ENaC'],mra:['Spironolactone / eplerenone','CD · mineralocorticoid receptor'],tolv:['Tolvaptan','CD · V2 antagonist'],mann:['Mannitol','osmotic diuretic'],acei:['ACE inhibitor / ARB','efferent · angiotensin II'],nsaid:['NSAID','afferent · prostaglandins']};
+const KN={capsule:['Renal capsule','Tough fibrous covering; limits swelling, so oedema raises interstitial pressure.'],cortex:['Renal cortex','Renal corpuscles, PCT and DCT of cortical nephrons; interlobular arteries run here. Use Enter nephron to follow one.'],medulla:['Renal pyramids (medulla)','Outer and inner stripe, loops of Henle, collecting ducts; papillae drain into minor calyces. Home of the countercurrent gradient.'],pelvis:['Renal pelvis and calyces','Minor to major calyces to pelvis; urine then passes into the ureter.'],ureter:['Ureter','Peristaltic conduit from pelvis to bladder; flow runs downward.'],artery:['Renal artery','About 20% of cardiac output; branches to segmental, interlobar, arcuate and interlobular arteries, then afferent arterioles.'],vein:['Renal vein','Drains the kidney to the IVC; lies anterior to the artery at the hilum.']};
+const SEG={
+all:{n:'Nephron explorer',an:'One continuous nephron: glomerulus, PCT, loop of Henle, DCT, collecting duct. The thick ascending limb returns to the afferent arteriole (macula densa). Particles: water (blue), Na⁺ (yellow), K⁺ (violet), glucose (white), HCO₃⁻ (orange), red cells (red). Particles drifting out through the wall are being reabsorbed.',tr:[],el:'Every Output value comes from one coupled mass-balance model that also tracks body Na⁺, K⁺, water and bicarbonate over time.',ph:'Open Drugs to combine agents and watch additive effects.',dr:[]},
+glo:{n:'Glomerular filtration lab',an:'One capillary leaves the afferent arteriole, coils inside Bowman’s capsule and exits into the efferent arteriole. Filtrate leaves at the urinary pole into the proximal tubule. The macula densa lies against the afferent arteriole. Vessel width follows resistance.',tr:[['Prostaglandins','Dilate afferent arteriole','NSAIDs block'],['Angiotensin II','Constricts efferent arteriole','ACEi / ARB block'],['Macula densa','Senses luminal NaCl and constricts the afferent when delivery is high','Lost if NKCC2 is blocked']],el:'Na⁺, K⁺, Cl⁻, HCO₃⁻ and glucose filter freely; protein stays, so oncotic pressure rises along the tuft.',ph:'ACEi/ARB: efferent dilation lowers PGC and GFR. NSAIDs: afferent constriction lowers RPF and GFR. Severe efferent constriction raises FF until oncotic pressure halts filtration.',dr:['acei','nsaid']},
+pct:{n:'Proximal convoluted tubule',an:'Cuboidal cells with a brush border; reabsorbs about 65% of filtered Na⁺ and water.',tr:[['NHE3','Na⁺ in, H⁺ out','Falls with CA inhibition'],['SGLT2 / SGLT1','Glucose + Na⁺','Gliflozins'],['Carbonic anhydrase','HCO₃⁻ reclamation','Acetazolamide'],['Na⁺/K⁺-ATPase','Basolateral pump','Essential driver'],['NaPi-IIa/IIc','Phosphate','PTH lowers activity'],['URAT1','Urate','Probenecid, lesinurad']],el:'Na⁺, water, K⁺, ~80% of HCO₃⁻, all glucose, amino acids and phosphate; H⁺ secreted. Fractional reabsorption stays constant as GFR changes (glomerulotubular balance).',ph:'Block SGLT2: more glucose and Na⁺ reach downstream segments, glycosuria, osmotic diuresis, and tubuloglomerular feedback constricts the afferent arteriole (small GFR dip). Acetazolamide: bicarbonaturia, metabolic acidosis.',dr:['sglt','cai','mann']},
+loop:{n:'Loop of Henle',an:'Thin descending limb, thin ascending limb, thick ascending limb (drawn wider). The thick limb ends on the afferent arteriole as the macula densa.',tr:[['AQP1','Water (descending limb)','No routine blocker'],['NKCC2','Na⁺-K⁺-2Cl⁻ (thick ascending)','Furosemide, torsemide'],['ROMK','K⁺ recycling for NKCC2','Regulates NKCC2'],['ClC-Kb','Cl⁻ exit','Bartter physiology'],['Macula densa','Senses luminal NaCl at the end of the thick limb','Signals the afferent arteriole']],el:'Descending: water leaves. Thick ascending: ~25% of filtered Na⁺, water-impermeable; builds the medullary gradient; Ca²⁺ and Mg²⁺ follow the lumen-positive potential.',ph:'Block NKCC2: more urinary Na⁺, downstream K⁺ loss, Ca²⁺ and Mg²⁺ loss, flattened medullary gradient, poor concentrating ability, high urine output, and macula densa signalling is lost.',dr:['loop','mann']},
+dct:{n:'Distal convoluted tubule',an:'Short, convoluted, water-impermeable segment (diluting) next to the glomerulus.',tr:[['NCC','Na⁺-Cl⁻ reabsorption','Thiazides'],['TRPM6','Mg²⁺','Thiazide-related Mg²⁺ loss'],['TRPV5','Ca²⁺','PTH-regulated']],el:'About 5% of filtered Na⁺, plus Ca²⁺ and Mg²⁺.',ph:'Block NCC: natriuresis, more Na⁺ delivered to the collecting duct (K⁺ wasting), lower urinary Ca²⁺ unlike loop diuretics.',dr:['thz']},
+cd:{n:'Collecting duct',an:'Principal cells (ENaC, ROMK/BK, AQP2, basolateral Na⁺/K⁺-ATPase) and intercalated cells (α: H⁺ secretion; β: HCO₃⁻ secretion via pendrin).',tr:[['ENaC','Na⁺ reabsorption','Amiloride'],['ROMK / BK','K⁺ secretion','Flow and aldosterone driven'],['Aquaporin-2','ADH-regulated water','Vasopressin up; tolvaptan down'],['α-intercalated','H⁺ secretion, HCO₃⁻ reabsorption','Reduced by MRA/amiloride'],['β-intercalated','HCO₃⁻ secretion, Cl⁻ (pendrin)','—'],['MR / V2 receptors','Aldosterone / ADH signalling','Spironolactone, eplerenone / tolvaptan, desmopressin']],el:'Final adjustment of Na⁺ (aldosterone), K⁺, H⁺/HCO₃⁻ and water (ADH).',ph:'More ADH: concentrated urine. Less ADH or tolvaptan: dilute urine. More aldosterone: Na⁺ retention, K⁺ and H⁺ loss. MRA or amiloride: the opposite (hyperkalaemia, acidosis).',dr:['amil','mra','tolv']}};
+const OUT=[['g','GFR','mL/min',0],['rpf','Renal plasma flow','mL/min',0],['ffp','Filtration fraction','%',1],['vh','Urine output','mL/h',0],['uo','Urine osmolality','mOsm/kg',0],['uNa','Urine Na⁺','mmol/L',0],['uK','Urine K⁺','mmol/L',0],['uCl','Urine Cl⁻','mmol/L',0],['ph','Urine pH','',2],['ug','Urine glucose','',0],['uB','Urine HCO₃⁻','mmol/L',1],['fena','FENa','%',2],['feu','FEUrea','%',0],['fwc','Free-water clearance','mL/min',2],['Na','Serum Na⁺','mmol/L',1],['Ks','Serum K⁺','mmol/L',2],['Po','Serum osmolality','mOsm/kg',0],['Hs','Serum HCO₃⁻','mmol/L',1],['acc','Urine collected','mL',0],['ex','Na⁺ / K⁺ excreted','mmol',0]];
+const RG={g:[90,140],Na:[135,145],Ks:[3.5,5],Hs:[22,28]};
+const sl=(o,k,l,mn,mx,st)=>{const v=(o=='S'?S:D)[k];return`<label>${l}<b id="v${o}${k}">${o=='D'?Math.round(v*100)+'%':v}</b><input type="range" data-o="${o}" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${v}"></label>`};
+const dsl=k=>sl('D',k,DR[k][0]+' <i>'+DR[k][1]+'</i>',0,1,.05);
+const DIS=[['Normal','Baseline physiology.',{},{}],
+['Acute tubular injury','Tubular cells lose reabsorption and concentrating ability while GFR falls: FENa rises above 2% and urine tends toward isosthenuria (Uosm near 300).',{Kf:.4,PBS:24},{loop:.6,thz:.3}],
+['Glomerulonephritis','Inflamed glomerular capillaries: low Kf and GFR, Na⁺ and water retention, hypertension.',{Kf:.35,ald:1.5,MAP:105},{}],
+['Nephrotic syndrome','Heavy proteinuria with secondary Na⁺ retention (modelled as reduced Kf and raised aldosterone).',{Kf:.7,ald:1.8},{}],
+['Renal artery stenosis','Low post-stenotic pressure drives renin and angiotensin II; GFR depends on efferent constriction. Add an ACE inhibitor and watch GFR fall.',{MAP:65,ang:1.8,ald:1.6},{}],
+['Diabetic nephropathy','Early hyperfiltration: high glucose, efferent constriction, falling Kf. Add an SGLT2 inhibitor.',{glu:14,Re:1.4,Kf:.7},{}],
+['Tubulointerstitial disease','Tubular damage: salt wasting and a concentrating defect.',{Kf:.8,adh:.4},{loop:.35,thz:.2}],
+['Bartter syndrome','Loop (NKCC2/ROMK/ClC-Kb) failure: salt wasting, hypokalaemic alkalosis, hypercalciuria.',{ald:1.5},{loop:.9}],
+['Gitelman syndrome','NCC failure: milder salt wasting, hypokalaemia, hypomagnesaemia, low urine calcium.',{ald:1.3},{thz:.85}],
+['SIADH','Excess ADH with free-water intake: concentrated urine and falling serum Na⁺.',{adh:3,fl:3},{}],
+['Central diabetes insipidus','No ADH: large volumes of dilute urine; serum Na⁺ rises unless intake keeps up.',{adh:0},{}],
+['Nephrogenic diabetes insipidus','Kidney ignores ADH (modelled as V2 blockade): dilute polyuria despite high ADH.',{adh:2},{tolv:.95}]];
+const disHTML=()=>'<div class="dz">'+DIS.map((d,i)=>`<button data-i="${i}"${i==dis?' class="on"':''}>${d[0]}</button>`).join('')+`</div><p><b>${DIS[dis][0]}.</b> ${DIS[dis][1]}</p><p style="color:var(--mu);font-size:11px">Presets load into the same engine. Watch the Output tab, then add drugs on top.</p>`;
+function applyDis(i){const prev=calc();dis=i;S={...S0,...DIS[i][2]};D={...D0,...DIS[i][3]};B=newB();H1=[];H2=[];render();speakDisease(prev,i)}
+const ar=(m,x1,y1,x2,y2,c)=>`<line class="a" data-m="${m}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}"/>`,tx=(x,y,t,b)=>`<text x="${x}" y="${y}" font-size="8" ${b?'font-weight="600" ':''}fill="var(--fg)" text-anchor="middle">${t}</text>`;
+const EZ={
+nhe3:{say:'NHE3 is the sodium hydrogen exchanger on the proximal cell. Sodium enters and hydrogen leaves, so filtered bicarbonate can be reabsorbed. Acetazolamide blocks carbonic anhydrase and slows this exchanger. That is a negative effect.',drugs:[{n:'Acetazolamide',s:'−'}]},
+sglt:{say:'SGLT2 reabsorbs glucose together with sodium from the proximal lumen. A gliflozin blocks it. Glucose, sodium and water stay in the tubule. That is a negative effect.',drugs:[{n:'Gliflozin',s:'−'}]},
+ca:{say:'Carbonic anhydrase sits on the brush border and inside the proximal cell. It makes the hydrogen for NHE3 and rebuilds bicarbonate. Acetazolamide blocks it. Bicarbonate is lost in the urine. That is a negative effect.',drugs:[{n:'Acetazolamide',s:'−'}]},
+nak:{say:'The sodium potassium ATPase on the basolateral membrane pumps sodium out of the cell. That gradient drives the luminal transporters. No diuretic in this lab blocks it.',drugs:[]},
+aqp1:{say:'Aquaporin-1 lets water leave the thin descending limb into the salty medulla. No routine drug blocks it.',drugs:[]},
+nkcc2:{say:'NKCC2 is the sodium potassium two chloride cotransporter of the thick ascending limb. It reabsorbs sodium, potassium and chloride, and water cannot follow, so the medulla stays salty. Furosemide blocks it. That is a negative effect.',drugs:[{n:'Furosemide',s:'−'}]},
+romk:{say:'ROMK returns potassium to the thick-ascending lumen so NKCC2 can keep working, and the lumen stays positive for calcium and magnesium reabsorption. No routine drug in this lab blocks ROMK itself.',drugs:[]},
+clc:{say:'ClC-Kb lets chloride leave the thick ascending cell across the basolateral side. If it fails, the loop cannot reabsorb salt. No routine diuretic in this lab blocks it.',drugs:[]},
+ncc:{say:'NCC is the sodium chloride cotransporter of the distal convoluted tubule. A thiazide blocks it. More sodium reaches the collecting duct, potassium is lost, and urinary calcium falls. That is a negative effect.',drugs:[{n:'Thiazide',s:'−'}]},
+trpv5:{say:'TRPV5 is the calcium channel of the distal tubule. Parathyroid hormone supports it, so more calcium is reabsorbed. That is a positive effect.',drugs:[{n:'PTH',s:'+'}]},
+trpm6:{say:'TRPM6 reabsorbs magnesium in the distal tubule. Thiazides are associated with magnesium loss. That is a negative effect on magnesium balance.',drugs:[{n:'Thiazide',s:'−'}]},
+pg:{say:'Prostaglandins dilate the afferent arteriole and defend renal blood flow and filtration. An NSAID blocks them. That is a negative effect.',drugs:[{n:'NSAID',s:'−'}]},
+at2:{say:'Angiotensin II constricts the efferent arteriole and raises glomerular pressure, which defends filtration when blood flow is low. An ACE inhibitor blocks it. That is a negative effect.',drugs:[{n:'ACE inhibitor',s:'−'}]},
+enac:{say:'ENaC lets sodium into the principal cell from the lumen. Aldosterone supports it. Amiloride blocks it, so sodium is lost and less potassium is secreted. Aldosterone is positive. Amiloride is negative.',drugs:[{n:'Aldosterone',s:'+'},{n:'Amiloride',s:'−'}]},
+romkcd:{say:'ROMK secretes potassium from the principal cell into the collecting duct. Aldosterone supports it. That is a positive effect.',drugs:[{n:'Aldosterone',s:'+'}]},
+aqp2:{say:'Aquaporin-2 is the water channel of the collecting duct. ADH inserts it, so urine concentrates. That is a positive effect. Tolvaptan blocks the V2 receptor, so the channel stays inside the cell and the urine stays dilute. That is a negative effect.',drugs:[{n:'ADH',s:'+'},{n:'Tolvaptan',s:'−'}]},
+nakcd:{say:'The sodium potassium pump drives sodium out of the principal cell and supplies the gradient for ENaC. No diuretic in this lab blocks the pump itself.',drugs:[]},
+aqp34:{say:'Aquaporin-3 and 4 let the water that entered through aquaporin-2 leave into the blood. They are not the ADH-regulated step. Tolvaptan acts on aquaporin-2, not here.',drugs:[]},
+hatp:{say:'The hydrogen ATPase of the alpha-intercalated cell secretes acid into the lumen and returns bicarbonate to the blood. Aldosterone supports it. That is a positive effect.',drugs:[{n:'Aldosterone',s:'+'}]},
+ae1:{say:'AE1 returns bicarbonate from the alpha-intercalated cell to the blood in exchange for chloride. No drug in this lab blocks it directly.',drugs:[]},
+pendrin:{say:'Pendrin on the beta-intercalated cell secretes bicarbonate into the lumen and reabsorbs chloride. No drug in this lab blocks it directly.',drugs:[]},
+hatpb:{say:'The hydrogen ATPase on the basolateral side of the beta-intercalated cell moves hydrogen toward the blood while pendrin secretes bicarbonate. No drug in this lab blocks it directly.',drugs:[]}
+};
+function drugArrows(id,x,side){if(enz!==id||!EZ[id])return '';const d=(hit&&hit.id===id)?[hit]:EZ[id].drugs;if(!d.length||!d[0].s)return '';return d.map((dr,i)=>{const dx=x+(i-(d.length-1)/2)*52;const y1=side==='top'?-30:230,y2=side==='top'?16:186,col=dr.s==='−'?'#c0392b':'#1b7f45',mx=(dx+x)/2,my=(y1+8+y2)/2;return `<text x="${dx}" y="${y1}" font-size="8" fill="var(--fg)" text-anchor="middle">${dr.n}</text><line x1="${dx}" y1="${y1+4}" x2="${x}" y2="${y2}" stroke="${col}" stroke-width="1.3"/><circle cx="${mx}" cy="${my}" r="7" fill="${col}"/><text x="${mx}" y="${my+3.5}" font-size="11" fill="#fff" text-anchor="middle">${dr.s}</text>`}).join('')}
+function lane(id,x,name,color,y1,y2,side){const on=enz===id;return `<g class="enz${on?' on':''}" data-enz="${id}"><rect x="${x-24}" y="${Math.min(y1,y2)-6}" width="48" height="${Math.abs(y2-y1)+18}" fill="transparent"/><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${color}" stroke-width="${on?2.6:1.4}" stroke-dasharray="5 4"/>${tx(x,side==='base'?106:84,name)}${drugArrows(id,x,side==='base'?'bot':'top')}</g>`}
+function dot(id,x,name,color){const on=enz===id;return `<g class="enz${on?' on':''}" data-enz="${id}"><circle cx="${x}" cy="92" r="16" fill="transparent"/><circle cx="${x}" cy="92" r="12" fill="none" stroke="${color}" stroke-width="${on?2.4:1.4}"/>${tx(x,95,name)}${drugArrows(id,x,'top')}</g>`}
+function bands(){return '<rect width="340" height="30" fill="#8fd0ff" opacity=".25"/><rect y="138" width="340" height="62" fill="#c23b3b" opacity=".18"/>'}
+function sheet(id,inner){return `<svg id="${id}" viewBox="-36 -48 412 280" style="width:100%;border:1px solid var(--bd);border-radius:8px">${inner}</svg><p style="font-size:11px;color:var(--mu)">Tap a channel. An arrow with a minus sign blocks it. A plus sign supports it.</p>`}
+function mem(id){
+if(id==='pct')return sheet('memsvg',bands()+'<rect x="36" y="34" width="268" height="100" rx="6" fill="var(--cd)" stroke="var(--mu)"/>'+tx(170,12,'Tubular lumen')+tx(170,192,'Peritubular blood')+tx(170,48,'Proximal cell',1)+lane('nhe3',78,'NHE3','#d4a017',20,72,'top')+lane('nhe3b',104,'H⁺','#e05a47',72,20,'top').replace('data-enz="nhe3b"','data-enz="nhe3"')+lane('sglt',176,'SGLT2','#3a8dde',20,72,'top')+dot('ca',248,'CA','#e8873a')+lane('nak',150,'Na/K ATPase','#d4a017',112,150,'base'));
+if(id==='loop')return sheet('memsvg',bands()+'<rect x="16" y="34" width="78" height="100" rx="6" fill="var(--cd)" stroke="var(--mu)"/><rect x="112" y="34" width="210" height="100" rx="6" fill="var(--cd)" stroke="var(--mu)"/>'+tx(170,12,'Tubular lumen')+tx(170,192,'Peritubular blood')+tx(55,48,'Descending',1)+tx(217,48,'Thick ascending',1)+lane('aqp1',55,'AQP1','#3a8dde',20,150,'top')+lane('nkcc2',160,'NKCC2','#d4a017',20,72,'top')+lane('romk',214,'ROMK','#9b5de5',72,20,'top')+lane('clc',268,'ClC-Kb','#5b7cfa',112,150,'base'));
+if(id==='dct')return sheet('memsvg',bands()+'<rect x="36" y="34" width="268" height="100" rx="6" fill="var(--cd)" stroke="var(--mu)"/>'+tx(170,12,'Tubular lumen')+tx(170,192,'Peritubular blood')+tx(170,48,'Distal cell',1)+lane('ncc',100,'NCC','#d4a017',20,72,'top')+lane('trpv5',180,'TRPV5','#e8873a',20,72,'top')+lane('trpm6',250,'TRPM6','#3ecf8e',20,72,'top'));
+if(id==='glo')return sheet('memsvg',tx(170,18,'Glomerular arterioles',1)+'<rect x="28" y="112" width="130" height="42" rx="21" fill="#f3d0cc" stroke="#a83232"/>'+tx(93,137,'Afferent')+'<rect x="182" y="112" width="130" height="42" rx="21" fill="#f3d0cc" stroke="#a83232"/>'+tx(247,137,'Efferent')+lane('pg',93,'Prostaglandins','#e05a47',36,108,'top')+lane('at2',247,'Angiotensin II','#c23b3b',36,108,'top'));
+if(id!=='cd')return '';
+const g=(eid,x,side,inner)=>`<g class="enz${enz===eid?' on':''}" data-enz="${eid}">${inner}${drugArrows(eid,x,side)}</g>`;
+return '<svg id="cellsv" viewBox="-36 -48 412 280" style="width:100%;border:1px solid var(--bd);border-radius:8px">'+bands()+[[8,170],[184,72],[262,72]].map(([x,w])=>`<rect x="${x}" y="34" width="${w}" height="100" rx="6" fill="var(--cd)" stroke="var(--mu)"/>`).join('')+tx(170,12,'Tubular lumen')+tx(170,192,'Peritubular blood')+tx(93,46,'Principal cell',1)+tx(220,46,'α-intercalated',1)+tx(298,46,'β-intercalated',1)+g('enac',40,'top',ar('enac',40,20,40,72,'#d4a017')+tx(40,84,'ENaC'))+g('romkcd',90,'top',ar('k',90,72,90,20,'#9b5de5')+tx(90,84,'ROMK/BK'))+g('aqp2',140,'top',ar('w',140,20,140,72,'#3a8dde')+tx(140,84,'AQP2'))+g('nakcd',50,'bot',ar('pump',50,112,50,150,'#d4a017')+tx(50,106,'Na⁺/K⁺-ATPase'))+g('aqp34',140,'bot',ar('w',140,112,140,150,'#3a8dde')+tx(140,106,'AQP3/4'))+g('hatp',208,'top',ar('h',208,72,208,20,'#e05a47')+tx(208,84,'H⁺-ATPase'))+g('ae1',220,'bot',ar('h',220,112,220,150,'#e8873a')+tx(220,106,'AE1 HCO₃⁻'))+g('pendrin',298,'top',ar('bb',298,72,298,20,'#e8873a')+tx(298,84,'Pendrin'))+g('hatpb',298,'bot',ar('bb',298,112,298,150,'#e05a47')+tx(298,106,'H⁺-ATPase'))+'</svg><p style="font-size:11px;color:var(--mu)">Tap a channel. Arrow weight still shows live activity. A minus sign blocks. A plus sign supports.<br><span id="cellro"></span></p>';
+}
+function render(){let h='';
+document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t==tab));
+if(tab==1)h='<div class="gr">'+OUT.map(o=>`<div id="d_${o[0]}">${o[1]}<b>–</b>${o[2]}</div>`).join('')+'</div><canvas id="sk2" width="360" height="70" style="width:100%;height:70px"></canvas><p style="color:var(--mu);font-size:11px">Blue: GFR. Green: urine output. 1 s ≈ '+SPD+' min of simulated time; body Na⁺, K⁺, water and HCO₃⁻ shift as balance changes.</p>';
+else if(tab==3)h=disHTML();else if(tab==2)h='<h3>Combine drugs</h3>'+Object.keys(DR).map(dsl).join('')+'<h3>Hormones and intake</h3>'+sl('S','adh','ADH / V2 (above 1 = desmopressin)',0,3,.05)+sl('S','ald','Aldosterone (× normal)',0,3,.05)+sl('S','ang','Angiotensin II (× normal)',0,2.5,.05)+sl('S','fl','Fluid intake (L/day)',0,6,.1);
+else if(sel=='kid'){const q=KN[kp];h=`<h3>${q?q[0]:'External and internal kidney'}</h3><p>${q?q[1]:'Tap a structure. Drag to rotate. Cut-away exposes pyramids and pelvis.'}</p><button id="cutb">${cut?'Hide':'Show'} cut-away</button> <button id="ent">Enter nephron</button>`}
+else{const q=SEG[sel];h=`<h3>${q.n}</h3><p><b>Anatomy.</b> ${q.an}</p>`+mem(sel)+`<p><b>Electrolytes.</b> ${q.el}</p><p><b>Pharmacology.</b> ${q.ph}</p>`;
+if(sel=='glo')h+='<div class="bx" id="sk"></div>'+sl('S','Ra','Afferent resistance (×)',.4,3,.05)+sl('S','Re','Efferent resistance (×)',.4,3,.05)+sl('S','PBS','Bowman’s space pressure (mmHg)',10,40,1)+sl('S','Kf','Filtration coefficient Kf (×)',.2,1.3,.05)+sl('S','MAP','Mean arterial pressure (mmHg)',50,140,1)+sl('S','ang','Angiotensin II (×)',0,2.5,.05);
+if(sel=='pct')h+=sl('S','glu','Plasma glucose (mmol/L)',3,30,.5);
+if(sel=='cd')h+=sl('S','adh','ADH / V2 (above 1 = desmopressin)',0,3,.05)+sl('S','ald','Aldosterone (×)',0,3,.05)+sl('S','fl','Fluid intake (L/day)',0,6,.1);
+h+=q.dr.map(dsl).join('')}
+$('#c').innerHTML=h}
+let H1=[],H2=[];
+function upd(){const o=O,v={...o,ffp:o.ff*100,vh:o.V*60,ug:o.uG<1?'neg':o.uG.toFixed(0)+' mmol/L',acc:B.acc,ex:B.ua.toFixed(0)+' / '+B.uk.toFixed(0)};
+OUT.forEach(([k,,,d])=>{const e=$('#d_'+k);if(!e)return;const x=v[k];e.firstElementChild.textContent=typeof x=='number'?x.toFixed(d):x;const r=RG[k];e.className=r&&(x<r[0]||x>r[1])?'w':''});
+$('#hud').innerHTML=`GFR ${o.g.toFixed(0)} mL/min · urine ${(o.V*60).toFixed(0)} mL/h<br>Uosm ${o.uo.toFixed(0)} · pH ${o.ph.toFixed(1)} · Na ${o.Na.toFixed(0)} K ${o.Ks.toFixed(1)}`;
+$('#tf').style.height=B.acc/5+'%';const q=cl((o.uo-50)/950,0,1),c=(a,b)=>Math.round(a+(b-a)*q);$('#tf').style.background=`rgb(${c(244,196)},${c(241,130)},${c(197,0)})`;
+const sk=$('#sk');if(sk)sk.innerHTML=`NFP = P<sub>GC</sub> − P<sub>BS</sub> − π<sub>GC</sub> + π<sub>BS</sub><br><b>${o.pgc.toFixed(0)} − ${S.PBS} − ${o.pi.toFixed(0)} + 0 = ${o.nfp.toFixed(1)} mmHg</b><br>GFR = K<sub>f</sub> × NFP = ${o.g.toFixed(0)} mL/min · RPF ${o.rpf.toFixed(0)} · FF ${(o.ff*100).toFixed(0)}%<br>Afferent R ${o.Ra.toFixed(2)} · efferent R ${o.Re.toFixed(2)} (× normal, includes feedback)`;
+const cs=$('#cellsv');if(cs){const A={enac:cl((.4+.6*o.act)*(1-.85*D.amil),0,2),k:cl(o.kF/.125,0,3),w:o.pm/.9615,h:cl(o.nae/.049,0,3),bb:cl(.3+o.bic*8,0,2.5)};A.pump=A.enac;cs.querySelectorAll('.a').forEach(e=>{const v=A[e.dataset.m];e.style.opacity=.12+.88*Math.min(1,v);e.style.strokeWidth=.5+2*v;e.style.animationDuration=1.2/Math.max(.15,v)+'s'});$('#cellro').textContent=`ENaC ×${A.enac.toFixed(2)} · K⁺ secretion ×${A.k.toFixed(2)} · AQP2 ×${A.w.toFixed(2)} · α-IC H⁺ ×${A.h.toFixed(2)} · pendrin ×${A.bb.toFixed(2)}`}
+H1.push(o.g);H2.push(o.V*60);if(H1.length>120){H1.shift();H2.shift()}
+const c2=$('#sk2');if(c2){const x=c2.getContext('2d');x.clearRect(0,0,360,70);[[H1,200,'#3aa0ff'],[H2,1500,'#3ecf8e']].forEach(([h,m,col])=>{x.strokeStyle=col;x.beginPath();h.forEach((y,i)=>{const py=68-cl(y/m,0,1)*66;i?x.lineTo(i*3,py):x.moveTo(0,py)});x.stroke()})}}
+/* ---------- interaction ---------- */
+let zoom=1,pinch=null,suppressPick=0,liveZoom=0,snap=null,voiceOn=true,enz=null,hit=null;
+try{voiceOn=localStorage.getItem('nx-voice')!=='0'}catch(e){}
+const zL=new T.Vector3(),zP=new T.Vector3(),zA=new T.Vector3(),zB=new T.Vector3();
+function frameZoom(){
+const f=FOC[sel],z=cl(zoom,.42,2.5);
+zL.set(f[0][0],f[0][1],f[0][2]);zP.set(f[1][0],f[1][1],f[1][2]);
+if(sel!=='all'&&sel!=='kid'&&z>1){const u=cl((z-1)/.85,0,1),a=FOC.all;zA.set(a[0][0],a[0][1],a[0][2]);zB.set(a[1][0],a[1][1],a[1][2]);zL.lerp(zA,u);zP.lerp(zB,u)}
+else{zA.set(f[1][0]-f[0][0],f[1][1]-f[0][1],f[1][2]-f[0][2]).multiplyScalar(z);zP.copy(zL).add(zA)}
+tl.copy(zL);tp.copy(zP)}
+function fingerD(t){const a=t[0],b=t[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+function go(id,speak){sel=id;enz=null;hit=null;tab=0;zoom=1;if(id==='kid')cut=true;frameZoom();document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.g==id));hl();render();if(speak&&FULL[id])say(FULL[id])}
+$('#nv').innerHTML=NV.map(([k,l])=>`<button data-g="${k}">${l}</button>`).join('');
+$('#nv').onclick=e=>{if(e.target.dataset.g)go(e.target.dataset.g,true)};
+$('#tabs').onclick=e=>{if(e.target.dataset.t){tab=+e.target.dataset.t;render()}};
+$('#c').onclick=e=>{const z=e.target.closest&&e.target.closest('[data-enz]');if(z){const id=z.getAttribute('data-enz');hit=null;enz=enz===id?null:id;render();if(enz&&EZ[id])say(EZ[id].say);return}if(e.target.id=='cutb'){cut=!cut;hl();render()}if(e.target.id=='ent')go('all');const i=e.target.dataset.i;if(i!==undefined)applyDis(+i)};
+const SITE={loop:['loop','nkcc2','Furosemide','−'],thz:['dct','ncc','Thiazide','−'],cai:['pct','ca','Acetazolamide','−'],sglt:['pct','sglt','Gliflozin','−'],amil:['cd','enac','Amiloride','−'],mra:['cd','enac','Spironolactone','−'],tolv:['cd','aqp2','Tolvaptan','−'],mann:['loop',null],acei:['glo','at2','ACE inhibitor','−'],nsaid:['glo','pg','NSAID','−'],adh:['cd','aqp2','ADH','+'],ald:['cd','enac','Aldosterone','+'],ang:['glo','at2','Angiotensin II','+']};
+function aim(k){const s=SITE[k];if(!s)return;sel=s[0];enz=s[1]||null;hit=s[2]?{id:s[1],n:s[2],s:s[3]}:null;zoom=1;frameZoom();liveZoom=1;document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.g==sel));hl()}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;(t.dataset.o=='S'?S:D)[k]=+t.value;const b=$('#v'+t.dataset.o+k);if(b)b.textContent=t.dataset.o=='D'?Math.round(t.value*100)+'%':t.value;aim(k)});
+$('#rs').onclick=()=>{dis=0;S={...S0};D={...D0};B=newB();H1=[];H2=[];render();if(window.speechSynthesis)speechSynthesis.cancel()};
+$('#sp').onclick=e=>{SPD=SPD==1?2:SPD==2?5:SPD==5?20:1;e.target.textContent='×'+SPD;if(tab==1)render()};
+const SN={Ra:'Afferent resistance',Re:'Efferent resistance',Kf:'Filtration coefficient',PBS:"Bowman's capsule pressure",MAP:'Blood pressure',ang:'Angiotensin II',ald:'Aldosterone',adh:'ADH',glu:'Plasma glucose',fl:'Fluid intake',loop:'Furosemide',thz:'Thiazide',cai:'Acetazolamide',sglt:'SGLT2 inhibitor',amil:'Amiloride',mra:'Spironolactone',tolv:'Tolvaptan',mann:'Mannitol',acei:'ACE inhibitor',nsaid:'NSAID'};
+function say(text){if(!voiceOn||!text||!window.speechSynthesis)return;const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;u.lang='en-GB';const vs=s.getVoices(),v=vs.find(x=>x.lang==='en-GB')||vs.find(x=>x.lang&&x.lang.startsWith('en'));if(v)u.voice=v;s.speak(u)}
+function facts(prev,now){const L=[],add=s=>{if(L.length<4)L.push(s)};
+if(Math.abs(now.g-prev.g)>=8)add(now.g<prev.g?`GFR falls to ${now.g.toFixed(0)}`:`GFR rises to ${now.g.toFixed(0)}`);
+const vr=now.V/Math.max(prev.V,1e-6),vh=now.V*60;
+if(vr>=1.35)add(`urine output rises to ${vh.toFixed(0)} millilitres per hour`);
+else if(vr<=.75)add(`urine output falls to ${vh.toFixed(0)} millilitres per hour`);
+if(now.uG>=5&&prev.uG<1)add('glucose appears in the urine');
+if(now.ph>=7.1&&prev.ph<6.8)add('the urine becomes alkaline');
+else if(now.ph<5.2&&prev.ph>=5.8)add('the urine is more acid');
+if(now.uo<250&&prev.uo>=300)add('the urine is dilute');
+else if(now.uo>700&&prev.uo<=500)add('the urine is more concentrated');
+else if(Math.abs(now.uo-prev.uo)>=150)add(`urine osmolality is ${now.uo.toFixed(0)}`);
+if(now.kE>prev.kE*1.35&&now.kE>iK*1.15)add('potassium loss increases');
+else if(now.kE<prev.kE*.7)add('potassium loss falls');
+if(now.NaE>prev.NaE*1.4)add('sodium loss increases');
+return L}
+const FULL={glo:'Glomerulus',pct:'Proximal convoluted tubule',loop:'Loop of Henle',dct:'Distal convoluted tubule',cd:'Collecting duct'};
+const MECH={loop:'It blocks NKCC2 in the thick ascending limb, so sodium, potassium and chloride stay in the lumen and the medullary gradient falls.',thz:'It blocks NCC in the distal convoluted tubule, so more sodium is delivered to the collecting duct.',cai:'It blocks carbonic anhydrase in the proximal tubule, so bicarbonate is lost in the urine.',sglt:'It blocks SGLT2 in the proximal tubule, so glucose stays in the lumen and pulls water with it.',amil:'It blocks ENaC in the collecting duct, so less sodium is reabsorbed and less potassium is secreted.',mra:'It blocks the aldosterone receptor, so the collecting duct reabsorbs less sodium and secretes less potassium and hydrogen.',tolv:'It blocks the V2 receptor, so aquaporin-2 is not inserted and water stays in the lumen.',mann:'It is filtered and not reabsorbed, so it holds water in the tubule.',acei:'It lowers angiotensin II, the efferent arteriole dilates, and glomerular pressure falls.',nsaid:'It removes prostaglandin dilation of the afferent arteriole, so renal blood flow and GFR fall.',adh:'It changes aquaporin-2 in the collecting duct, and with it free-water reabsorption.',ald:'It changes sodium reabsorption and potassium and hydrogen secretion in the collecting duct.',ang:'It constricts the efferent arteriole and raises glomerular capillary pressure.',Ra:'It changes blood flow into the glomerular capillaries.',Re:'It changes pressure inside the glomerular capillaries.',Kf:'It changes how much filtrate is formed at a given net filtration pressure.',PBS:'Pressure in Bowman space opposes filtration.',MAP:'Arterial pressure changes renal blood flow.',glu:'The filtered glucose load changes.',fl:'Water intake changes external balance.'};
+function controlLine(el,was){const k=el.dataset.k,v=+el.value,name=SN[k]||k,mech=MECH[k]||'';
+if(el.dataset.o==='D'){const pct=Math.round(v*100),dir=v>=+was?'increased':'decreased';return `${name} ${dir} to ${pct} percent. ${mech}`}
+if(k==='MAP'||k==='PBS')return `${name} set to ${Math.round(v)} millimetres of mercury. ${mech}`;
+if(k==='glu')return `Plasma glucose set to ${v} millimoles per litre. ${mech}`;
+if(k==='fl')return `Fluid intake set to ${v} litres a day. ${mech}`;
+return `${name} set to ${v}. ${mech}`}
+function speakChange(prev,el){if(!prev||!el)return;const was=el.dataset.was;if(was!=null&&Math.abs(+el.value-+was)<1e-9)return;const L=facts(prev,calc());say(controlLine(el,was==null?el.value:was)+(L.length?' '+L.join('. ')+'.':''))}
+function speakDisease(prev,i){const L=facts(prev,calc());if(i===0&&!L.length)return;say(DIS[i][0]+'. '+DIS[i][1]+(L.length?' '+L.join('. ')+'.':''))}
+const vx=$('#vx');
+function paintVoice(){vx.classList.toggle('on',voiceOn);vx.textContent=voiceOn?'Voice':'Muted'}
+paintVoice();
+vx.onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem('nx-voice',voiceOn?'1':'0')}catch(e){}paintVoice();if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();else say('Voice on.')};
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matches('input[type=range]')){snap=O;e.target.dataset.was=e.target.value;aim(e.target.dataset.k)}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.k)return;if(SITE[t.dataset.k]){aim(t.dataset.k);if(tab===0)render()}speakChange(snap,t);snap=calc()},true);
+const rc=new T.Raycaster(),pt=new T.Vector2();
+function pick(e){const r=cv.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(pt,cam);
+const hs=rc.intersectObjects(sel=='kid'?ks:nm).filter(h=>!(sel=='kid'&&cut&&h.point.z>0&&/capsule|cortex/.test(h.object.userData.id))),h=hs.find(h=>h.object.userData.id!='capsule')||hs[0];
+if(!h)return;const id=h.object.userData.id;if(sel=='kid'){kp=id;tab=0;hl();render();if(KN[id])say(KN[id][0])}else go(id,true)}
+cv.onpointerdown=e=>{if(pinch||suppressPick){dr=0;return}dr=[e.clientX,e.clientY,0]};
+cv.onpointermove=e=>{if(pinch){dr=0;return}if(!dr)return;const dx=e.clientX-dr[0];dr[2]+=Math.abs(dx)+Math.abs(e.clientY-dr[1]);if(sel=='kid')K.rotation.y+=dx*.012;dr[0]=e.clientX;dr[1]=e.clientY};
+cv.onpointerup=e=>{if(suppressPick){suppressPick=0;dr=0;return}if(dr&&dr[2]<6)pick(e);dr=0};
+function endZoom(){if(sel!=='kid'&&sel!=='all'&&zoom>=1.6){sel='all';enz=null;hit=null;zoom=1;document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.g==='all'));frameZoom();liveZoom=1;hl();render()}}
+cv.addEventListener('touchstart',e=>{if(e.touches.length>=2){suppressPick=1;dr=0;pinch={d:fingerD(e.touches),zoom}}},{passive:true});
+cv.addEventListener('touchmove',e=>{if(e.touches.length>=2&&pinch){e.preventDefault();suppressPick=1;zoom=cl(pinch.zoom*Math.pow(pinch.d/Math.max(fingerD(e.touches),1),1.6),.42,2.5);frameZoom();liveZoom=1;if(sel!=='kid')hl()}},{passive:false});
+cv.addEventListener('touchend',e=>{if(e.touches.length<2){pinch=null;endZoom()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=cl(zoom*(e.deltaY>0?1.12:.9),.42,2.5);frameZoom();if(sel!=='kid')hl();endZoom()},{passive:false});
+const lead=$('#lead'),labs=$('#labs'),tagP=new T.Vector3();
+function makeTag(text){const el=document.createElement('span');el.textContent=text;labs.appendChild(el);const ln=document.createElementNS('http://www.w3.org/2000/svg','line');lead.appendChild(ln);return {el,ln}}
+const TAGS=[
+['Afferent',V3(-8.05,5.85,0),-18,-26],
+['Glomerulus',V3(-6.15,4.15,0),-46,6],
+['Efferent',V3(-4.15,5.6,0),22,-24],
+['Macula',mac.clone(),-36,20],
+['PCT',V3(-4.35,3.05,0),-28,22],
+['Loop of Henle',V3(-2.15,-4.35,0),36,16],
+['DCT',V3(-.2,3.25,0),8,-28],
+['Collecting duct',V3(2.45,-.2,0),34,0]
+].map(([t,p,ox,oy])=>Object.assign(makeTag(t),{p,ox,oy,kid:0}));
+const FIGS=[
+['nhe3','pct','NHE3',-5.05,3.32,0,-40,-14],
+['sglt','pct','SGLT2',-4.25,3.62,0,34,-18],
+['ca','pct','CA',-3.55,3.18,0,32,18],
+['nak','pct','Na/K ATPase',-3.05,3.48,0,-28,24],
+['aqp1','loop','AQP1',-2.5,0.4,0,-42,0],
+['nkcc2','loop','NKCC2',-1.75,1.3,0,40,-12],
+['romk','loop','ROMK',-3.4,2.12,0,8,-26],
+['clc','loop','ClC-Kb',-5.6,2.25,0,-36,8],
+['ncc','dct','NCC',-0.55,3.05,0,-34,-8],
+['trpv5','dct','TRPV5',0.45,3.32,0,8,-28],
+['trpm6','dct','TRPM6',0.95,2.95,0,36,10],
+['pg','glo','Prostaglandins',-7.85,5.55,0,-28,-22],
+['at2','glo','Angiotensin II',-4.25,5.5,0,30,-20],
+['enac','cd','ENaC',2.1,2.35,0,-40,-8],
+['romkcd','cd','ROMK',2.22,0.55,0,42,-6],
+['aqp2','cd','AQP2',2.2,-1.45,0,-40,6],
+['hatp','cd','H⁺ ATPase',2.16,-3.25,0,42,8]
+].map(([id,seg,name,x,y,z,ox,oy])=>{const tag=makeTag(name);tag.el.className='ez';tag.el.dataset.enz=id;tag.id=id;tag.seg=seg;tag.name=name;tag.p=V3(x,y,z);tag.ox=ox;tag.oy=oy;tag.el.addEventListener('click',ev=>{ev.stopPropagation();hit=null;enz=enz===id?null:id;render();if(enz&&EZ[id])say(EZ[id].say)});return tag});
+let KT=[];
+function buildKidneyTags(){KT.forEach(t=>{t.el.remove();t.ln.remove()});KT=[];
+const names={capsule:'Capsule',cortex:'Cortex',medulla:'Pyramid',pelvis:'Pelvis',ureter:'Ureter',artery:'Artery',vein:'Vein'},grp={};
+K.updateWorldMatrix(true,true);
+ks.forEach(m=>{const id=m.userData.id;if(!names[id]||!m.geometry)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new T.Vector3()).applyMatrix4(m.matrixWorld);(grp[id]||(grp[id]=[])).push(c)});
+const ids=Object.keys(grp);if(!ids.length)return;
+const mid=new T.Vector3();let n=0;ids.forEach(id=>grp[id].forEach(c=>{mid.add(c);n++}));mid.multiplyScalar(1/n);
+ids.forEach(id=>{const pts=grp[id];const edge=id==='capsule'||id==='cortex'||id==='medulla';
+const c=edge?pts.reduce((b,p)=>p.distanceToSquared(mid)>b.distanceToSquared(mid)?p:b):pts.reduce((a,p)=>a.add(p),new T.Vector3()).multiplyScalar(1/pts.length);
+const local=K.worldToLocal(c.clone()),lm=K.worldToLocal(mid.clone()),away=local.clone().sub(lm);
+if(away.lengthSq()<1e-8)away.set(0,1,0);away.normalize();
+const tag=makeTag(names[id]);tag.p=local;tag.q=local.clone().addScaledVector(away,1.1);tag.kid=1;KT.push(tag)})}
+const tagQ=new T.Vector3();
+function placeList(list){const w=cv.clientWidth,h=cv.clientHeight;
+if(list.some(t=>t.kid))K.updateWorldMatrix(true,false);
+list.forEach(tag=>{tagP.copy(tag.p);if(tag.kid)tagP.applyMatrix4(K.matrixWorld);tagP.project(cam);
+const behind=tagP.z>1,x=(tagP.x*.5+.5)*w,y=(-tagP.y*.5+.5)*h;let lx,ly;
+if(tag.kid){tagQ.copy(tag.q).applyMatrix4(K.matrixWorld).project(cam);const qx=(tagQ.x*.5+.5)*w,qy=(-tagQ.y*.5+.5)*h;let dx=qx-x,dy=qy-y,len=Math.hypot(dx,dy)||1;lx=x+dx/len*46;ly=y+dy/len*32}
+else{lx=x+tag.ox;ly=y+tag.oy}
+lx=cl(lx,36,w-36);ly=cl(ly,14,h-14);
+const vis=!behind&&x>-80&&x<w+80&&y>-80&&y<h+80;
+tag.el.style.display=tag.ln.style.display=vis?'':'none';
+if(!vis)return;
+tag.el.style.left=lx+'px';tag.el.style.top=ly+'px';
+tag.ln.setAttribute('x1',x);tag.ln.setAttribute('y1',y);tag.ln.setAttribute('x2',lx);tag.ln.setAttribute('y2',ly)})}
+function placeTags(){const w=cv.clientWidth,h=cv.clientHeight,box=`0 0 ${w} ${h}`;
+if(lead.getAttribute('viewBox')!==box){lead.setAttribute('viewBox',box);lead.setAttribute('width',w);lead.setAttribute('height',h)}
+const showFig=sel!=='kid'&&sel!=='all'&&zoom<1.6,neph=sel!=='kid';
+lead.style.display=labs.style.display='';
+TAGS.forEach(t=>{t.el.style.display=t.ln.style.display=neph&&!showFig?'':'none'});
+KT.forEach(t=>{t.el.style.display=t.ln.style.display=neph?'none':''});
+if(!showFig&&neph)placeList(TAGS);else if(!neph)placeList(KT);
+FIGS.forEach(tag=>{const show=showFig&&tag.seg===sel;if(!show){tag.el.style.display=tag.ln.style.display='none';return}
+tagP.copy(tag.p).project(cam);const behind=tagP.z>1,x=(tagP.x*.5+.5)*w,y=(-tagP.y*.5+.5)*h;
+let lx=cl(x+tag.ox,40,w-40),ly=cl(y+tag.oy,16,h-16);
+const vis=!behind&&x>-60&&x<w+60&&y>-60&&y<h+60;
+tag.el.style.display=tag.ln.style.display=vis?'':'none';if(!vis)return;
+const drugs=(hit&&hit.id===tag.id)?[hit]:(enz===tag.id&&EZ[tag.id]?EZ[tag.id].drugs:[]);
+const html=tag.name+(drugs.length?drugs.map(d=>`<i class="${d.s==='−'?'m':'p'}">${d.n} ${d.s}</i>`).join(''):'');
+if(tag.el.dataset.h!==html){tag.el.innerHTML=html;tag.el.dataset.h=html}
+tag.el.classList.toggle('on',enz===tag.id);
+tag.el.style.left=lx+'px';tag.el.style.top=ly+'px';
+tag.ln.setAttribute('x1',x);tag.ln.setAttribute('y1',y);tag.ln.setAttribute('x2',lx);tag.ln.setAttribute('y2',ly);
+tag.ln.setAttribute('stroke',enz===tag.id?'#8fe0d2':'#b7c6d0')})}
+buildKidneyTags();
+/* ---------- main loop ---------- */
+let last=performance.now(),lu=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;
+O=calc();step(O,dt*SPD);if(liveZoom){cam.position.copy(tp);look.copy(tl);liveZoom=0}else{cam.position.lerp(tp,.08);look.lerp(tl,.08)}if(sel=='kid'&&!dr&&!cut)K.rotation.y+=dt*.25;anim(dt,O);cam.lookAt(look);placeTags();R.render(sc,cam);if(t-lu>250){lu=t;upd()}}
+O=calc();go('all');requestAnimationFrame(loop);
+</script></body></html>

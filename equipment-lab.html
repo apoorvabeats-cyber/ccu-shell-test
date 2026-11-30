@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>ICU equipment lab</title>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
+</script>
+<style>
+:root{--bg:#101418;--fg:#f3efe6;--muted:#b7b1a4;--line:rgba(243,239,230,.16);--cool:#7fd4e6;--warm:#e2b48a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Figtree,ui-sans-serif,sans-serif;height:100%}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px 0}
+header h1{font-family:Fraunces,Georgia,serif;font-weight:520;font-size:22px;margin:0;letter-spacing:-.03em}
+header a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#102028}
+.lab{display:grid;grid-template-columns:minmax(180px,230px) minmax(0,1fr) minmax(190px,260px);grid-template-rows:minmax(0,1fr) auto;height:calc(100dvh - 58px);gap:8px;padding:8px}
+.col{overflow:auto;background:#0c1218;border:1px solid var(--line);border-radius:16px;padding:8px}
+.col h2{margin:8px 8px 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--warm);font-weight:650}
+.col button{display:block;width:100%;text-align:left;border:0;border-radius:12px;background:transparent;min-height:42px;padding:8px 10px;color:var(--fg)}
+.col button.on{background:#1a2430;box-shadow:inset 0 0 0 1px var(--warm)}
+.col button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.stage{position:relative;min-width:0;background:radial-gradient(ellipse at 50% 42%, #1a242e 0%, #101418 68%);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.stage canvas{width:100%;height:100%;display:block;touch-action:none}
+#ett-status{position:absolute;left:16px;right:16px;top:42%;margin:0;text-align:center;line-height:1.45;z-index:2;color:var(--fg)}
+#ett-status.bad{color:var(--warm)}
+.dock{grid-column:2;display:flex;gap:8px;overflow:auto;padding:0 2px 6px}
+.dock button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#102028}
+.dock button.on{border-color:var(--warm);color:#fff8ee}
+#readout b{display:block;font-family:Fraunces,Georgia,serif;font-weight:520;font-size:22px;letter-spacing:-.03em;margin:8px}
+#readout p{margin:0 8px 10px;line-height:1.4;color:#d9d3c8}
+.fine{margin:8px;color:var(--muted);font-size:12px;line-height:1.4}
+#quiz button.wrong{border-color:#d98a7a;color:#f3c6bb}
+#quiz small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+#quiz #qfb{margin:8px 0;line-height:1.45}
+#quiz #qnext{border-color:var(--warm);color:#fff8ee}
+@media(max-width:800px){
+  .lab{grid-template-columns:1fr;grid-template-rows:auto minmax(48dvh,56dvh) auto auto;height:auto}
+  .cats{display:flex;gap:6px;overflow:auto;max-height:none}
+  .cats h2,.parts h2{flex:none}
+  .cats button,.parts button{flex:none;width:auto;white-space:nowrap}
+  .stage{height:52dvh}
+  .dock{grid-column:1}
+  .parts{max-height:24dvh}
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="osce.html?mode=kit&v=20261103e">Instruments</a>
+  <h1>ICU equipment lab</h1>
+</header>
+<div class="lab">
+  <nav class="col cats" id="cats" aria-label="Instruments"></nav>
+  <div class="stage"><canvas id="view" aria-label="Rotatable 3D instrument. Drag to turn. Pinch to zoom. Tap a part."></canvas><p id="ett-status" hidden></p></div>
+  <aside class="col parts" id="parts" aria-label="Components"></aside>
+  <div class="dock" id="dock"></div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const CATS = [["airway","Airway"],["oxygen","Oxygen"],["access","Access"],["gi","Gastrointestinal"],["support","Support"]];
+const ITEMS = [
+  {id:"ett", cat:"airway", name:"Endotracheal tube", note:"Cuffed adult tube"},
+  {id:"lma", cat:"airway", name:"Laryngeal mask airway", note:"Supraglottic airway"},
+  {id:"bvm", cat:"airway", name:"Bag-valve mask", note:"Self-inflating resuscitator"},
+  {id:"dl", cat:"airway", name:"Direct laryngoscope", note:"Handle and blade"},
+  {id:"vl", cat:"airway", name:"Video laryngoscope", note:"Screen and blade"},
+  {id:"hfnc", cat:"oxygen", name:"High-flow nasal cannula", note:"Heated humidified oxygen"},
+  {id:"niv", cat:"oxygen", name:"NIV full-face mask", note:"CPAP or non-invasive ventilation"},
+  {id:"nrb", cat:"oxygen", name:"Non-rebreather mask", note:"Reservoir bag"},
+  {id:"omask", cat:"oxygen", name:"Oxygen mask", note:"Face mask"},
+  {id:"o2kit", cat:"oxygen", name:"Oxygen therapy kit", note:"Oxygen delivery set"},
+  {id:"o2tube", cat:"oxygen", name:"Oxygen tubing", note:"Flowmeter to the mask"},
+  {id:"cvc", cat:"access", name:"Central venous catheter", note:"Triple lumen"},
+  {id:"dialysis", cat:"access", name:"Dialysis catheter", note:"Access for renal replacement"},
+  {id:"art", cat:"access", name:"Arterial line", note:"Continuous blood pressure"},
+  {id:"pac", cat:"access", name:"Swan-Ganz catheter", note:"Pulmonary artery catheter"},
+  {id:"ng", cat:"access", name:"Nasogastric tube", note:"Nose to the stomach"},
+  {id:"sb", cat:"gi", name:"Sengstaken-Blakemore tube", note:"Balloon tamponade"},
+  {id:"chest", cat:"support", name:"Chest drainage system", note:"Underwater seal"},
+  {id:"defib", cat:"support", name:"Defibrillator", note:"Pads and setup"}
+];
+
+const canvas = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 1.75));
+renderer.setClearColor(0x101418, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xf7f1e6, 0x1b140f, 0.85));
+const key = new THREE.DirectionalLight(0xfff8ee, 2.4);
+key.position.set(4, 6, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xb7e4f2, 1.1);
+rim.position.set(-5, 2, -4);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xf3efe6, 0.45);
+fill.position.set(0, 2, -5);
+scene.add(fill);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.02, 80);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.autoRotate = false;
+controls.autoRotateSpeed = 1.15;
+controls.minDistance = 0.45;
+controls.maxDistance = 14;
+const root = new THREE.Group();
+scene.add(root);
+const ray = new THREE.Raycaster();
+const parts = [];
+let currentId = "ett";
+let realModel = false;
+let modelToken = 0;
+const REAL = {
+  ett: {url:"assets/models/ETT.glb", label:"Endotracheal tube", text:"A cuffed tube placed through the vocal cords into the trachea, to protect the airway and ventilate the patient."},
+  lma: {url:"assets/models/LMA.glb", label:"Laryngeal mask airway", text:"A supraglottic airway. The mask sits over the larynx, and the tube joins the breathing circuit."},
+  bvm: {url:"assets/models/BVM.glb", label:"Bag-valve mask", text:"A self-inflating bag, a valve, and a mask, used to ventilate a patient by hand."},
+  dl: {url:"assets/models/Laryngoscope.glb", label:"Direct laryngoscope", text:"A handle and blade used to lift the tongue and see the vocal cords."},
+  vl: {url:"assets/models/VL.glb", label:"Video laryngoscope", text:"A blade with a camera and a screen, used to see the glottis without a direct line of sight."},
+  hfnc: {url:"assets/models/HFNC.glb", label:"High-flow nasal cannula", text:"Soft nasal prongs that deliver heated, humidified oxygen at a high flow."},
+  niv: {url:"assets/models/NIV.glb", label:"NIV full-face mask", text:"A mask that seals over the nose and mouth for CPAP or non-invasive ventilation."},
+  nrb: {url:"assets/models/NRBM.glb", label:"Non-rebreather mask", text:"A face mask with a reservoir bag, used to give a high concentration of oxygen."},
+  omask: {url:"assets/models/OMASK.glb", label:"Oxygen mask", text:"A mask over the nose and mouth that raises the oxygen the patient breathes."},
+  o2kit: {url:"assets/models/O2KIT.glb", label:"Oxygen therapy kit", text:"The set of pieces used to give controlled oxygen."},
+  o2tube: {url:"assets/models/O2TUBE.glb", label:"Oxygen tubing", text:"The tube that carries oxygen from the flowmeter to the mask or cannula."},
+  cvc: {url:"assets/models/CVC.glb", label:"Central venous catheter", text:"A triple-lumen catheter placed in a large vein for drugs, fluids, and central venous pressure."},
+  dialysis: {url:"assets/models/DIALYSIS.glb", label:"Dialysis catheter", text:"A wide double-lumen catheter used for renal replacement therapy."},
+  art: {url:"assets/models/ARTLINE.glb", label:"Arterial line", text:"A cannula placed in an artery, usually the radial artery, for continuous blood pressure and arterial blood samples."},
+  pac: {url:"assets/models/SWANGANZ.glb", label:"Swan-Ganz catheter", text:"A pulmonary artery catheter. The balloon is floated through the right heart into the pulmonary artery to measure pressures and cardiac output."},
+  ng: {url:"assets/models/NGTUBE.glb", label:"Nasogastric tube", text:"A tube passed through the nose into the stomach, to drain the stomach or to give feed and medicine."},
+  sb: {url:"assets/models/SBTUBE.glb", label:"Sengstaken-Blakemore tube", text:"A tube with a gastric balloon and an oesophageal balloon, used to compress bleeding varices. Inflate the gastric balloon only after the position is confirmed."},
+  chest: {url:"assets/models/CHEST.glb", label:"Chest drainage system", text:"An underwater seal that drains air or fluid from the pleural space."},
+  defib: {url:"assets/models/DEFIB.glb", label:"Defibrillator", text:"Pads placed on the chest to read the rhythm and deliver a shock."}
+};
+const QUIZ = {
+  ett:[
+    {"name":"Endotracheal tube","use":"The tube is the airway. A stylet shapes it. A bougie is the thin introducer for a poor view, and the tube is then railroaded over it.","check":"Do not force a tube that will not pass over the bougie. Cuff pressure sits around 20 to 30 centimetres of water, and carbon dioxide still confirms the trachea.","u":"Secures and protects the airway so the patient can be ventilated","k":"Do not force it. Cuff 20 to 30 cm of water, and confirm with carbon dioxide"},
+    {"name":"Waveform capnography","use":"Waveform capnography is the continuous trace of exhaled carbon dioxide. A sustained wave means the tube is in the airway, and then it monitors ventilation.","check":"No wave after a few breaths means the tube is not in the trachea until proved otherwise. Do not wait for a chest film to remove an oesophageal tube.","u":"Continuous trace of exhaled carbon dioxide that confirms the tube and monitors ventilation","k":"No wave after a few breaths means the tube is not in the trachea"}
+  ],
+  lma:[
+    {"name":"Laryngeal mask airway","use":"A laryngeal mask is a supraglottic airway. It is a rescue when intubation fails or bag-mask ventilation is difficult, and it lets you oxygenate while you decide the next step.","check":"It does not protect the lungs from aspiration. Confirm it with a capnography waveform and chest rise, check the seal, and plan the next step: a definitive airway, or waking the patient.","u":"Rescue airway when intubation or bag-mask ventilation fails","k":"It does not protect against aspiration. Confirm with capnography"}
+  ],
+  bvm:[
+    {"name":"Bag-valve mask","use":"The bag and mask oxygenate and ventilate a patient who is not breathing well, and they preoxygenate the patient before intubation.","check":"Use two people, a jaw thrust, and an oral airway if the tongue is in the way. Squeeze only enough to see the chest rise.","u":"Oxygenates and ventilates by hand, and preoxygenates before intubation","k":"Two people, jaw thrust, oral airway. Squeeze only until the chest rises"}
+  ],
+  dl:[
+    {"name":"Direct laryngoscope","use":"It is used to see the vocal cords so the tube is passed under vision.","check":"Seeing the cords is not the final check. A sustained waveform of exhaled carbon dioxide confirms the tube is in the trachea.","u":"Shows the vocal cords so the tube passes under vision","k":"Seeing the cords is not the final check. Confirm with a capnography waveform"}
+  ],
+  vl:[
+    {"name":"Video laryngoscope","use":"A video laryngoscope shows the vocal cords to the whole team, without needing a direct line of sight.","check":"Seeing the cords is not the final check. A sustained waveform of exhaled carbon dioxide confirms the tube is in the trachea.","u":"Shows the vocal cords on a screen for the whole team","k":"Seeing the cords is not the final check. Confirm with a capnography waveform"}
+  ],
+  hfnc:[
+    {"name":"High-flow nasal cannula","use":"High-flow nasal oxygen is for hypoxaemia when the patient is not yet failing and is still protecting the airway.","check":"Do not use it to delay intubation in someone who is vomiting, moribund, or not protecting the airway. Set a time limit and a plan to intubate.","u":"Heated humidified oxygen for hypoxaemia in a patient who protects the airway","k":"Set a time limit and a plan to intubate. Do not use it to delay intubation"}
+  ],
+  niv:[
+    {"name":"NIV mask","use":"Mask ventilation is for a patient who is still protecting the airway, often a flare of COPD or cardiogenic oedema.","check":"Check the seal and the leak, then reassess within 1 to 2 hours: breathing rate, work of breathing, and blood gas. If the patient is not improving, or is vomiting or not protecting the airway, intubate rather than persist.","u":"Mask ventilation for a COPD flare or cardiogenic oedema in a patient who protects the airway","k":"Check the seal, then reassess within 1 to 2 hours. If no better, intubate"}
+  ],
+  nrb:[
+    {"name":"Non-rebreather mask","use":"Wall oxygen runs the mask. The reservoir raises the oxygen the patient breathes.","check":"Run it at 10 to 15 litres a minute. The bag should stay partly full. A collapsed bag means the flow is too low.","u":"High-concentration oxygen through a reservoir bag","k":"Run at 10 to 15 litres a minute. A collapsed bag means the flow is too low"}
+  ],
+  omask:[
+    {"name":"Oxygen mask","use":"A face mask raises the oxygen the patient breathes when nasal prongs are not enough.","check":"Before the patient moves, confirm the oxygen supply and that the tubing is connected.","u":"Raises the oxygen the patient breathes when nasal prongs are not enough","k":"Confirm the oxygen supply and the tubing before the patient moves"}
+  ],
+  o2kit:[
+    {"name":"Oxygen supply","use":"Wall oxygen runs the ventilator and the bag. The cylinder is the backup when the wall fails, and it is the supply you take on a transfer.","check":"Before the patient moves, confirm the cylinder has enough gas and that the regulator fits the outlet you are going to.","u":"Wall oxygen is the main supply. The cylinder is the backup and the transfer supply","k":"Check the cylinder contents and that the regulator fits the outlet"}
+  ],
+  o2tube:[
+    {"name":"Oxygen tubing","use":"The tube carries oxygen from the flowmeter to the mask or the cannula.","check":"Follow it from the flowmeter to the patient before you trust the number on the dial.","u":"Carries oxygen from the flowmeter to the mask or cannula","k":"Trace the tube from the flowmeter to the patient before trusting the dial"}
+  ],
+  cvc:[
+    {"name":"Central venous catheter","use":"A central catheter is for longer vasopressors, irritant infusions, or when no peripheral vein exists. Norepinephrine may start in a watched peripheral vein if a central line would delay it.","check":"Use ultrasound for the central vein. Never lose the wire. After a neck or subclavian attempt, look for a pneumothorax.","u":"Longer vasopressors and irritant infusions, or when no peripheral vein exists","k":"Use ultrasound, never lose the wire, and look for a pneumothorax afterwards"}
+  ],
+  dialysis:[
+    {"name":"Dialysis catheter","use":"A dialysis catheter is for renal replacement when the kidneys cannot cope: refractory acidosis, refractory potassium, fluid the lungs cannot hold, or some poisonings. Continuous therapy is for the unstable patient.","check":"The indication is the patient, not a single creatinine. This catheter is not a routine line for vasopressors. Anticoagulation of the circuit is a separate decision from anticoagulation of the patient.","u":"Renal replacement for refractory acidosis, potassium, or fluid overload","k":"The indication is the patient, not one creatinine value"}
+  ],
+  art:[
+    {"name":"Arterial line","use":"An arterial catheter gives beat-to-beat blood pressure and a source for arterial blood gases. The radial artery is the usual first site.","check":"Zero it at the phlebostatic axis and read the waveform, not only the number. A pale cold hand means the catheter comes out.","u":"Beat-to-beat blood pressure and a source for arterial blood gases","k":"Zero at the phlebostatic axis and read the waveform. A pale cold hand means remove it"}
+  ],
+  pac:[
+    {"name":"Swan-Ganz catheter","use":"A pulmonary artery catheter measures right heart and pulmonary artery pressures, the wedge pressure, cardiac output, and mixed venous saturation. It is for selected patients in shock or severe heart or lung disease when simpler measures leave the picture unclear.","check":"Inflate the balloon only to float the catheter forward and to take a wedge reading, then deflate it. Overinflation can rupture the pulmonary artery, and a catheter left wedged can infarct the lung. Watch the pressure waveform change as it advances, watch for arrhythmias, and confirm the position on a chest film.","u":"Measures pulmonary artery and wedge pressures and cardiac output in selected patients","k":"Inflate only to wedge, then deflate. A catheter left wedged can infarct the lung"}
+  ],
+  ng:[
+    {"name":"Nasogastric tube","use":"A nasogastric tube drains the stomach, or gives feed and medicines. It also decompresses the stomach in an obstruction.","check":"Do not use the tube until its position is confirmed. Test the aspirate: a pH of 5.5 or below is acceptable, and otherwise get a chest film. Listening over the stomach is not a reliable test.","u":"Drains the stomach, or gives feed and medicines","k":"Confirm position with an aspirate pH of 5.5 or below or a chest film, not by listening"}
+  ],
+  sb:[
+    {"name":"Sengstaken-Blakemore tube","use":"A Sengstaken-Blakemore tube compresses bleeding oesophageal varices when endoscopic treatment is not available or has failed. It is a bridge to definitive treatment, not a treatment in itself.","check":"Secure the airway first, usually by intubation. Confirm the tube is in the stomach on a film before inflating the gastric balloon, apply gentle traction, and keep scissors at the bedside. Remove it within 24 hours because the balloons can cause pressure necrosis.","u":"Bridge that compresses bleeding oesophageal varices","k":"Secure the airway first. Confirm gastric position on a film before inflating"}
+  ],
+  chest:[
+    {"name":"Chest drain","use":"The kit and the underwater seal drain a pneumothorax or a large pleural collection. Air and fluid can leave, and outside air cannot be sucked back in.","check":"Use the triangle of safety, and ultrasound when you are draining fluid. Never clamp a drain that is bubbling. Keep the bottle below the patient.","u":"Drains air or fluid from the pleural space, and air cannot be sucked back in","k":"Use the triangle of safety. Never clamp a bubbling drain. Keep the bottle below the patient"}
+  ],
+  defib:[
+    {"name":"Defibrillator","use":"An unsynchronised shock is for ventricular fibrillation and pulseless ventricular tachycardia. A synchronised shock is for an unstable tachycardia that still has a pulse.","check":"Sync is on when there is a pulse. Sync is off for ventricular fibrillation. Nobody is touching the patient when you shock.","u":"Unsynchronised shock for VF or pulseless VT. Synchronised shock for an unstable tachycardia with a pulse","k":"Sync off for VF, sync on when there is a pulse, and everyone clear before the shock"}
+  ]
+};
+const TWINS = {dl:["vl"], vl:["dl"], nrb:["omask"], omask:["nrb"]};
+let quizAt = 0;
+let quizStep = "use";
+let quizOpen = false;
+let quizQ = null;
+function quizPool(field, id, name, correct){
+  const here = ITEMS.filter(function(row){ return row.id===id; })[0];
+  const skip = TWINS[id] || [];
+  const same = [];
+  const other = [];
+  Object.keys(QUIZ).forEach(function(qid){
+    if(skip.indexOf(qid)>=0) return;
+    const row = ITEMS.filter(function(r){ return r.id===qid; })[0];
+    QUIZ[qid].forEach(function(item){
+      const text = item[field];
+      if(item.name===name || !text || text===correct) return;
+      ((row && here && row.cat===here.cat) ? same : other).push(text);
+    });
+  });
+  const out = [];
+  [same, other].forEach(function(group){
+    while(out.length<3 && group.length){
+      const text = group.splice(Math.floor(Math.random()*group.length),1)[0];
+      if(out.indexOf(text)<0) out.push(text);
+    }
+  });
+  return out;
+}
+function quizNew(){
+  const item = QUIZ[currentId][quizAt];
+  const field = quizStep==="use" ? "u" : "k";
+  const correct = item[field];
+  const options = quizPool(field, currentId, item.name, correct);
+  const at = Math.floor(Math.random()*(options.length+1));
+  options.splice(at, 0, correct);
+  quizQ = {options:options, correct:at, picked:null};
+}
+function quizFull(item){ return item[quizStep==="use" ? "use" : "check"]; }
+function quizPanel(){
+  const list = QUIZ[currentId];
+  if(!list) return "";
+  if(!quizOpen || !quizQ) return "<button type='button' id='ask'>Questions</button>";
+  const item = list[quizAt];
+  const prompt = quizStep==="use" ? "What is it for?" : "Which check matters?";
+  const done = quizQ.picked!==null;
+  const rows = quizQ.options.map(function(opt,i){
+    let cls = "";
+    if(done && i===quizQ.correct) cls = " class='on'";
+    else if(done && i===quizQ.picked) cls = " class='wrong'";
+    return "<button type='button' data-q='"+i+"'"+cls+(done?" disabled":"")+">"+opt+"</button>";
+  }).join("");
+  const last = quizStep==="check" && quizAt>=list.length-1;
+  const feedback = done
+    ? "<p id='qfb' role='status'>"+(quizQ.picked===quizQ.correct ? "Correct. " : "That is incorrect. ")+quizFull(item)+"</p><button type='button' id='qnext'>"+(last ? "Finish" : "Next")+"</button>"
+    : "";
+  const number = quizAt*2 + (quizStep==="use" ? 1 : 2);
+  return "<div id='quiz'><b>"+item.name+"</b><small>Question "+number+" of "+list.length*2+"</small><p>"+prompt+"</p>"+rows+feedback+"</div>";
+}
+function wireQuiz(aside){
+  const ask = aside.querySelector("#ask");
+  if(ask) ask.onclick = function(){ quizOpen = true; quizAt = 0; quizStep = "use"; quizNew(); paintLists(true); };
+  aside.querySelectorAll("[data-q]").forEach(function(btn){
+    btn.onclick = function(){
+      if(!quizQ || quizQ.picked!==null) return;
+      quizQ.picked = Number(btn.getAttribute("data-q"));
+      const item = QUIZ[currentId][quizAt];
+      speak((quizQ.picked===quizQ.correct ? "Correct. " : "That is incorrect. ")+quizFull(item));
+      paintLists(true);
+    };
+  });
+  const next = aside.querySelector("#qnext");
+  if(next) next.onclick = function(){
+    stopSpeak();
+    const list = QUIZ[currentId];
+    if(quizStep==="use"){ quizStep = "check"; }
+    else {
+      quizStep = "use"; quizAt += 1;
+      if(quizAt>=list.length){ quizOpen = false; quizAt = 0; quizQ = null; paintLists(true); return; }
+    }
+    quizNew();
+    paintLists(true);
+  };
+}
+let selected = null;
+let turning = false;
+function clearRoot(){
+  while(root.children.length){
+    const o = root.children.pop();
+    o.traverse(function(n){
+      if(n.geometry) n.geometry.dispose();
+      if(n.material){
+        const list = Array.isArray(n.material) ? n.material : [n.material];
+        list.forEach(function(m){ if(m.map) m.map.dispose(); m.dispose(); });
+      }
+    });
+  }
+  parts.length = 0;
+  selected = null;
+}
+
+function fit(){
+  const box = new THREE.Box3().setFromObject(root);
+  if(box.isEmpty()) return;
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  controls.target.copy(center);
+  camera.position.copy(center).add(new THREE.Vector3(size*0.55, size*0.28, size*0.72));
+  camera.near = Math.max(0.01, size/200);
+  camera.far = size*20;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+function setEttStatus(text, bad){
+  const el = document.getElementById("ett-status");
+  if(!el) return;
+  if(!text){ el.hidden = true; el.textContent = ""; el.className = ""; return; }
+  el.hidden = false;
+  el.className = bad ? "bad" : "";
+  el.textContent = text;
+}
+function loadReal(id){
+  const spec = REAL[id];
+  const token = ++modelToken;
+  realModel = false;
+  setEttStatus("Loading the "+spec.label.toLowerCase()+"…", false);
+  const loader = new GLTFLoader();
+  const fileLoader = new THREE.FileLoader();
+  fileLoader.setResponseType("arraybuffer");
+  fileLoader.load(spec.url+"?v=20261113a", function(buf){
+    loader.parse(buf, "", function(gltf){
+    if(token !== modelToken || currentId !== id) return;
+    const model = gltf.scene;
+    const box = new THREE.Box3().setFromObject(model);
+    const centre = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const maxDimension = Math.max(size.x, size.y, size.z);
+    if(!Number.isFinite(maxDimension) || maxDimension <= 0){
+      setEttStatus(spec.label+" opened, but it is not a usable 3D model. No substitute is shown.", true);
+      paintLists();
+      return;
+    }
+    const scale = 2.5 / maxDimension;
+    model.scale.setScalar(scale);
+    model.position.copy(centre).multiplyScalar(-scale);
+    model.traverse(function(object){
+      if(!object.isMesh) return;
+      const title = partTitle(object.name, spec.label);
+      object.userData.id = object.uuid;
+      object.userData.title = title;
+      object.userData.text = spec.text;
+      object.userData.span = 2.5;
+      parts.push(object);
+    });
+    root.add(model);
+    try { buildEttGuides(model); } catch (err) { console.warn("Part guides could not be built for " + id, err); }
+    realModel = true;
+    setEttStatus("", false);
+    fit();
+    paintLists();
+    select(null);
+    }, function(){
+      if(token !== modelToken || currentId !== id) return;
+      realModel = false;
+      setEttStatus(spec.label+" could not be read. No substitute is shown.", true);
+      paintLists();
+    });
+  }, function(ev){
+    if(token !== modelToken || currentId !== id || !ev.lengthComputable) return;
+    setEttStatus("Loading the "+spec.label.toLowerCase()+"… "+Math.round(ev.loaded / ev.total * 100)+"%", false);
+  }, function(){
+    if(token !== modelToken || currentId !== id) return;
+    realModel = false;
+    setEttStatus(spec.label+" could not be loaded. No substitute is shown.", true);
+    paintLists();
+  });
+}
+function showItem(id){
+  stopSpeak();
+  currentId = id;
+  quizAt = 0;
+  quizStep = "use";
+  quizOpen = false;
+  quizQ = null;
+  clearRoot();
+  clearTouch();
+  clearGuides();
+  modelToken += 1;
+  realModel = false;
+  setEttStatus("", false);
+  if(REAL[id]) loadReal(id);
+  paintLists();
+  select(null);
+}
+function paintLists(keepCats){
+  if(!keepCats){
+    const cats = document.getElementById("cats");
+    const scroll = cats.scrollLeft;
+    cats.innerHTML = CATS.map(function(cat){
+      const buttons = ITEMS.filter(function(item){ return item.cat===cat[0]; }).map(function(item){
+        return "<button type='button' data-id='"+item.id+"'"+(item.id===currentId?" class='on'":"")+">"+item.name+"<small>"+item.note+"</small></button>";
+      }).join("");
+      if(!buttons) return "";
+      return "<h2>"+cat[1]+"</h2>"+buttons;
+    }).join("");
+    cats.scrollLeft = scroll;
+    cats.querySelectorAll("[data-id]").forEach(function(btn){
+      btn.onclick = function(){ showItem(btn.getAttribute("data-id")); };
+    });
+  }
+  const aside = document.getElementById("parts");
+  const asideTop = aside.scrollTop;
+  const item = ITEMS.filter(function(row){ return row.id===currentId; })[0];
+  const catalogue = activeParts();
+  const info = catalogue && shownPart ? catalogue.filter(function(row){ return row.id===shownPart; })[0] : selected;
+  const rows = (catalogue ? catalogue : parts.map(function(mesh){
+    return {id: mesh.userData.id, title: mesh.userData.title};
+  })).map(function(part){
+    const on = (catalogue ? shownPart===part.id : selected && selected.userData && selected.userData.id===part.id) ? " class='on'" : "";
+    return "<button type='button' data-part='"+part.id+"'"+on+">"+part.title+"</button>";
+  }).join("");
+  aside.innerHTML = "<h2>"+item.name+"</h2><h2>Parts</h2>"+rows+
+    "<div id='readout'><b>"+(info ? (info.userData ? info.userData.title : info.title) : "Touch a part")+"</b><p>"+(info ? (info.userData ? info.userData.text : info.text) : "It lights, and the voice names it and says what it is for.")+"</p></div>"+
+    "<p class='fine'>"+(REAL[currentId]
+      ? (realModel ? REAL[currentId].label+". Drag to turn. Pinch to zoom." : "Loading "+REAL[currentId].label+".")
+      : "Real-time 3D teaching model with separate parts. Drag to turn. Pinch or use Zoom. Not a manufacturer scan.")+"</p>"+quizPanel();
+  aside.scrollTop = asideTop;
+  aside.querySelectorAll("[data-part]").forEach(function(btn){
+    btn.onclick = function(){
+      const id = btn.getAttribute("data-part");
+      if(activeParts()){ showPart(id); return; }
+      const mesh = parts.filter(function(m){ return m.userData.id===id; })[0];
+      if(mesh) select(mesh);
+    };
+  });
+  wireQuiz(aside);
+  const dock = document.getElementById("dock");
+  dock.innerHTML =
+    "<button type='button' id='turn'"+(turning?" class='on'":"")+">Turn</button>"+
+    "<button type='button' id='zin'>Zoom in</button>"+
+    "<button type='button' id='zout'>Zoom out</button>"+
+    "<button type='button' id='reset'>Reset</button>"+
+    "<button type='button' id='save'>Download GLB</button>";
+  document.getElementById("turn").onclick = function(){ turning = !turning; controls.autoRotate = turning; paintLists(true); };
+  document.getElementById("zin").onclick = function(){ zoom(0.82); };
+  document.getElementById("zout").onclick = function(){ zoom(1.22); };
+  document.getElementById("reset").onclick = function(){ turning = false; controls.autoRotate = false; clearTouch(); fit(); paintLists(); };
+  document.getElementById("save").onclick = downloadGlb;
+}
+function zoom(k){
+  const offset = camera.position.clone().sub(controls.target);
+  offset.multiplyScalar(k);
+  const len = offset.length();
+  if(len < controls.minDistance || len > controls.maxDistance) return;
+  camera.position.copy(controls.target).add(offset);
+}
+function matsOf(mesh){
+  if(!mesh || !mesh.material) return [];
+  return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+}
+function clearHighlight(mesh){
+  matsOf(mesh).forEach(function(m){
+    if(!m.emissive || !m.userData.hadEmissive) return;
+    m.emissive.copy(m.userData.baseEmissive);
+    m.emissiveIntensity = m.userData.baseIntensity;
+  });
+}
+function paintHighlight(mesh){
+  matsOf(mesh).forEach(function(m){
+    if(!m.emissive) return;
+    if(!m.userData.hadEmissive){
+      m.userData.hadEmissive = true;
+      m.userData.baseEmissive = m.emissive.clone();
+      m.userData.baseIntensity = m.emissiveIntensity || 0;
+    }
+    m.emissive.setHex(0x145e6a);
+    m.emissiveIntensity = 0.7;
+  });
+}
+function partTitle(name, fallback){
+  if(!name || /^mesh([._\-\s]|\d|$)/i.test(name)) return fallback;
+  return name;
+}
+let touchMark = null;
+let partGuides = null;
+let shownPart = "";
+const ETT_PARTS = [
+  {id:"tip", title:"Bevelled tip", text:"The slanted opening at the far end. It faces the vocal cords so the tube can enter the trachea."},
+  {id:"murphy", title:"Murphy eye", text:"A side hole just behind the tip. Air can still pass if the main opening is blocked."},
+  {id:"cuff", title:"Cuff", text:"The inflatable balloon that seals the trachea, so the breath goes into the lungs."},
+  {id:"body", title:"Tube body", text:"The curved shaft, marked with the size. The mark at the teeth shows how far the tube has been inserted."},
+  {id:"pilot", title:"Pilot balloon", text:"The small balloon and its fine inflation line. When the pilot balloon is tense, the cuff in the trachea is inflated."},
+  {id:"port", title:"Inflation port", text:"The port on the pilot balloon. A syringe fits here to inflate or deflate the cuff."},
+  {id:"connector", title:"Proximal connector", text:"The connector at the near end. It joins the tube to the ventilator circuit or the breathing bag."}
+];
+function authoredVertex(mesh, index, target){
+  target.fromBufferAttribute(mesh.geometry.attributes.position, index);
+  if(Math.abs(target.x) > 3 || Math.abs(target.y) > 3 || Math.abs(target.z) > 3){
+    target.multiply(mesh.scale).add(mesh.position);
+  }
+  return target;
+}
+function lmaPartId(x, y, z){
+  if(x < -0.70 && z > -0.02 && z < 0.22) return "valve";
+  if(x > -0.73 && x < -0.52 && z > 0.17 && z < 0.40) return "pilot";
+  if(z > -0.02 && x < 0.55) return "line";
+  if(x < -0.72 && z < -0.15) return "connector";
+  if(x > 0.40 && x < 0.53 && z > -0.39 && z < -0.21) return "bars";
+  if(x > 0.50 && z < -0.08 && z > -0.52) return "cuff";
+  return "tube";
+}
+function activeParts(){
+  if(currentId==="lma") return LMA_PARTS;
+  if(currentId==="bvm") return BVM_PARTS;
+  if(currentId==="dl") return DL_PARTS;
+  if(currentId==="vl") return VL_PARTS;
+  if(currentId==="defib") return DEFIB_PARTS;
+  if(currentId==="o2tube") return CANNULA_PARTS;
+  if(currentId==="omask") return MASK_PARTS;
+  if(currentId==="ng") return NG_PARTS;
+  if(currentId==="sb") return SB_PARTS;
+  if(currentId==="niv") return NIV_PARTS;
+  if(currentId==="o2kit") return KIT_PARTS;
+  if(currentId==="art") return ART_PARTS;
+  if(currentId==="dialysis") return DIA_PARTS;
+  if(currentId==="cvc") return CVC_PARTS;
+  if(currentId==="pac") return PAC_PARTS;
+  if(currentId==="hfnc") return HFNC_PARTS;
+  if(currentId==="nrb") return NRB_PARTS;
+  if(currentId==="chest") return CHEST_PARTS;
+  if(currentId==="ett") return ETT_PARTS;
+  return null;
+}
+function activePartId(x, y, z){
+  if(currentId==="lma") return lmaPartId(x, y, z);
+  if(currentId==="bvm") return bvmPartId(x, y, z);
+  if(currentId==="dl") return scopePartId(x, y, z);
+  if(currentId==="vl") return vlPartId(x, y, z);
+  if(currentId==="defib") return defibPartId(x, y, z);
+  if(currentId==="o2tube") return cannulaPartId(x, y, z);
+  if(currentId==="omask") return maskPartId(x, y, z);
+  if(currentId==="ng") return ngPartId(x, y, z);
+  if(currentId==="sb") return sbPartId(x, y, z);
+  if(currentId==="niv") return nivPartId(x, y, z);
+  if(currentId==="o2kit") return kitPartId(x, y, z);
+  if(currentId==="art") return artPartId(x, y, z);
+  if(currentId==="dialysis") return diaPartId(x, y, z);
+  if(currentId==="cvc") return cvcPartId(x, y, z);
+  if(currentId==="pac") return pacPartId(x, y, z);
+  if(currentId==="hfnc") return hfncPartId(x, y, z);
+  if(currentId==="nrb") return nrbPartId(x, y, z);
+  if(currentId==="chest") return chestPartId(x, y, z);
+  return ettPartId(x, y, z);
+}
+function vlPartId(x, y, z){
+  if(y > 0.32) return "screen";
+  if(y > -0.52 && y < -0.26 && z > 0.40 && x > -0.05) return "hotkey";
+  if(y < -0.58 || (z < 0.18 && y < 0.05)) return "blade";
+  return "handle";
+}
+function defibPartId(x, y, z){
+  if(z > -0.02){
+    if(x < -0.30 && z < 0.52) return "paddles";
+    if(x > 0.32 && z < 0.50) return "paddles";
+    if(x > -0.40 && x < 0.08 && z > 0.22 && z < 0.68) return "pads";
+    return "padcable";
+  }
+  if(x < -0.55 && z > -0.58 && z < -0.32) return "padport";
+  if(x > -0.54 && x < -0.42 && z > -0.54 && z < -0.45) return "speaker";
+  if(x > -0.58 && x < -0.40 && z > -0.46 && z < -0.36) return "ecg";
+  if(x > -0.30 && x < 0.30 && z > -0.365 && z < -0.30) return "buttons";
+  if(x > 0.32 && x < 0.52 && z > -0.50 && z < -0.39) return "energy";
+  if(x > -0.28 && x < 0.26 && z > -0.52 && z < -0.35) return "screen";
+  return "case";
+}
+function cannulaPartId(x, y, z){
+  if(y > 0.70 && x < -0.15) return "connector";
+  if(x > -0.76 && x < -0.50 && y > 0.32 && y < 0.46) return "prong";
+  if(x > -0.68 && x < -0.46 && y > -0.38 && y < -0.20) return "ring";
+  if(x > -0.70 && x < -0.54 && y > 0.45 && y < 0.54) return "inlet";
+  return "tubing";
+}
+function maskPartId(x, y, z){
+  if(x > 0.30 && x < 0.56 && y > 0.22 && y < 0.70 && z > -0.42) return "string";
+  if(y > 0.82 && x > -0.30 && x < 0.30 && z < -0.30) return "nose";
+  if(x > -0.62 && x < -0.42 && y > 0.30 && y < 0.52 && z < -0.28) return "ports";
+  if(x > 0.05 && x < 0.28 && y > 0.48 && y < 0.68 && z > -0.48 && z < -0.25) return "ports";
+  if(x > -0.50 && x < -0.12 && y > 0.20 && y < 0.38 && z > -0.15 && z < 0.40) return "inlet";
+  if(x > -0.52 && x < -0.12 && y > 0.02 && y < 0.20 && z > -0.05 && z < 0.42) return "mjoint";
+  if(x > 0.18 && x < 0.48 && y < -0.70 && y > -0.95 && z < -0.28) return "tjoint";
+  if(y > 0.25 && z < 0.05) return "mask";
+  if(y > 0.38) return "mask";
+  return "tube";
+}
+function ngPartId(x, y, z){
+  if(x > -0.58 && x < -0.42 && z > -0.12 && z < 0.12) return "eye";
+  if(x > 0.32 && z > 0.78) return "port";
+  if(x > 0.50 && z > 0.68 && z < 0.80) return "port";
+  if(x > 0.28 && z > 0.58) return "colour";
+  return "tube";
+}
+function sbPartId(x, y, z){
+  if(x > 0.38 && z > 0.36 && z < 0.95) return "gastric";
+  if(z > 0.72 && x < 0.30) return "oesophageal";
+  if(x > 0.55 && x < 0.76 && z > -0.08 && z < 0.08) return "gopen";
+  if(x > 0.48 && x < 0.74 && z > -0.55 && z < -0.36) return "gopen";
+  if(x < -0.55 && z > 0.50 && z < 0.64) return "eopen";
+  if(x > -0.05 && x < 0.40 && z > 0.02 && z < 0.50) return "ports";
+  return "tube";
+}
+function nivPartId(x, y, z){
+  if(Math.abs(x) > 0.28 && y > -0.16 && y < 0.18) return "clip";
+  if(Math.abs(x) < 0.16 && y > -0.14 && y < 0.18) return "elbow";
+  if(y > 0.55 && y < 0.80) return "strap";
+  if(y < -0.22) return "head";
+  return "frame";
+}
+function kitPartId(x, y, z){
+  if(x > -0.15 && x < 0.62 && z > -0.50 && z < 0.75) return "venturi";
+  if(x > -0.38 && x < -0.12 && z > -0.08 && z < 0.18) return "cup";
+  if(x > -0.85 && x < -0.45 && z > -0.12 && z < 0.38) return "mask";
+  if(x > -0.55 && x < -0.08 && z > -0.12 && z < 0.48) return "corrugated";
+  return "tubing";
+}
+function artPartId(x, y, z){
+  if(z > -0.02){
+    if(x > 0.80) return "tip";
+    if(x < -0.42) return "hub";
+    return "body";
+  }
+  return "needle";
+}
+function diaPartId(x, y, z){
+  if(x > -0.22) return "kit";
+  if(y < -0.84 && x < -0.55) return "tip";
+  if(y > -0.08 && y < 0.22 && x < -0.55) return "wing";
+  if(y > 0.74 && x < -0.40) return "hub";
+  if(y > 0.28 && y < 0.74 && x < -0.40) return "clamp";
+  if(x < -0.50) return "body";
+  return "kit";
+}
+function cvcPartId(x, y, z){
+  if(x < -0.72 && y > 0.32) return "tip";
+  if(x > -0.22 && x < 0.22 && y < -0.70) return "exit";
+  if(y > 0.55 && x > -0.05) return "luer";
+  if(y > -0.05 && y < 0.58 && x > 0.0) return "clamp";
+  if(x > -0.15 && y > -0.72) return "line";
+  return "body";
+}
+function pacPartId(x, y, z){
+  if(x > -0.08 && x < 0.08 && z > -0.45 && z < 0.12) return "balloonport";
+  if(x > 0.48 && z > 0.28 && z < 0.52) return "thermistor";
+  if(x > 0.22 && x < 0.45 && z > 0.18 && z < 0.36) return "lumens";
+  if(x > 0.06 && x < 0.22 && z > -0.38 && z < -0.20) return "lumens";
+  if(z < -0.86 && x < 0.1) return "distal";
+  if(x > -0.30 && x < -0.12 && z > -0.82 && z < -0.70) return "balloon";
+  return "catheter";
+}
+function hfncPartId(x, y, z){
+  if(y > 0.28 && x > 0.10 && x < 0.36 && z > -0.40 && z < 0.08) return "flow";
+  if(z < -0.42 && x > -0.55 && x < 0.28) return "nasal";
+  if(x > 0.14 && x < 0.66 && z > -0.44 && z < 0.14 && y > -0.30 && y < 0.10) return "humid";
+  return "tubing";
+}
+function nrbPartId(x, y, z){
+  if(z > -0.10 && x > -0.05) return "bag";
+  if(z > -0.40 && z < -0.14 && x > 0.16 && x < 0.52) return "valve";
+  if(z > -0.58 && z < -0.44 && x > 0.42 && x < 0.58) return "ports";
+  if(z > -0.70 && z < -0.54 && x > 0.16 && x < 0.30) return "ports";
+  if(z > -0.68 && z < -0.56 && x > 0.26 && x < 0.44) return "nose";
+  if(x > 0.58 && z < -0.45 && z > -0.80) return "strap";
+  if(z < -0.38 && x > 0.12 && x < 0.64) return "mask";
+  return "tubing";
+}
+function chestPartId(x, y, z){
+  if(y > 0.84) return "top";
+  if(x < -0.50 && y > 0.52 && y < 0.82) return "regulator";
+  if(x > -0.52 && x < -0.34 && y > 0.52 && y < 0.74) return "bellows";
+  if(x > -0.36 && x < -0.14 && y < -0.74) return "float";
+  if(x > -0.36 && x < -0.14) return "waterseal";
+  if(x < -0.36 && y < -0.42) return "leak";
+  if(y < -0.88) return "stand";
+  if(x > -0.12) return "collection";
+  return "case";
+}
+function scopePartId(x, y, z){
+  if(x > 0.68 && y < 0.36) return "handle";
+  if(x > 0.66 && y >= 0.36 && y < 0.63) return "base";
+  if(x > 0.52 && x < 0.72 && y > 0.60 && y < 0.76) return "web";
+  if(y > 0.80 && x > -0.20 && x < 0.18) return x < -0.04 ? "lamp" : "socket";
+  if(x < -0.62 && y > 0.52 && y < 0.66) return "tip";
+  if(y > -0.02 && y < 0.50 && x < 0.45){
+    if(x < -0.78 && y < 0.08) return "tip";
+    if(x > -0.76 && x < -0.62 && y > 0.22 && y < 0.35) return "lamp";
+    if(x > -0.64 && x < -0.50 && y > 0.27 && y < 0.39) return "socket";
+    if(x > 0.10 && y < 0.23) return "base";
+    if(x > 0.02 && x <= 0.12 && y > 0.15 && y < 0.24) return "web";
+    return "tongue";
+  }
+  if(y > -0.50 && y <= -0.02 && x < 0.45){
+    if(x < -0.74 && y < -0.36) return "tip";
+    if(x > -0.58 && x < -0.46 && y > -0.24 && y < -0.12) return "lamp";
+    if(x > -0.48 && x < -0.34 && y > -0.22 && y < -0.10) return "socket";
+    if(x > 0.08 && y < -0.22) return "base";
+    if(x > 0.00 && x <= 0.10 && y > -0.30 && y < -0.20) return "web";
+    return "tongue";
+  }
+  if(y <= -0.50 && x < 0.45){
+    if(x < -0.62 && y < -0.74) return "tip";
+    if(x > -0.46 && x < -0.32 && y > -0.66 && y < -0.54) return "lamp";
+    if(x > -0.34 && x < -0.20 && y > -0.64 && y < -0.52) return "socket";
+    if(x > 0.04 && y < -0.66) return "base";
+    if(x > -0.02 && x <= 0.08 && y > -0.74 && y < -0.64) return "web";
+    return "tongue";
+  }
+  return "tongue";
+}
+function bvmPartId(x, y, z){
+  if(z > -0.02 && x > -0.50 && x < 0.38) return "o2tube";
+  if(x < -0.62 && z > 0.02) return "mask";
+  if(x > -0.66 && x < -0.52 && z > -0.28 && z < -0.16) return "popoff";
+  if(x < -0.55 && z <= 0.02) return "expiratory";
+  if(x > 0.24 && z < 0.12) return "reservoir";
+  if(x > 0.02 && x < 0.26 && z > -0.34 && z < 0.05){
+    if(x < 0.14) return "inlet";
+    if(z > -0.14) return "socket";
+    return "release";
+  }
+  return "bag";
+}
+function ettPartId(x, y, z){
+  if(x < -0.86) return "tip";
+  if(x < -0.78) return "murphy";
+  if(x < -0.56 && (Math.abs(z) > 0.045 || y < -0.48)) return "cuff";
+  if(x > 0.43 && x < 0.57 && y > 0.02) return "connector";
+  if(x > 0.20 && x < 0.35 && y > -0.08 && y < 0.07 && Math.abs(z) > 0.01) return "port";
+  if(x > 0.62 && x < 0.78 && y > -0.02 && y < 0.15 && Math.abs(z) > 0.012) return "port";
+  if(x > 0.12 && x < 0.30 && y > 0.05 && y < 0.26 && Math.abs(z) > 0.015) return "pilot";
+  if(y > 0.18 && Math.abs(z) < 0.02 && x < 0.42) return "pilot";
+  if(y > 0.12 && Math.abs(z) < 0.02 && x > 0.70) return "pilot";
+  return "body";
+}
+const LMA_PARTS = [
+  {id:"cuff", title:"Cuff", text:"The inflatable mask that sits over the larynx and seals around it."},
+  {id:"bars", title:"Aperture bars", text:"Bars across the opening of the mask. They keep the epiglottis from blocking the tube."},
+  {id:"tube", title:"Airway tube", text:"The curved tube that carries the breath from the connector to the mask."},
+  {id:"connector", title:"15 mm connector", text:"The connector at the near end. It joins the laryngeal mask to the breathing circuit."},
+  {id:"line", title:"Inflation line", text:"The fine tube that carries air from the valve to the cuff."},
+  {id:"pilot", title:"Pilot balloon", text:"The small balloon on the inflation line. It shows whether the cuff is inflated."},
+  {id:"valve", title:"Valve", text:"A syringe fits here to inflate or deflate the cuff."}
+];
+const BVM_PARTS = [
+  {id:"mask", title:"Face mask", text:"The clear mask that seals over the nose and mouth."},
+  {id:"expiratory", title:"Expiratory valve", text:"The valve the patient breathes out through. It keeps expired gas out of the bag."},
+  {id:"popoff", title:"Pop-off valve", text:"A pressure-release valve. It opens if the pressure in the bag rises too high."},
+  {id:"bag", title:"Self-inflating bag", text:"The bag you squeeze to give a breath. It refills by itself."},
+  {id:"inlet", title:"Air-inlet one-way valve", text:"Lets room air into the bag when it refills, and stops the breath going back out that way."},
+  {id:"socket", title:"O2 reservoir socket", text:"The port where the oxygen tubing joins the reservoir."},
+  {id:"release", title:"Air-inlet and pressure release valves", text:"These sit by the reservoir. They let air in and let excess oxygen out."},
+  {id:"o2tube", title:"Oxygen tubing", text:"Carries oxygen from the flowmeter to the reservoir."},
+  {id:"reservoir", title:"Reservoir bag", text:"Stores oxygen so the breath you give is richer in oxygen."}
+];
+const DL_PARTS = [
+  {id:"tip", title:"Tip", text:"The rounded end of the curved blade. It sits in the vallecula and lifts the epiglottis."},
+  {id:"tongue", title:"Tongue", text:"The curved spatula of the blade. It pushes the tongue aside so you can see the larynx."},
+  {id:"lamp", title:"Lamp", text:"The bulb on the blade. It lights the airway."},
+  {id:"socket", title:"Lamp socket", text:"The socket the bulb sits in."},
+  {id:"web", title:"Web", text:"The upright heel of the blade. It joins the tongue of the blade to the base."},
+  {id:"base", title:"Base", text:"The block that hooks the blade onto the handle."},
+  {id:"handle", title:"Handle", text:"The grip. It holds the batteries that power the lamp."}
+];
+const VL_PARTS = [
+  {id:"screen", title:"HD LCD display", text:"The wide-angle screen. It shows the view from the camera on the blade."},
+  {id:"hotkey", title:"Hotkey", text:"The button on the handle. Press it to take a photo or a short video."},
+  {id:"handle", title:"Non-slip handle", text:"The grip. Hold the laryngoscope here."},
+  {id:"blade", title:"Metal blade stand", text:"The curved metal stand. A disposable blade fits onto it."}
+];
+const DEFIB_PARTS = [
+  {id:"padport", title:"Paddle and pad connector", text:"The port where the paddle cable or the pad cable plugs in."},
+  {id:"ecg", title:"ECG connector", text:"The port for the ECG lead wires, so the rhythm can be monitored."},
+  {id:"speaker", title:"Speaker", text:"It gives the voice prompts and the alarms."},
+  {id:"screen", title:"Display screen", text:"It shows the ECG, the heart rate, and the energy selected."},
+  {id:"energy", title:"Energy selector", text:"Turn this dial to choose the shock energy, in joules."},
+  {id:"buttons", title:"Function buttons", text:"Power, menu, event, the arrows, and enter."},
+  {id:"paddles", title:"Paddles", text:"The handheld electrodes. They deliver the shock to the chest."},
+  {id:"pads", title:"Adhesive pads", text:"Self-adhesive electrodes. They stick to the chest and are used instead of the paddles."},
+  {id:"padcable", title:"Pad cable", text:"The cable that connects the adhesive pads to the defibrillator."},
+  {id:"case", title:"Defibrillator body", text:"The main unit that holds the screen, the dial, and the connectors."}
+];
+const CANNULA_PARTS = [
+  {id:"prong", title:"Prong", text:"The two short tubes that sit in the nostrils."},
+  {id:"inlet", title:"Inlet connector", text:"It joins the prongs to the oxygen tubing."},
+  {id:"ring", title:"Regulating ring", text:"Slide this ring to tighten the loop under the chin."},
+  {id:"tubing", title:"PVC tubing", text:"It carries oxygen from the flowmeter to the prongs."},
+  {id:"connector", title:"Connector", text:"This end plugs into the oxygen flowmeter."}
+];
+const MASK_PARTS = [
+  {id:"mask", title:"Mask", text:"The clear mask that covers the nose and mouth."},
+  {id:"nose", title:"Adjustable nose clip", text:"The metal strip at the top. Bend it so the mask fits over the nose."},
+  {id:"ports", title:"Exhalation port", text:"Exhaled air leaves through these holes on the mask."},
+  {id:"inlet", title:"Oxygen inlet", text:"Oxygen enters the mask here."},
+  {id:"mjoint", title:"Mask joint", text:"The connector that joins the tubing to the mask."},
+  {id:"string", title:"String", text:"The elastic strap that holds the mask on the face."},
+  {id:"tube", title:"Air tube", text:"The tubing that carries oxygen to the mask."},
+  {id:"tjoint", title:"Air tube joint", text:"The connector that joins the lengths of tubing."}
+];
+const NG_PARTS = [
+  {id:"eye", title:"Lateral eye", text:"A side hole near the tip. The tube can still drain if the end lies against the stomach wall."},
+  {id:"port", title:"Drainage port with lock", text:"Open it to drain the stomach, or to give feed or medicine. Close the lock when it is not in use."},
+  {id:"colour", title:"Colour-coded connector", text:"The colour shows the size of the tube."},
+  {id:"tube", title:"PVC tubing", text:"Soft tubing that resists kinking. A radiopaque line runs in the wall, and length marks show how far the tube has been passed."}
+];
+const SB_PARTS = [
+  {id:"gastric", title:"Gastric balloon", text:"The round balloon near the tip. Inflate it in the stomach, and only after the position is confirmed."},
+  {id:"oesophageal", title:"Oesophageal balloon", text:"The long balloon. It compresses bleeding varices in the oesophagus."},
+  {id:"gopen", title:"Gastric aspiration openings", text:"The holes beyond the gastric balloon. The stomach is drained through these."},
+  {id:"eopen", title:"Oesophageal openings", text:"The holes just above the oesophageal balloon. They drain the oesophagus."},
+  {id:"ports", title:"Proximal ports", text:"Four ports. Two inflate the gastric and oesophageal balloons. Two are for gastric and oesophageal aspiration."},
+  {id:"tube", title:"Tube", text:"The shaft. The length marks show how far the tube has been passed."}
+];
+const NIV_PARTS = [
+  {id:"frame", title:"Frame", text:"The rigid shell of the mask. It holds the elbow."},
+  {id:"elbow", title:"Rotating elbow", text:"The swivel at the front. It turns so the circuit does not pull the mask. The exhalation port on it lets gas out."},
+  {id:"clip", title:"Clip", text:"The clip that attaches and releases the headgear."},
+  {id:"strap", title:"Headgear", text:"The straps that hold the mask on the face."},
+  {id:"head", title:"Demonstration head", text:"The head the mask is shown on. It is not part of the mask."}
+];
+const KIT_PARTS = [
+  {id:"venturi", title:"Venturi valve", text:"The colour sets the oxygen percentage. Blue is 24, yellow 28, white 31, green 35, pink 40, orange 50, and red 60."},
+  {id:"corrugated", title:"Corrugated tube", text:"The ribbed tube between the Venturi valve and the mask."},
+  {id:"cup", title:"Humidification cup", text:"Water can be added here so the oxygen is less dry."},
+  {id:"mask", title:"Mask", text:"The mask that sits over the nose and mouth."},
+  {id:"tubing", title:"Oxygen tubing", text:"It carries oxygen from the flowmeter to the Venturi valve."}
+];
+const ART_PARTS = [
+  {id:"tip", title:"Catheter tip", text:"The soft end of the catheter. It follows the needle smoothly into the vessel."},
+  {id:"body", title:"Catheter", text:"The pressure-resistant shaft. It carries the arterial pressure wave without damping it."},
+  {id:"hub", title:"Hub and wings", text:"Hold the wings to steady the catheter while it is placed."},
+  {id:"needle", title:"Echogenic needle", text:"The needle with a triangular point. It is seen on ultrasound and enters the vessel."}
+];
+const DIA_PARTS = [
+  {id:"tip", title:"Soft tip", text:"The soft visible tip. It reduces the chance of tearing the vessel."},
+  {id:"body", title:"Catheter body", text:"The dual-lumen shaft. It is hydrophilic, and it softens at body temperature. The side holes just above the tip allow high flow."},
+  {id:"wing", title:"Suture wing", text:"The wing used to stitch the catheter to the skin."},
+  {id:"hub", title:"Lumen hubs", text:"The two colour-coded hubs. One lumen draws blood and the other returns it."},
+  {id:"clamp", title:"Clamp", text:"The clamp on each extension. Close it when that lumen is not in use."},
+  {id:"kit", title:"Insertion kit", text:"The guidewire and the other pieces used to place the catheter."}
+];
+const CVC_PARTS = [
+  {id:"tip", title:"Flexible tip", text:"The soft contoured tip. It enters the vein with less risk of injury."},
+  {id:"body", title:"Catheter", text:"The non-tapered shaft. A uniform diameter reduces the risk of catheter thrombosis."},
+  {id:"exit", title:"Exit port", text:"Where the separate lumens leave the catheter. The size is marked here, so the wrong size is less likely."},
+  {id:"line", title:"Extension line", text:"Each line leads to one lumen."},
+  {id:"clamp", title:"Clamp", text:"Close the clamp to stop that lumen."},
+  {id:"luer", title:"Luer connector", text:"The connector at the end of each lumen. A syringe or an infusion line fits here."}
+];
+const PAC_PARTS = [
+  {id:"distal", title:"Distal port", text:"The opening at the tip. It measures the pressure at the tip of the catheter."},
+  {id:"balloon", title:"Balloon", text:"The balloon just behind the tip. Inflate it only to float the catheter through the right heart."},
+  {id:"balloonport", title:"Balloon inflation port", text:"The syringe fits here to inflate and deflate the balloon."},
+  {id:"thermistor", title:"Thermistor connector", text:"The thermistor lead. It is used to measure cardiac output."},
+  {id:"lumens", title:"Proximal and distal ports", text:"One port opens 30 cm from the tip, in the right atrium. The other opens at the tip."},
+  {id:"catheter", title:"Catheter", text:"The shaft that is floated through the right heart into the pulmonary artery."}
+];
+const HFNC_PARTS = [
+  {id:"flow", title:"Flowmeter", text:"It sets how many litres of oxygen flow each minute."},
+  {id:"nasal", title:"Nasal interface", text:"The prongs and the head strap that sit on the patient."},
+  {id:"humid", title:"Humidifier", text:"It warms and wets the oxygen before the patient breathes it."},
+  {id:"tubing", title:"Inspiratory tubing", text:"The wide corrugated tube. It carries the heated oxygen to the nasal interface."}
+];
+const NRB_PARTS = [
+  {id:"mask", title:"Oxygen mask", text:"The mask that covers the nose and mouth."},
+  {id:"nose", title:"Adjustable nose clip", text:"The metal strip. Bend it to shape the mask over the nose."},
+  {id:"ports", title:"Exhalation port", text:"Exhaled air leaves here. A flap stops the patient breathing room air in through this hole."},
+  {id:"valve", title:"One-way valve", text:"It lets oxygen in from the reservoir bag and stops exhaled gas going back into the bag."},
+  {id:"bag", title:"Reservoir bag", text:"The bag fills with oxygen. It should stay inflated while the patient breathes."},
+  {id:"strap", title:"Elastic strap", text:"It holds the mask on the face."},
+  {id:"tubing", title:"Oxygen tubing", text:"It carries oxygen from the flowmeter to the mask."}
+];
+const CHEST_PARTS = [
+  {id:"regulator", title:"Dry suction regulator", text:"Turn this to set the suction. The usual setting for an adult is minus 20 centimetres of water."},
+  {id:"bellows", title:"Suction monitor bellows", text:"The bellows expands when suction is reaching the unit."},
+  {id:"waterseal", title:"Water seal chamber", text:"The water seal lets air leave the chest and stops it going back in."},
+  {id:"float", title:"Patient pressure float ball", text:"The ball shows the pressure in the chest tube."},
+  {id:"leak", title:"Air leak monitor", text:"Bubbling here means air is still leaking from the lung."},
+  {id:"collection", title:"Collection chamber", text:"Blood and fluid from the chest collect here. Read the volume on the scale."},
+  {id:"stand", title:"Floor stand", text:"The stand swings out so the unit does not tip."},
+  {id:"top", title:"Suction port and hangers", text:"The suction tubing, the high-negativity vent, and the hangers are along the top."},
+  {id:"case", title:"Drainage unit", text:"The chest drainage unit. Keep it upright and below the level of the chest."}
+];
+function clearGuides(){
+  if(!partGuides) return;
+  Object.keys(partGuides).forEach(function(id){
+    const mark = partGuides[id];
+    scene.remove(mark);
+    mark.geometry.dispose();
+    mark.material.dispose();
+  });
+  partGuides = null;
+  shownPart = "";
+}
+function buildEttGuides(model){
+  clearGuides();
+  const buckets = {};
+  activeParts().forEach(function(part){ buckets[part.id] = []; });
+  const tmp = new THREE.Vector3();
+  const sum = new THREE.Vector3();
+  model.updateMatrixWorld(true);
+  model.traverse(function(mesh){
+    if(!mesh.isMesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
+    mesh.updateMatrix();
+    const pos = mesh.geometry.attributes.position;
+    const index = mesh.geometry.index;
+    const tris = index ? index.count / 3 : pos.count / 3;
+    for(let i=0;i<tris;i++){
+      const ia = index ? index.getX(i*3) : i*3;
+      const ib = index ? index.getX(i*3+1) : i*3+1;
+      const ic = index ? index.getX(i*3+2) : i*3+2;
+      sum.set(0,0,0);
+      authoredVertex(mesh, ia, tmp); sum.add(tmp);
+      authoredVertex(mesh, ib, tmp); sum.add(tmp);
+      authoredVertex(mesh, ic, tmp); sum.add(tmp);
+      sum.multiplyScalar(1/3);
+      const part = activePartId(sum.x, sum.y, sum.z);
+      const bag = buckets[part];
+      if(!bag) continue;
+      tmp.fromBufferAttribute(pos, ia).applyMatrix4(mesh.matrixWorld);
+      bag.push(tmp.x, tmp.y, tmp.z);
+      tmp.fromBufferAttribute(pos, ib).applyMatrix4(mesh.matrixWorld);
+      bag.push(tmp.x, tmp.y, tmp.z);
+      tmp.fromBufferAttribute(pos, ic).applyMatrix4(mesh.matrixWorld);
+      bag.push(tmp.x, tmp.y, tmp.z);
+    }
+  });
+  partGuides = {};
+  activeParts().forEach(function(part){
+    const arr = buckets[part.id];
+    if(!arr.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+    const mark = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0x7fd4e6, transparent: true, opacity: 0.5, depthTest: true,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    }));
+    mark.visible = false;
+    scene.add(mark);
+    partGuides[part.id] = mark;
+  });
+}
+function showPart(id){
+  const list = activeParts();
+  const part = list ? list.filter(function(row){ return row.id===id; })[0] : null;
+  if(!part) return;
+  shownPart = id;
+  if(partGuides){
+    Object.keys(partGuides).forEach(function(key){ partGuides[key].visible = key===id; });
+  }
+  clearTouch();
+  speak(part.title+". "+part.text);
+  paintLists(true);
+}
+function partFromHit(hit){
+  const mesh = hit.object;
+  const geo = mesh.geometry;
+  if(!geo || !geo.attributes.position || hit.faceIndex==null) return "body";
+  const index = geo.index;
+  const face = hit.faceIndex;
+  const ia = index ? index.getX(face*3) : face*3;
+  const ib = index ? index.getX(face*3+1) : face*3+1;
+  const ic = index ? index.getX(face*3+2) : face*3+2;
+  const tmp = new THREE.Vector3();
+  const sum = new THREE.Vector3();
+  authoredVertex(mesh, ia, tmp); sum.add(tmp);
+  authoredVertex(mesh, ib, tmp); sum.add(tmp);
+  authoredVertex(mesh, ic, tmp); sum.add(tmp);
+  sum.multiplyScalar(1/3);
+  return activePartId(sum.x, sum.y, sum.z);
+}
+function clearTouch(){
+  if(!touchMark) return;
+  scene.remove(touchMark);
+  touchMark.geometry.dispose();
+  touchMark.material.dispose();
+  touchMark = null;
+}
+function markTouch(hit){
+  clearTouch();
+  const mesh = hit.object;
+  const geo = mesh.geometry;
+  if(!geo || !geo.attributes.position) return;
+  const pos = geo.attributes.position;
+  const index = geo.index;
+  mesh.updateWorldMatrix(true, false);
+  const world = mesh.matrixWorld;
+  const point = new THREE.Vector3();
+  const span = mesh.userData.span || 2.5;
+  const reach = span * 0.1;
+  const reach2 = reach * reach;
+  const center = hit.point;
+  const keep = [];
+  const tris = index ? index.count / 3 : pos.count / 3;
+  for(let i=0;i<tris;i++){
+    const a = index ? index.getX(i*3) : i*3;
+    const b = index ? index.getX(i*3+1) : i*3+1;
+    const c = index ? index.getX(i*3+2) : i*3+2;
+    point.fromBufferAttribute(pos, a).applyMatrix4(world);
+    const ax = point.x, ay = point.y, az = point.z;
+    point.fromBufferAttribute(pos, b).applyMatrix4(world);
+    const bx = point.x, by = point.y, bz = point.z;
+    point.fromBufferAttribute(pos, c).applyMatrix4(world);
+    const mx = (ax+bx+point.x)/3, my = (ay+by+point.y)/3, mz = (az+bz+point.z)/3;
+    const dx = mx-center.x, dy = my-center.y, dz = mz-center.z;
+    if(dx*dx+dy*dy+dz*dz > reach2) continue;
+    keep.push(ax,ay,az, bx,by,bz, point.x,point.y,point.z);
+  }
+  if(!keep.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(keep, 3));
+  touchMark = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+    color: 0x7fd4e6, transparent: true, opacity: 0.55, depthTest: true,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  }));
+  scene.add(touchMark);
+}
+function select(mesh){
+  if(selected && selected!==mesh) clearHighlight(selected);
+  selected = mesh;
+  if(mesh){ paintHighlight(mesh); speak(mesh.userData.title+". "+mesh.userData.text); }
+  paintLists(true);
+}
+function femaleVoice(){
+  const voices = window.speechSynthesis ? speechSynthesis.getVoices() || [] : [];
+  const en = voices.filter(function(v){ return /^en/i.test(v.lang || ""); });
+  const male = /rishi|daniel|alex|aaron|fred|arthur|gordon|david|tom|lee|ravi|veer|male|daniel|junior/i;
+  const female = /female|samantha|victoria|karen|moira|fiona|serena|zira|veena|allison|ava|susan|kate|nicky|martha|libby|amy|joanna|ivy|salli|kimberly|emma|alice|catherine|fiona|google uk english female/i;
+  return en.find(function(v){ return female.test((v.name||"")+" "+(v.voiceURI||"")) && !male.test(v.name||""); })
+    || en.find(function(v){ return !male.test((v.name||"")+" "+(v.voiceURI||"")) && /en-GB|en-IN|en-AU/i.test(v.lang||""); })
+    || null;
+}
+let speakToken = 0;
+function stopSpeak(){
+  speakToken += 1;
+  try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch (err) {}
+}
+function speak(text){
+  if(!window.speechSynthesis || !text) return;
+  const token = ++speakToken;
+  const say = function(){
+    if(token !== speakToken) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = femaleVoice();
+    u.lang = voice && voice.lang ? voice.lang : "en-GB";
+    u.rate = 0.88;
+    u.pitch = 1.16;
+    u.volume = 1;
+    if(voice) u.voice = voice;
+    const go = function(){
+      if(token !== speakToken) return;
+      try { speechSynthesis.cancel(); } catch (err) {}
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    };
+    if(speechSynthesis.speaking || speechSynthesis.pending){
+      try { speechSynthesis.cancel(); } catch (err) {}
+      setTimeout(go, 60);
+    } else go();
+  };
+  if(!speechSynthesis.getVoices().length){
+    const once = function(){ speechSynthesis.removeEventListener("voiceschanged", once); say(); };
+    speechSynthesis.addEventListener("voiceschanged", once);
+    speechSynthesis.getVoices();
+    return;
+  }
+  say();
+}
+function downloadGlb(){
+  const spec = REAL[currentId];
+  if(!spec) return;
+  const a = document.createElement("a");
+  a.href = spec.url;
+  a.download = spec.url.split("/").pop();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+function resize(){
+  const r = canvas.getBoundingClientRect();
+  if(!r.width || !r.height) return;
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height, false);
+}
+function frame(){
+  requestAnimationFrame(frame);
+  controls.update();
+  renderer.render(scene, camera);
+}
+canvas.addEventListener("pointerdown", function(e){ canvas._x = e.clientX; canvas._y = e.clientY; });
+canvas.addEventListener("pointerup", function(e){
+  if(Math.hypot(e.clientX-canvas._x, e.clientY-canvas._y) > 8) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = ((e.clientX-rect.left)/rect.width)*2-1;
+  const y = -((e.clientY-rect.top)/rect.height)*2+1;
+  ray.setFromCamera(new THREE.Vector2(x,y), camera);
+  const hit = ray.intersectObjects(parts, false)[0];
+  if(!hit) return;
+  if(activeParts()){
+    if(selected && selected!==hit.object) clearHighlight(selected);
+    selected = hit.object;
+    paintHighlight(hit.object);
+    showPart(partFromHit(hit));
+    return;
+  }
+  markTouch(hit);
+  select(hit.object);
+});
+window.addEventListener("resize", resize);
+resize();
+showItem("ett");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

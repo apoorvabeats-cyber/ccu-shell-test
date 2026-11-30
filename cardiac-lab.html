@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111a">
+<title>Cardiac Anatomy Lab</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<style>
+:root{--bg:#07111a;--fg:#e7f1f4;--muted:#93a8b3;--line:rgba(226,180,138,.35);--warm:#e2b48a;--paper:#f3efe6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Figtree,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none;background:#102028;color:var(--paper);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 14px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+button.on{border-color:var(--warm);color:#fff8ee;background:#2a2118}
+a.go{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;background:#102028;color:var(--paper);flex:none}
+header{display:flex;gap:8px;align-items:center;padding:10px 12px 0}
+header h1{font-family:Fraunces,Georgia,serif;font-weight:520;font-size:22px;margin:0;letter-spacing:-.03em}
+.find{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;font-size:16px;color:var(--paper)}
+.bar{display:flex;gap:8px;overflow:auto;padding:8px 12px;-webkit-overflow-scrolling:touch}
+.bar button{flex:none;font-size:15px}
+.bar.labs{padding:0}
+.labdock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0b1620;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));pointer-events:auto}
+.labdock .tag{display:block;margin:0 0 6px;color:var(--warm);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.row button{flex:none}
+.tools{display:flex;gap:8px;overflow:auto;padding:0 12px 8px}
+.tools button{flex:none;font-size:14px}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;z-index:0}
+.hud{position:relative;z-index:2;pointer-events:none}
+.hud header,.hud .bar,.hud .tools,.hud .sheet{pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:132px;z-index:3;max-height:40dvh;overflow:auto;background:rgba(7,17,26,.94);border-top:1px solid var(--line);padding:12px 14px 14px;border-radius:18px 18px 0 0}
+.sheet h2{font-family:Figtree,sans-serif;font-weight:650;font-size:18px;margin:0 0 6px;letter-spacing:0}
+.sheet h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm);margin:12px 0 4px}
+.sheet p,.choice{font-size:16px;line-height:1.4;margin:0 0 8px}
+.kicker{margin:0 0 4px;color:var(--warm);letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+.choice{display:block;width:100%;text-align:left;border-radius:12px;margin:0 0 8px}
+.choice.right{border-color:#7dcea0;background:#10241c}
+.choice.wrong{border-color:#c46a6a;background:#241416}
+.list button{display:block;width:100%;text-align:left;border-radius:12px;margin:0 0 8px;font-size:16px}
+.load{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#07111a}
+.load.hide{display:none}
+.sheet.shut{display:none}
+#layers{display:none}
+.sheet-head{position:sticky;top:0;z-index:4;display:flex;justify-content:flex-end;align-items:center;background:#07111a;padding:2px 0 10px;margin:0}
+#sheetx{display:inline-flex;width:auto;min-width:92px;margin:0;background:#f3efe6;color:#05070c;font-weight:650;justify-content:center}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Three dimensional heart. Drag to turn. Tap a structure."></canvas>
+<div class="hud">
+<header>
+  <h1>Cardiac anatomy</h1>
+  <input class="find" id="find" placeholder="Search a structure" aria-label="Search a structure">
+</header>
+<div class="bar" id="mods" role="tablist" aria-label="Cardiac anatomy"></div>
+<div class="bar" id="layers" aria-label="Layers"></div>
+<div class="tools">
+  <button type="button" id="reset">Reset</button>
+  <button type="button" id="isolate">Isolate</button>
+  <button type="button" id="beat">Beat</button>
+  <button type="button" id="flow">Flow</button>
+  <button type="button" id="spark" hidden>Conduction</button>
+  <button type="button" id="cut">Cut</button>
+</div>
+<section class="sheet" id="sheet" aria-live="polite"></section>
+<script>
+(function(){
+  const sheet = document.getElementById("sheet");
+  if(!sheet) return;
+  new MutationObserver(function(){ sheet.scrollTop = 0; }).observe(sheet, {childList:true});
+})();
+</script>
+</div>
+<div class="labdock" id="labdock">
+  <span class="tag">Labs</span>
+  <div class="bar labs" id="labs" role="tablist" aria-label="Conduction, cycle, wall motion and ECG"></div>
+</div>
+<div class="load" id="load"><p>Opening the heart atlas…</p></div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const GROUP = {
+  "Left atrium":"myocardium","Right atrium":"myocardium","Left ventricle":"myocardium","Right ventricle":"myocardium",
+  "Anterior semilunar leaflet of pulmonary valve":"valves","Left semilunar leaflet of pulmonary valve":"valves","Right semilunar leaflet of pulmonary valve":"valves",
+  "Left coronary leaflet":"valves","Right coronary leaflet":"valves","Non-coronary leaflet":"valves",
+  "Posterior leaflet of left atrioventricular valve":"valves","Inferior leaflet of right atrioventricular valve":"valves","Septal leaflet of right atrioventricular valve":"valves",
+  "Anterior papillary muscle of right ventricle":"subvalvular","Inferior papillary muscle of right ventricle":"subvalvular","Septal papillary muscle of right ventricle":"subvalvular","Inferior papillary muscle of left ventricle":"subvalvular",
+  "Left coronary artery":"coronaries","Anterior interventricular artery":"coronaries","Septal branches of anterior interventricular artery":"coronaries","Circumflex artery of heart":"coronaries","Right coronary artery":"coronaries","Right inferolateral branch of right coronary artery":"coronaries",
+  "Great cardiac vein":"veins","Middle cardiac vein":"veins","Coronary sinus":"veins"
+};
+const COLOUR = {myocardium:0x8d3b3b,valves:0xd7b48a,subvalvular:0xc4896a,coronaries:0xc4513c,veins:0x6e8f9c,vessels:0xb86458};
+const LAYER_NAME = {myocardium:"Chambers",valves:"Valves",subvalvular:"Papillary",coronaries:"Coronaries",veins:"Cardiac veins",vessels:"Great vessels"};
+const MODULES = [
+  {id:"explore", title:"Explorer", groups:["myocardium","valves","subvalvular","coronaries","veins","vessels"], text:"Drag to turn the heart. Tap a chamber, valve, artery or vein. Each mesh is from the atlas."},
+  {id:"chambers", title:"Chambers", groups:["myocardium"], focus:["Right atrium","Right ventricle","Left atrium","Left ventricle"], text:"Right atrium, right ventricle, left atrium and left ventricle. Septa are the shared walls, not separate meshes."},
+  {id:"valves", title:"Valves", groups:["valves","subvalvular"], focus:["Left coronary leaflet","Posterior leaflet of left atrioventricular valve","Septal leaflet of right atrioventricular valve","Anterior semilunar leaflet of pulmonary valve"], text:"Aortic, pulmonary, mitral and tricuspid leaflets that the atlas segmented, with the papillary muscles. The anterior mitral leaflet and some tricuspid leaflets are not in the model."},
+  {id:"coronary", title:"Coronaries", groups:["coronaries","veins"], focus:["Left coronary artery","Anterior interventricular artery","Circumflex artery of heart","Right coronary artery","Coronary sinus"], text:"Left coronary artery, anterior interventricular artery (the left anterior descending), circumflex, right coronary artery, and the cardiac veins that drain to the coronary sinus."},
+  {id:"conduction", title:"Conduction", groups:["myocardium","vessels"], focus:["Superior vena cava","Right atrium","Right ventricle","Left ventricle"], text:"The cross section opens with this lab. The impulse is one straight line from the sinus node to the ventricle. One pass takes 12 seconds, and the chamber it has reached is the chamber that contracts.", spark:true},
+  {id:"cycle", title:"Cycle", groups:["myocardium","valves","vessels"], focus:["Left atrium","Left ventricle","Ascending aorta","Right ventricle"], text:"Atrial systole, isovolumetric contraction, ejection, relaxation and filling, on the intact atlas heart. No cut. One cycle takes 18 seconds.", cycle:true},
+  {id:"rwma", title:"Wall motion", groups:["myocardium","coronaries"], focus:["Left ventricle","Right ventricle","Anterior interventricular artery","Circumflex artery of heart","Right coronary artery"], text:"Only the three arteries that decide regional motion. The named territory stops. The other walls keep beating.", rwma:true},
+  {id:"ecg", title:"ECG", groups:["myocardium","coronaries"], focus:["Left ventricle","Right ventricle","Anterior interventricular artery","Right coronary artery","Circumflex artery of heart"], text:"The heart is already beating. The strip scrolls with that beat. A lesion names the artery and the chamber, and that territory stops.", ecg:true},
+  {id:"flow", title:"Blood flow", groups:["myocardium","vessels","valves"], focus:["Superior vena cava","Right ventricle","Pulmonary trunk","Left ventricle","Ascending aorta"], text:"Particles move through the venous return, the right heart, the lungs, the left heart and the aorta. This is a teaching path, not a Doppler trace.", flow:true},
+  {id:"imaging", title:"Imaging", groups:["myocardium","valves","vessels"], focus:["Left ventricle","Ascending aorta","Right ventricle","Left atrium"], text:"No echo, CT or angiogram loop is bundled. The windows below name which chamber you are looking at."}
+];
+const INFO = {
+  "Right atrium":{anatomy:"Receives the superior vena cava, the inferior vena cava and the coronary sinus.",fn:"The reservoir and pump for venous return into the right ventricle.",image:"Seen in the apical four-chamber and subcostal views, beside the right ventricle.",clinical:"Central-line tips, pacing leads and venous cannulas sit in or just above this chamber.",q:"Where does a dialysis catheter in the internal jugular vein aim to finish?",options:["In a hepatic vein","At the cavoatrial junction","In the left ventricle","In a pulmonary vein"],answer:1,why:"The tip belongs at the junction of the superior vena cava and the right atrium, not in the heart muscle and not in the arterial tree."},
+  "Right ventricle":{anatomy:"A thin-walled crescent against the sternum, with inlet, trabecular apex and outflow to the pulmonary valve.",fn:"Pumps the venous return into the pulmonary trunk.",image:"Apical four-chamber and parasternal short-axis. A pressure-loaded ventricle flattens the septum.",clinical:"Acute pulmonary embolism and right ventricular infarction both present as a failing right ventricle.",q:"A short-axis view shows a D-shaped left ventricle in systole. What does that mean?",options:["Isolated aortic stenosis","Right ventricular pressure overload","A pericardial cyst","Mitral stenosis only"],answer:1,why:"The septum is pushed left when right-sided pressure is high. Look for embolism, pulmonary hypertension or a right ventricular infarct."},
+  "Left atrium":{anatomy:"The posterior chamber. Four pulmonary veins enter it. The interatrial septum faces the right atrium.",fn:"Receives oxygenated blood and fills the left ventricle.",image:"Behind the aortic root in the parasternal long axis, and at the far side of the apical four-chamber view.",clinical:"Thrombus forms in the appendage in atrial fibrillation. The appendage is not a separate mesh here.",q:"Which vessels enter the left atrium?",options:["The venae cavae","The coronary arteries","The pulmonary veins","The pulmonary arteries"],answer:2,why:"Pulmonary veins return oxygenated blood to the left atrium. The venae cavae enter the right atrium."},
+  "Left ventricle":{anatomy:"The thick-walled systemic pump. Inlet is the mitral valve. Outlet is the aortic valve.",fn:"Ejects the stroke volume into the aorta.",image:"Parasternal long axis, short axis and the apical views. Wall thickness and ejection are echo measurements, not this mesh.",clinical:"Anterior infarction, cardiogenic shock and a temporary left-sided pump all concern this chamber.",q:"A pump that crosses the aortic valve and sits in the left ventricle is supporting which side?",options:["The right ventricle only","The left ventricle","The pulmonary arteries only","The coronary sinus"],answer:1,why:"That temporary device takes blood from the left ventricle and ejects it above the aortic valve."},
+  "Left coronary artery":{anatomy:"Arises from the left coronary sinus and divides into the anterior interventricular and circumflex arteries.",fn:"The short left main supplies most of the left ventricle.",image:"The left main is the first branch seen on a coronary angiogram in the right anterior oblique caudal view.",clinical:"Left-main occlusion threatens a large share of the left ventricle.",q:"The left coronary artery divides into which two vessels?",options:["Right coronary and posterior descending","Anterior interventricular and circumflex","Aorta and pulmonary trunk","Great cardiac vein and coronary sinus"],answer:1,why:"The left main splits into the anterior interventricular artery, also called the left anterior descending, and the circumflex."},
+  "Anterior interventricular artery":{anatomy:"Runs in the anterior interventricular groove. Also called the left anterior descending artery. Septal branches are a separate mesh.",fn:"Supplies the anterior wall and the anterior two thirds of the septum.",image:"ST elevation in V1 to V4 points here. Angiography shows it running to the apex.",clinical:"Occlusion is an anterior infarct. Shock follows when the territory is large.",q:"ST elevation across V1 to V4 most often means occlusion of which artery?",options:["The circumflex artery alone","The anterior interventricular artery","The right coronary artery in a dominant left system only","The coronary sinus"],answer:1,why:"The anterior interventricular artery, the left anterior descending, supplies the anterior wall and the anterior septum."},
+  "Circumflex artery of heart":{anatomy:"Runs in the left atrioventricular groove.",fn:"Supplies the lateral left ventricle. In a left-dominant circulation it also reaches the inferior wall.",image:"Lateral ST elevation, and often a silent or posterior territory, points to the circumflex.",clinical:"A lateral infarct can be easy to miss on a standard trace.",q:"Which wall does the circumflex artery supply?",options:["The right ventricular free wall only","The lateral wall of the left ventricle","The anterior septum only","The moderator band"],answer:1,why:"The circumflex runs around the left atrioventricular groove to the lateral wall."},
+  "Right coronary artery":{anatomy:"Arises from the right coronary sinus and runs in the right atrioventricular groove.",fn:"Supplies the right ventricle and, in a right-dominant heart, the inferior wall and the atrioventricular node.",image:"Inferior ST elevation in II, III and aVF. A right-sided trace looks for right ventricular infarction.",clinical:"Inferior infarction with clear lungs and hypotension is the right ventricle until proved otherwise.",q:"Hypotension and clear lungs in an inferior infarct make you protect which chamber?",options:["The left atrium","The right ventricle","The aortic arch","The coronary sinus"],answer:1,why:"The right coronary artery usually supplies the inferior wall and the right ventricle. Preload, not a fluid purge, keeps the pressure up."},
+  "Superior vena cava":{anatomy:"The thoracic vein entering the roof of the right atrium.",fn:"Returns blood from the upper body.",image:"On a chest radiograph a central line should point at the cavoatrial junction, not curl into the neck.",clinical:"The target for internal jugular and subclavian lines.",q:"A central venous catheter from the neck should end where?",options:["In the right ventricle","At the cavoatrial junction","In the ascending aorta","In a pulmonary vein"],answer:1,why:"The tip sits at the lower superior vena cava where it meets the right atrium."},
+  "Thoracic aorta":{anatomy:"The descending thoracic aorta beyond the arch. Head-and-neck branches are not separate meshes.",fn:"Carries systemic flow down through the chest.",image:"A transoesophageal view and CT show the descending aorta beside the left atrium.",clinical:"An intra-aortic balloon sits in the descending aorta, with the tip distal to the left subclavian artery.",q:"An intra-aortic balloon pump lies in which vessel?",options:["The pulmonary trunk","The descending thoracic aorta","The coronary sinus","The superior vena cava"],answer:1,why:"The balloon inflates in the descending aorta, timed to diastole, and must not cover the arch branches."},
+  "Pulmonary trunk":{anatomy:"Leaves the right ventricle and splits into the right and left pulmonary arteries.",fn:"Carries venous blood to the lungs.",image:"The parasternal short-axis at the base shows the pulmonary valve and trunk anterior to the aorta.",clinical:"A large embolus lodges in the trunk or the bifurcation.",q:"Blood in the pulmonary trunk has come from which chamber?",options:["The left ventricle","The right ventricle","The left atrium","The coronary sinus only"],answer:1,why:"The right ventricle ejects across the pulmonary valve into the trunk."},
+  "Ascending aorta":{anatomy:"From the aortic valve to the arch. The coronary ostia arise just above the leaflets.",fn:"Receives the left ventricular stroke volume.",image:"Parasternal long axis shows the aortic root continuous with the septum and the mitral valve.",clinical:"Dissection, a wide root, and any device that crosses the aortic valve are read here.",q:"The coronary arteries arise from which part of the aorta?",options:["The descending aorta below the diaphragm","The sinuses just above the aortic valve","The pulmonary trunk","The coronary sinus"],answer:1,why:"The left and right coronary ostia sit in the aortic sinuses, just above the leaflets."},
+  "Coronary sinus":{anatomy:"The vein in the posterior atrioventricular groove, opening into the right atrium.",fn:"Collects most of the cardiac venous blood.",image:"Not seen on a standard angiogram of the arteries. A venous phase or a CT shows it.",clinical:"Some pacing leads are placed in a tributary of the sinus to pace the left ventricle.",q:"The coronary sinus empties into which chamber?",options:["The left ventricle","The right atrium","The pulmonary trunk","The left atrium"],answer:1,why:"Cardiac venous blood returns through the coronary sinus to the right atrium."}
+};
+const FALLBACK = {
+  myocardium:{anatomy:"A chamber wall from the atlas.",fn:"Moves blood onward.",image:"Named on echo by the window, not by this file.",clinical:"Chamber size and function are measured on a study, not on the mesh."},
+  valves:{anatomy:"A leaflet the atlas segmented. The full set of leaflets is not all present.",fn:"Opens and closes with the pressure difference across it.",image:"Seen on the parasternal windows and on a short-axis aortic view.",clinical:"Stenosis, regurgitation and infection are read on Doppler and the leaflets, not on this still mesh."},
+  subvalvular:{anatomy:"A papillary muscle. Chordae are not separate meshes.",fn:"Tethers the atrioventricular valve so it does not prolapse.",image:"Seen inside the ventricle on echo.",clinical:"Rupture of a papillary muscle is an acute cause of severe mitral regurgitation."},
+  coronaries:{anatomy:"A coronary artery from the atlas.",fn:"Perfuses a named territory of myocardium.",image:"Mapped on the electrocardiogram and on an angiogram.",clinical:"Occlusion of the artery infarcts its territory."},
+  veins:{anatomy:"A cardiac vein.",fn:"Drains myocardium toward the coronary sinus.",image:"Not the arterial angiogram.",clinical:"A left ventricular pacing lead uses a tributary."},
+  vessels:{anatomy:"A great vessel or pulmonary vein from the atlas.",fn:"Connects a chamber to the lungs or the systemic circulation.",image:"CT, echo and a plain radiograph each show a different part of it.",clinical:"Lines, cannulas and emboli are described against these vessels."}
+};
+
+const canvas = document.getElementById("view");
+const sheet = document.getElementById("sheet");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setClearColor(0x07111a, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xf3efe6, 0x1c1612, 0.95));
+const key = new THREE.DirectionalLight(0xfff6ea, 1.35);
+key.position.set(2.2, 3.2, 4);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xffe2c4, 0.22);
+rim.position.set(-3, 1.2, -2);
+scene.add(rim);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.autoRotate = false;
+const root = new THREE.Group();
+scene.add(root);
+const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e6);
+const byName = {};
+const meshes = [];
+let selected = null;
+let isolate = false;
+let beatOn = false;
+let flowOn = false;
+let sparkOn = false;
+let sparkPhase = 0;
+let sparkArrows = [];
+let sparkPts = [];
+let sparkPulse = null;
+let cyclePhase = 0;
+let cutOn = false;
+let moduleId = "explore";
+let fly = null;
+let baseScale = 1;
+const layerOn = {myocardium:true,valves:true,subvalvular:true,coronaries:true,veins:true,vessels:true};
+const flowDots = [];
+const sparkGroup = new THREE.Group();
+scene.add(sparkGroup);
+
+function groupOf(name){ return GROUP[name] || "vessels"; }
+function colourOf(name){ return COLOUR[groupOf(name)]; }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return "&#"+c.charCodeAt(0)+";"; }); }
+function centerOf(name){
+  const mesh = byName[name];
+  if(!mesh) return null;
+  return new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+}
+function infoFor(name){
+  return INFO[name] || FALLBACK[groupOf(name)];
+}
+function femaleVoice(){
+  if(!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices() || [];
+  const named = /female|samantha|victoria|karen|moira|fiona|tessa|serena|zira|susan|veena|heera|sonia|catherine|allison|ava|nicky|libby/i;
+  const en = voices.filter(function(v){ return /^en/i.test(v.lang || ""); });
+  return en.find(function(v){ return named.test((v.name||"")+" "+(v.voiceURI||"")); })
+    || en.find(function(v){ return /en-GB|en-IN|en-AU/i.test(v.lang) && !/male/i.test(v.name||""); })
+    || null;
+}
+function speakLine(text){
+  if(!text || !window.speechSynthesis) return;
+  const say = function(){
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = femaleVoice();
+    u.lang = voice && voice.lang ? voice.lang : "en-GB";
+    u.rate = 0.92;
+    u.pitch = 1.06;
+    if(voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  };
+  if(!speechSynthesis.getVoices().length){
+    const once = function(){ speechSynthesis.removeEventListener("voiceschanged", once); say(); };
+    speechSynthesis.addEventListener("voiceschanged", once);
+    speechSynthesis.getVoices();
+    return;
+  }
+  say();
+}
+const MINOR_ARTERY = {"Septal branches of anterior interventricular artery":1,"Right inferolateral branch of right coronary artery":1};
+function visibleMeshes(){
+  const mod = MODULES.find(function(m){ return m.id===moduleId; });
+  const allow = {};
+  (mod.groups||[]).forEach(function(g){ allow[g]=true; });
+  return meshes.filter(function(mesh){
+    if((moduleId==="rwma" || moduleId==="ecg") && MINOR_ARTERY[mesh.name]) return false;
+    return allow[groupOf(mesh.name)] && layerOn[groupOf(mesh.name)];
+  });
+}
+function paint(){
+  const show = {};
+  visibleMeshes().forEach(function(mesh){ show[mesh.uuid]=true; });
+  meshes.forEach(function(mesh){
+    const hot = mesh===selected;
+    const inLayer = !!show[mesh.uuid];
+    mesh.visible = isolate ? hot : inLayer;
+    if(isolate && !selected) mesh.visible = inLayer;
+    const mat = mesh.material;
+    const regional = (moduleId==="rwma" || moduleId==="ecg") && mesh.userData.wall;
+    if(regional){
+      if(!mat.vertexColors){ mat.vertexColors = true; mat.needsUpdate = true; }
+      mat.color.set(0xffffff);
+    } else {
+      if(mat.vertexColors){ mat.vertexColors = false; mat.needsUpdate = true; }
+      mat.color.set(colourOf(mesh.name));
+    }
+    mat.emissive.set(hot ? 0xe2b48a : 0x140804);
+    mat.emissiveIntensity = hot ? 0.45 : 0.04;
+    mat.opacity = (!selected || hot || isolate) ? 1 : 0.34;
+  });
+}
+function frameNames(names){
+  const box = new THREE.Box3();
+  let hit = 0;
+  (names||[]).forEach(function(name){
+    if(!byName[name]) return;
+    box.expandByObject(byName[name]);
+    hit += 1;
+  });
+  if(!hit) box.setFromObject(root);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  const dist = Math.max(size * 1.35, 0.2);
+  const current = camera.position.clone().sub(controls.target);
+  let yaw = Math.atan2(current.x, current.z);
+  if(!isFinite(yaw)) yaw = 0.9;
+  const destYaw = yaw + 0.9;
+  const pitch = 0.28;
+  const to = new THREE.Vector3(
+    center.x + Math.sin(destYaw) * Math.cos(pitch) * dist,
+    center.y + Math.sin(pitch) * dist * 0.45,
+    center.z + Math.cos(destYaw) * Math.cos(pitch) * dist
+  );
+  fly = {from:camera.position.clone(), to:to, tFrom:controls.target.clone(), tTo:center, t:0};
+  controls.autoRotate = false;
+  controls.enableDamping = false;
+}
+function showSheet(html){
+  sheet.classList.remove("shut");
+  sheet.innerHTML = '<div class="sheet-head"><button type="button" id="sheetx">Close</button></div>' + html;
+  const closer = document.getElementById("sheetx");
+  if(closer) closer.onclick = function(){ sheet.classList.add("shut"); sheet.scrollTop = 0; };
+}
+function listSheet(query){
+  const mod = MODULES.find(function(m){ return m.id===moduleId; });
+  if(mod && mod.id==="conduction") return conductionSheet();
+  if(mod && mod.cycle) return cycleSheet();
+  if(mod && mod.rwma) return rwmaSheet();
+  if(mod && mod.ecg) return ecgSheet();
+  const words = (query||"").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = visibleMeshes().filter(function(mesh){
+    const hay = mesh.name.toLowerCase();
+    return words.every(function(w){ return hay.indexOf(w)!==-1; });
+  });
+  showSheet(
+    '<p class="kicker">'+esc(mod.title)+'</p><h2>'+esc(mod.title)+'</h2><p>'+esc(mod.text)+'</p>'+
+    rows.map(function(mesh){ return '<div class="list"><button type="button" data-name="'+esc(mesh.name)+'">'+esc(mesh.name)+'</button></div>'; }).join("")+
+    '<p class="note">Z-Anatomy, derived from BodyParts3D. CC BY-SA.</p>'
+  );
+  sheet.querySelectorAll("[data-name]").forEach(function(btn){
+    btn.onclick = function(){ openMesh(btn.getAttribute("data-name")); };
+  });
+}
+function openMesh(name){
+  const mesh = byName[name];
+  if(!mesh) return;
+  selected = mesh;
+  paint();
+  frameNames([name]);
+  const card = infoFor(name);
+  showSheet(
+    '<p class="kicker">'+esc(LAYER_NAME[groupOf(name)]||"Structure")+'</p><h2>'+esc(name)+'</h2>'+
+    '<h3>Anatomy</h3><p>'+esc(card.anatomy)+'</p>'+
+    '<h3>Function</h3><p>'+esc(card.fn)+'</p>'+
+    '<h3>Imaging</h3><p>'+esc(card.image)+'</p>'+
+    '<h3>Critical care</h3><p>'+esc(card.clinical)+'</p>'+
+    (card.q ? '<button type="button" id="quiz">Ask a question</button>' : '<p class="note">No question is attached to this mesh.</p>')
+  );
+  speakLine(name+". "+card.fn);
+  const quiz = document.getElementById("quiz");
+  if(quiz) quiz.onclick = function(){ ask(name); };
+}
+function ask(name){
+  const card = infoFor(name);
+  if(!card.q) return;
+  showSheet(
+    '<p class="kicker">Question</p><h2>'+esc(card.q)+'</h2>'+
+    card.options.map(function(opt,i){ return '<button type="button" class="choice" data-i="'+i+'">'+esc(opt)+'</button>'; }).join("")+
+    '<p id="why"></p>'
+  );
+  speakLine(card.q);
+  let locked = false;
+  sheet.querySelectorAll(".choice").forEach(function(btn){
+    btn.onclick = function(){
+      if(locked) return;
+      locked = true;
+      const i = Number(btn.getAttribute("data-i"));
+      const right = i===card.answer;
+      sheet.querySelectorAll(".choice").forEach(function(b, n){
+        b.disabled = true;
+        if(n===card.answer) b.classList.add("right");
+        else if(n===i) b.classList.add("wrong");
+      });
+      const answer = card.options[card.answer];
+      const line = right ? "Correct. "+card.why : "That is incorrect. The correct answer is "+answer+". "+card.why;
+      document.getElementById("why").textContent = line;
+      speakLine(line);
+    };
+  });
+}
+function applyModule(id){
+  moduleId = id;
+  const mod = MODULES.find(function(m){ return m.id===id; });
+  Object.keys(layerOn).forEach(function(g){ layerOn[g] = mod.groups.indexOf(g)!==-1; });
+  isolate = false;
+  selected = null;
+  document.getElementById("isolate").classList.remove("on");
+  flowOn = !!mod.flow;
+  sparkOn = id==="conduction";
+  if(id==="rwma" || id==="cycle" || id==="ecg") beatOn = true;
+  if(id==="ecg"){
+    const map = {lad:"lad", rca:"rca", lcx:"lcx", rv:"rv"};
+    territory = map[ecgMode] || "normal";
+    motionKind = territory==="normal" ? "hypo" : "aki";
+  }
+  if(id==="rwma"){
+    territory = "normal";
+    motionKind = "hypo";
+  }
+  if(id==="conduction") beatOn = false;
+  document.getElementById("beat").classList.toggle("on", beatOn);
+  document.getElementById("flow").classList.toggle("on", flowOn);
+  const sparkBtn = document.getElementById("spark");
+  if(sparkBtn) sparkBtn.classList.toggle("on", sparkOn);
+  sparkGroup.visible = sparkOn;
+  setCut(id==="conduction");
+  paintLayers();
+  paintMods();
+  paint();
+  frameNames(mod.focus || []);
+  listSheet(document.getElementById("find").value);
+}
+function paintMods(){
+  document.querySelectorAll("#mods button, #labs button").forEach(function(btn){
+    btn.classList.toggle("on", btn.getAttribute("data-mod")===moduleId);
+  });
+}
+function paintLayers(){
+  document.getElementById("layers").querySelectorAll("button").forEach(function(btn){
+    btn.classList.toggle("on", layerOn[btn.getAttribute("data-layer")]);
+  });
+}
+function buildPaths(){
+  function chain(names){
+    return names.map(centerOf).filter(Boolean);
+  }
+  return [
+    {pts:chain(["Superior vena cava","Right atrium","Right ventricle","Pulmonary trunk","Bifurcation of pulmonary trunk"]), color:0x7f97a4},
+    {pts:chain(["Left superior pulmonary vein","Left atrium","Left ventricle","Ascending aorta","Aortic arch"]), color:0xd07a68}
+  ].filter(function(path){ return path.pts.length>1; });
+}
+let paths = [];
+function makeDot(color){
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), new THREE.MeshBasicMaterial({color:color}));
+  mesh.visible = false;
+  scene.add(mesh);
+  return mesh;
+}
+let territory = "normal";
+let motionKind = "aki";
+let ecgMode = "sinus";
+let lvReady = false;
+let preload = 1;
+let afterload = 1;
+let contractility = 1;
+const LAD_SEG = {1:1,2:1,7:1,8:1,13:1,14:1,17:1};
+const RCA_SEG = {3:1,4:1,9:1,10:1,15:1};
+const LCX_SEG = {5:1,6:1,11:1,12:1,16:1};
+function segHit(seg){
+  if(territory==="global") return true;
+  if(territory==="lad") return !!LAD_SEG[seg];
+  if(territory==="rca") return !!RCA_SEG[seg];
+  if(territory==="lcx") return !!LCX_SEG[seg];
+  return false;
+}
+function segGain(seg){
+  if(!segHit(seg)) return 1;
+  if(motionKind==="hypo") return 0.35;
+  if(motionKind==="dys") return -0.65;
+  return 0;
+}
+function prepareChamber(name){
+  const mesh = byName[name];
+  if(!mesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
+  const pos = mesh.geometry.attributes.position;
+  mesh.userData.orig = new Float32Array(pos.array);
+  mesh.userData.localCenter = new THREE.Box3().setFromBufferAttribute(pos).getCenter(new THREE.Vector3());
+  mesh.frustumCulled = false;
+}
+function prepareLV(){
+  prepareChamber("Left ventricle");
+  prepareChamber("Right ventricle");
+  prepareChamber("Left atrium");
+  prepareChamber("Right atrium");
+  tagWall("Left ventricle", false);
+  tagWall("Right ventricle", true);
+  lvReady = true;
+}
+function tagWall(name, rightVentricle){
+  const mesh = byName[name];
+  if(!mesh || !mesh.userData.orig) return;
+  const pos = mesh.geometry.attributes.position;
+  const tags = new Uint8Array(pos.count);
+  if(rightVentricle){
+    tags.fill(4);
+    mesh.userData.wall = tags;
+    return;
+  }
+  const v = new THREE.Vector3();
+  let sx=0, sy=0, sz=0;
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos, i);
+    sx += v.x; sy += v.y; sz += v.z;
+  }
+  const n = pos.count || 1;
+  const cx = sx/n, cy = sy/n, cz = sz/n;
+  let vx=0, vy=0, vz=0;
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos, i);
+    vx += (v.x-cx)*(v.x-cx); vy += (v.y-cy)*(v.y-cy); vz += (v.z-cz)*(v.z-cz);
+  }
+  vx = Math.sqrt(vx/n)||1; vy = Math.sqrt(vy/n)||1; vz = Math.sqrt(vz/n)||1;
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos, i);
+    const x = (v.x-cx)/vx, y = (v.y-cy)/vy, z = (v.z-cz)/vz;
+    const lad = 1.35*z + 0.45*(-y) + 0.25*(-x);
+    const lcx = 1.45*x - 0.15*z;
+    const rca = 1.05*(-y) + 1.15*(-z) + 0.25*(-x);
+    tags[i] = (lad>=lcx && lad>=rca) ? 1 : (lcx>=rca ? 2 : 3);
+  }
+  mesh.userData.wall = tags;
+}
+function wallTone(mesh){
+  const show = moduleId==="rwma" || moduleId==="ecg";
+  const names = ["Left ventricle","Right ventricle","Left atrium","Right atrium"];
+  names.forEach(function(name){
+    const chamber = byName[name];
+    if(!chamber || !chamber.userData.wall) return;
+    const mat = chamber.material;
+    if(!show){
+      if(mat.vertexColors){ mat.vertexColors = false; mat.needsUpdate = true; mat.color.set(colourOf(name)); }
+      return;
+    }
+    if(!mat.vertexColors){ mat.vertexColors = true; mat.needsUpdate = true; }
+    mat.color.set(0xffffff);
+    const pos = chamber.geometry.attributes.position;
+    let col = chamber.geometry.attributes.color;
+    if(!col || col.count!==pos.count){
+      col = new THREE.BufferAttribute(new Float32Array(pos.count*3), 3);
+      chamber.geometry.setAttribute("color", col);
+    }
+    const wall = chamber.userData.wall;
+    for(let i=0;i<wall.length;i++){
+      const g = wallGain(wall[i]);
+      let r, gc, b;
+      if(g<0){ r=0.89; gc=0.58; b=0.32; }
+      else if(g<0.25){ r=0.55; gc=0.62; b=0.68; }
+      else if(g<0.6){ r=0.45; gc=0.24; b=0.22; }
+      else { r=0.55; gc=0.20; b=0.18; }
+      col.setXYZ(i, r, gc, b);
+    }
+    col.needsUpdate = true;
+  });
+}
+function wallGain(tag){
+  if(!territory || territory==="normal") return 1;
+  let hit = false;
+  if(territory==="lad") hit = tag===1;
+  else if(territory==="lcx") hit = tag===2;
+  else if(territory==="rca" || territory==="rv") hit = tag===3 || tag===4;
+  else if(territory==="global") hit = true;
+  if(!hit) return 1;
+  if(motionKind==="hypo") return 0.1;
+  if(motionKind==="dys") return -0.5;
+  return 0;
+}
+function morphMesh(name, amount, regional){
+  const mesh = byName[name];
+  if(!mesh || !mesh.userData.orig) return;
+  const pos = mesh.geometry.attributes.position;
+  const orig = mesh.userData.orig;
+  const c = mesh.userData.localCenter;
+  const segs = mesh.userData.segs;
+  for(let i=0;i<pos.count;i++){
+    const g = regional ? wallGain(mesh.userData.wall ? mesh.userData.wall[i] : 0) : 1;
+    const k = amount * g;
+    const ox = orig[i*3], oy = orig[i*3+1], oz = orig[i*3+2];
+    pos.setXYZ(i, ox + (c.x - ox) * k, oy + (c.y - oy) * k, oz + (c.z - oz) * k);
+  }
+  pos.needsUpdate = true;
+  if(mesh.geometry.computeVertexNormals) mesh.geometry.computeVertexNormals();
+}
+function restoreChambers(){
+  ["Left ventricle","Right ventricle","Left atrium","Right atrium"].forEach(function(name){ morphMesh(name, 0, false); });
+}
+function conductionPhase(t){
+  const steps = [
+    {at:0.02, name:"SA node", say:"The sinus node sits where the superior vena cava meets the right atrium. The atlas chamber lights there first."},
+    {at:0.14, name:"Atrial muscle", say:"Both atria depolarise. On the ECG that is the P wave."},
+    {at:0.28, name:"AV node", say:"The atrioventricular node, at the floor of the right atrium, slows the impulse. That pause is the PR segment."},
+    {at:0.40, name:"Bundle of His", say:"The bundle of His takes the impulse through the septum."},
+    {at:0.48, name:"Bundle branches", say:"The right and left bundle branches carry it down each side of the septum."},
+    {at:0.56, name:"Purkinje fibres", say:"The Purkinje network spreads through the ventricular muscle. The QRS is that spread."},
+    {at:0.74, name:"Ventricular muscle", say:"The ventricles are depolarised, then they repolarise. Repolarisation is the T wave."}
+  ];
+  let current = steps[0];
+  steps.forEach(function(step){ if(t >= step.at) current = step; });
+  return current;
+}
+function arteryName(){
+  if(territory==="lad") return "Anterior interventricular artery";
+  if(territory==="rca" || territory==="rv") return "Right coronary artery";
+  if(territory==="lcx") return "Circumflex artery of heart";
+  return "";
+}
+function tintLive(){
+  const t = sparkPhase;
+  if(sparkOn && moduleId==="conduction"){
+    ["Superior vena cava","Right atrium","Left atrium","Right ventricle","Left ventricle"].forEach(function(name){
+      const mesh = byName[name];
+      if(!mesh || mesh===selected) return;
+      mesh.material.emissive.set(0x140804);
+      mesh.material.emissiveIntensity = 0.04;
+      let boost = 0;
+      if(name==="Superior vena cava" || name==="Right atrium"){
+        const u = (t - 0.02) / 0.28;
+        if(u>0 && u<1) boost = Math.sin(u * Math.PI);
+      } else if(name==="Left atrium"){
+        const u = (t - 0.12) / 0.24;
+        if(u>0 && u<1) boost = Math.sin(u * Math.PI) * 0.85;
+      } else {
+        const u = (t - 0.58) / 0.32;
+        if(u>0 && u<1) boost = Math.sin(u * Math.PI);
+      }
+      if(boost){
+        mesh.material.emissive.set(0xe2b48a);
+        mesh.material.emissiveIntensity = 0.25 + boost;
+      }
+    });
+  }
+  const vessel = byName[arteryName()];
+  if(vessel && (moduleId==="rwma" || moduleId==="ecg") && territory!=="normal" && territory!=="global"){
+    vessel.material.emissive.set(0xe2b48a);
+    vessel.material.emissiveIntensity = 0.85;
+  }
+  const phase = document.getElementById("phase");
+  if(phase){
+    const step = conductionPhase(sparkOn ? t : 0);
+    if(phase.dataset.n !== step.name){
+      phase.dataset.n = step.name;
+      phase.textContent = step.name;
+      const say = document.getElementById("phasesay");
+      if(say) say.textContent = step.say;
+    }
+  }
+  const beatName = document.getElementById("beatname");
+  if(beatName){
+    const step = cycleStep(cyclePhase);
+    if(beatName.dataset.n !== step.name){
+      beatName.dataset.n = step.name;
+      beatName.textContent = step.name;
+      const say = document.getElementById("beatsay");
+      if(say) say.textContent = step.say;
+      const sound = document.getElementById("sound");
+      if(sound) sound.textContent = step.sound;
+    }
+  }
+}
+function cycleStep(t){
+  if(t < 0.16) return {name:"Atrial systole", say:"The atria contract and finish ventricular filling. The heart is intact. There is no cut.", sound:"S4, if the ventricle is stiff, falls here."};
+  if(t < 0.26) return {name:"Isovolumetric contraction", say:"The atrioventricular valves have shut. Semilunar valves are not open yet. Volume is fixed while pressure rises.", sound:"S1. Mitral and tricuspid closure."};
+  if(t < 0.58) return {name:"Ventricular ejection", say:"Pressure exceeds aortic and pulmonary pressure. The ventricles empty. This step is held so the contraction is visible.", sound:"No extra sound on a normal beat."};
+  if(t < 0.68) return {name:"Isovolumetric relaxation", say:"The semilunar valves shut. The atrioventricular valves are still shut.", sound:"S2. Aortic and pulmonary closure."};
+  if(t < 0.86) return {name:"Rapid filling", say:"The atrioventricular valves open and blood enters quickly.", sound:"S3, if it is present, falls in this early filling."};
+  return {name:"Diastasis", say:"Filling slows. The next atrial systole starts the cycle again.", sound:"Quiet interval."};
+}
+function ecgSample(x, mode, lead){
+  function g(c, w){ const d=(x-c)/(w||0.02); return Math.exp(-d*d); }
+  function u01(v){ return Math.max(0, Math.min(1, v)); }
+  const p = (lead==="V2" ? 0.08 : 0.16) * g(0.10, 0.018);
+  if(mode==="lbbb"){
+    if(lead==="V2") return p + (-1.25)*g(0.42, 0.075) + (x>0.50 && x<0.74 ? 0.55*u01((x-0.50)/0.03)*u01((0.74-x)/0.08) : 0) + 0.2*g(0.78, 0.035);
+    return p + 0.4*g(0.33, 0.028) + 1.25*g(0.46, 0.06) + (x>0.54 && x<0.78 ? -0.7*u01((x-0.54)/0.03)*u01((0.78-x)/0.08) : 0) + (-0.15)*g(0.80, 0.035);
+  }
+  if(mode==="rbbb"){
+    if(lead==="V2") return p + 0.7*g(0.30, 0.012) + (-0.95)*g(0.37, 0.014) + 1.05*g(0.50, 0.02) + 0.22*g(0.70, 0.04);
+    return p + 1.05*g(0.33, 0.014) + (-0.85)*g(0.50, 0.028) + 0.28*g(0.68, 0.04);
+  }
+  const rAmp = lead==="V2" ? 0.28 : (lead==="II" ? 1.05 : 1.15);
+  const sAmp = lead==="V2" ? -1.25 : -0.22;
+  let y = p + (-0.16)*g(0.30, 0.008) + rAmp*g(0.335, 0.011) + sAmp*g(0.365, 0.011);
+  const table = {
+    sinus:{II:0,V2:0,V5:0}, lad:{II:-0.9,V2:1.85,V5:0.5}, rca:{II:1.75,V2:-0.75,V5:0.12},
+    lcx:{II:0.18,V2:-0.4,V5:1.7}, rv:{II:1.5,V2:1.45,V5:-0.2}, longqt:{II:0,V2:0,V5:0}
+  };
+  const st = (table[mode] || table.sinus)[lead] || 0;
+  const tAt = mode==="longqt" ? 0.92 : 0.62;
+  if(Math.abs(st) > 0.35 && x>=0.385 && x<=0.80){
+    const up = u01((x-0.385)/0.02);
+    const down = u01((0.82-x)/0.05);
+    y += st * up * down;
+  }
+  const tAmp = mode==="longqt" ? 0.85 : ((lead==="V2" ? 0.2 : 0.32) * (st > 1 ? 0.25 : 1));
+  y += tAmp * g(tAt, mode==="longqt" ? 0.035 : 0.038);
+  return y;
+}
+function drawEcg(ctx, w, h, mode, now, period){
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = "#07111a";
+  ctx.fillRect(0,0,w,h);
+  const leads = h < 170 ? ["II"] : ["II","V2","V5"];
+  const lane = h / leads.length;
+  const px = Math.max(110, w / 3.2);
+  const beat = Math.max(0.4, period / 1000);
+  const hotLead = {sinus:{}, lad:{V2:1,II:1}, rca:{II:1}, lcx:{V5:1}, rv:{II:1,V2:1}, lbbb:{II:1,V2:1,V5:1}, rbbb:{V2:1,V5:1}, longqt:{II:1,V2:1,V5:1}};
+  const title = {sinus:"Normal sinus", lad:"Anterior STEMI", rca:"Inferior STEMI", lcx:"Lateral STEMI", rv:"Right ventricular infarction", lbbb:"Left bundle branch block", rbbb:"Right bundle branch block", longqt:"Long QT"};
+  ctx.lineWidth = 1;
+  for(let y=0; y<h; y+=8){
+    ctx.strokeStyle = y % 40 === 0 ? "rgba(226,180,138,.28)" : "rgba(226,180,138,.1)";
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+  for(let x=0; x<w; x+=8){
+    ctx.strokeStyle = x % 40 === 0 ? "rgba(226,180,138,.28)" : "rgba(226,180,138,.1)";
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+  }
+  leads.forEach(function(lead, index){
+    const base = lane * index + lane * 0.58;
+    const hot = !!(hotLead[mode] && hotLead[mode][lead]);
+    ctx.strokeStyle = hot ? "#e2b48a" : "#7fd4e6";
+    ctx.lineWidth = hot ? 2.6 : 1.8;
+    ctx.beginPath();
+    for(let x=0;x<w;x++){
+      const age = (w - 16 - x) / px;
+      const frac = ((now/1000 - age) % beat + beat) % beat / beat;
+      const y = base - ecgSample(frac, mode, lead) * (lane * 0.30);
+      if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = hot ? "#e2b48a" : "#93a8b3";
+    ctx.font = "13px Figtree, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(lead, 8, lane * index + 18);
+  });
+  ctx.fillStyle = "#f3efe6";
+  ctx.font = "14px Figtree, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(title[mode] || "Normal sinus", w - 10, 18);
+}
+function drawConductionLine(ctx, w, h, t){
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = "#07111a";
+  ctx.fillRect(0,0,w,h);
+  const names = ["SA node","Atria","AV node","His","Branches","Ventricle"];
+  const y = Math.round(h * 0.46);
+  const x0 = 28, x1 = w - 24;
+  ctx.strokeStyle = "#7fd4e6";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x0, y);
+  ctx.lineTo(x1, y);
+  ctx.stroke();
+  ctx.fillStyle = "#7fd4e6";
+  ctx.beginPath();
+  ctx.moveTo(x1+2, y);
+  ctx.lineTo(x1-12, y-7);
+  ctx.lineTo(x1-12, y+7);
+  ctx.closePath();
+  ctx.fill();
+  const n = names.length;
+  const active = Math.max(0, Math.min(n-1, Math.floor(t * n)));
+  ctx.textAlign = "center";
+  ctx.font = "12px Figtree, sans-serif";
+  for(let i=0;i<n;i++){
+    const x = x0 + (x1 - x0) * (i / (n - 1));
+    const on = i===active;
+    ctx.beginPath();
+    ctx.fillStyle = on ? "#f3efe6" : (i<active ? "#e2b48a" : "#355864");
+    ctx.arc(x, y, on ? 7 : 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = on ? "#e2b48a" : "#93a8b3";
+    ctx.fillText(names[i], x, y + 26);
+  }
+  const px = x0 + (x1 - x0) * Math.max(0, Math.min(1, t));
+  ctx.beginPath();
+  ctx.fillStyle = "#fff8ee";
+  ctx.arc(px, y, 4, 0, Math.PI*2);
+  ctx.fill();
+}
+function drawLoop(ctx, w, h){
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = "rgba(243,239,230,.18)";
+  ctx.strokeRect(28, 12, w-40, h-28);
+  const edv = 90 + preload * 40;
+  const esv = Math.max(20, edv - (55 * contractility) / afterload);
+  const sv = edv - esv;
+  function xOf(v){ return 28 + ((v - 10) / 160) * (w - 52); }
+  function yOf(p){ return h - 20 - (p / 160) * (h - 40); }
+  ctx.beginPath();
+  ctx.strokeStyle = "#e2b48a";
+  ctx.lineWidth = 2.4;
+  ctx.moveTo(xOf(edv), yOf(8));
+  ctx.lineTo(xOf(edv), yOf(70 * afterload));
+  ctx.lineTo(xOf(esv), yOf(120 * afterload));
+  ctx.lineTo(xOf(esv), yOf(6));
+  ctx.closePath();
+  ctx.stroke();
+  const ef = edv ? sv / edv : 0;
+  ctx.fillStyle = "#b7b1a4";
+  ctx.font = "13px Figtree, sans-serif";
+  ctx.fillText("SV "+sv.toFixed(0)+" mL   EF "+Math.round(ef*100)+"%", 36, 28);
+}
+function bullseye(){
+  const on = {};
+  for(let s=1;s<=17;s++) on[s] = segHit(s) && territory!=="normal";
+  const cells = [
+    [1,"Ant"],[2,"AS"],[3,"IS"],[4,"Inf"],[5,"IL"],[6,"AL"],
+    [7,"Ant"],[8,"AS"],[9,"IS"],[10,"Inf"],[11,"IL"],[12,"AL"],
+    [13,"Ant"],[14,"Sep"],[15,"Inf"],[16,"Lat"],[17,"Apex"]
+  ];
+  return "<div class='row'>"+cells.map(function(cell){
+    return "<button type='button' class='"+(on[cell[0]]?"on":"")+"' disabled>"+cell[0]+" "+cell[1]+"</button>";
+  }).join("")+"</div>";
+}
+function conductionSheet(){
+  showSheet(
+    "<p class='kicker'>Conduction</p><h2 id='phase'>SA node</h2><p id='phasesay'>The sinus node sits where the superior vena cava meets the right atrium.</p>"
+    + "<p>The cross section is open. The impulse is one straight line, from the sinus node down to the ventricle. Twelve seconds. The chamber the line has reached is the one that contracts.</p>"
+    + "<canvas id='cline' width='640' height='120' style='width:100%;height:78px;background:#07111a;border-radius:12px'></canvas>"
+    + "<canvas class='trace' id='ecg' width='640' height='140' style='width:100%;height:72px;background:#07111a;border-radius:12px;margin-top:8px'></canvas>"
+    + pointsHtml(["P wave: atrial depolarisation.", "PR segment: the pause in the atrioventricular node.", "QRS: His bundle, both bundle branches, Purkinje fibres, ventricular muscle.", "T wave: ventricular repolarisation.", "This strip is slowed to the same 12-second impulse."])
+  );
+}
+function cycleSheet(){
+  showSheet(
+    "<p class='kicker'>Cardiac cycle</p><h2 id='beatname'>Atrial systole</h2><p id='beatsay'>The atria finish filling the ventricles.</p><p id='sound'>S4 if the ventricle is stiff.</p>"
+    + "<canvas id='pv' width='640' height='280' style='width:100%;height:160px;background:#07111a;border-radius:12px'></canvas>"
+    + "<label class='sl' style='display:block;margin:10px 0'>Preload <input id='preload' type='range' min='0.6' max='1.6' step='0.05' value='"+preload+"'></label>"
+    + "<label class='sl' style='display:block;margin:10px 0'>Afterload <input id='after' type='range' min='0.7' max='1.6' step='0.05' value='"+afterload+"'></label>"
+    + "<label class='sl' style='display:block;margin:10px 0'>Contractility <input id='ino' type='range' min='0.5' max='1.6' step='0.05' value='"+contractility+"'></label>"
+    + pointsHtml(["Frank–Starling: a larger preload, up to a point, raises stroke volume.", "Afterload is the pressure the ventricle ejects against. Higher afterload leaves more volume behind.", "Contractility raises ejection fraction at the same preload.", "These slider numbers are a teaching loop, not a catheter study."])
+  );
+  const hook = function(id, key){
+    const node = document.getElementById(id);
+    if(!node) return;
+    node.oninput = function(){ if(key==="preload") preload = Number(node.value); if(key==="after") afterload = Number(node.value); if(key==="ino") contractility = Number(node.value); };
+  };
+  hook("preload","preload"); hook("after","after"); hook("ino","ino");
+}
+function rwmaSheet(){
+  const buttons = [
+    ["normal","Normal"],["lad","Left anterior descending"],["lcx","Circumflex"],["rca","Right coronary"]
+  ];
+  const modes = [["hypo","Hypokinesia"],["aki","Akinesia"],["dys","Dyskinesia"]];
+  const say = {
+    normal:"Every ventricular wall moves inward. The atria beat first.",
+    lad:"Anterior wall, septum and apex stop and turn grey. The lateral wall, the inferior wall and the right ventricle keep contracting.",
+    lcx:"The lateral wall stops and turns grey. The anterior wall, the inferior wall and the right ventricle keep contracting.",
+    rca:"The inferior wall and the whole right ventricle stop and turn grey. The anterior and lateral left-ventricular walls keep contracting.",
+  };
+  showSheet(
+    "<p class='kicker'>Wall motion</p><h2>Three arteries</h2><p>"+esc(say[territory] || say.normal)+"</p>"
+    + "<div class='row'>"+buttons.map(function(b){ return "<button type='button' data-ter='"+b[0]+"'"+(territory===b[0]?" class='on'":"")+">"+b[1]+"</button>"; }).join("")+"</div>"
+    + "<div class='row'>"+modes.map(function(b){ return "<button type='button' data-mot='"+b[0]+"'"+(motionKind===b[0]?" class='on'":"")+">"+b[1]+"</button>"; }).join("")+"</div>"
+    + pointsHtml(["Only the anterior interventricular artery, the circumflex and the right coronary artery are shown.", "The territory you press is the territory that fails. The other chambers keep beating.", "Akinesia does not move. Hypokinesia barely moves. Dyskinesia bulges outward."])
+  );
+  sheet.querySelectorAll("[data-ter]").forEach(function(btn){
+    btn.onclick = function(){
+      territory = btn.getAttribute("data-ter");
+      motionKind = territory==="normal" ? "hypo" : (motionKind==="hypo" && territory!=="normal" ? "aki" : motionKind);
+      beatOn = true;
+      document.getElementById("beat").classList.add("on");
+      rwmaSheet();
+    };
+  });
+  sheet.querySelectorAll("[data-mot]").forEach(function(btn){
+    btn.onclick = function(){ motionKind = btn.getAttribute("data-mot"); rwmaSheet(); };
+  });
+}
+function ecgSheet(){
+  const modes = [["sinus","Normal sinus"],["lad","Anterior STEMI"],["lcx","Lateral STEMI"],["rca","Inferior STEMI"],["rv","Right ventricular infarction"],["lbbb","Left bundle branch block"],["rbbb","Right bundle branch block"],["longqt","Long QT"]];
+  const card = {
+    sinus:{title:"Normal sinus", supply:"No coronary occlusion", chamber:"All chambers are beating."},
+    lad:{title:"Anterior STEMI", supply:"Anterior interventricular artery, the left anterior descending", chamber:"Anterior left ventricle, septum and apex stop. Lateral wall, inferior wall and the right ventricle keep beating."},
+    lcx:{title:"Lateral STEMI", supply:"Circumflex artery", chamber:"The lateral left ventricle stops. Anterior wall, inferior wall and the right ventricle keep beating."},
+    rca:{title:"Inferior STEMI", supply:"Right coronary artery", chamber:"Inferior left ventricle and the right ventricle stop. Anterior and lateral walls keep beating."},
+    rv:{title:"Right ventricular infarction", supply:"Proximal right coronary artery", chamber:"The right ventricle stops, with the inferior wall. The anterior left ventricle keeps beating."},
+    lbbb:{title:"Left bundle branch block", supply:"Not a coronary occlusion by itself", chamber:"The left ventricle is activated late. The chambers keep beating."},
+    rbbb:{title:"Right bundle branch block", supply:"Not a coronary occlusion by itself", chamber:"The right ventricle is activated late. The chambers keep beating."},
+    longqt:{title:"Long QT", supply:"No coronary territory", chamber:"Repolarisation is late. The chambers keep beating."}
+  };
+  const fact = card[ecgMode] || card.sinus;
+  showSheet(
+    "<p class='kicker'>ECG</p><h2>"+esc(fact.title)+"</h2>"
+    + "<div class='row'>"+modes.map(function(b){ return "<button type='button' data-ecg='"+b[0]+"'"+(ecgMode===b[0]?" class='on'":"")+">"+b[1]+"</button>"; }).join("")+"</div>"
+    + "<p><strong>Supply.</strong> "+esc(fact.supply)+"</p><p><strong>Chamber.</strong> "+esc(fact.chamber)+"</p>"
+    + "<canvas id='ecg' width='640' height='300' style='width:100%;height:168px;background:#07111a;border-radius:12px'></canvas>"
+    + "<div id='ecgsay'></div>"
+  );
+  sheet.querySelectorAll("[data-ecg]").forEach(function(btn){
+    btn.onclick = function(){
+      ecgMode = btn.getAttribute("data-ecg");
+      const map = {lad:"lad", rca:"rca", lcx:"lcx", rv:"rv"};
+      territory = map[ecgMode] || "normal";
+      motionKind = territory==="normal" ? "hypo" : "aki";
+      beatOn = true;
+      document.getElementById("beat").classList.add("on");
+      ecgSheet();
+    };
+  });
+  const say = {
+    sinus: ["Leads II, V2 and V5 scroll together.", "The heart is already beating. Nothing is hypokinetic until you choose a lesion.", "The warm trace is the lead that shows ST elevation."],
+    lad: ["Anterior ST elevation is V2 here, standing in for V1 to V4.", "The anterior interventricular artery is lit on the heart.", "That anterior muscle stops. The other walls do not."],
+    rca: ["Inferior ST elevation is lead II, standing in for II, III and aVF.", "The right coronary artery is lit.", "The inferior wall and the right ventricle stop."],
+    lcx: ["Lateral ST elevation is V5, standing in for I, aVL, V5 and V6.", "The circumflex artery is lit.", "The lateral wall stops."],
+    rv: ["Inferior ST elevation plus elevation in V2, the right-sided pattern.", "This is a proximal right coronary occlusion.", "The right ventricle stops."],
+    lbbb: ["The QRS is wide. The left ventricle is late.", "A new left bundle branch block with a compatible story is treated as an occlusion until proved otherwise."],
+    rbbb: ["The QRS is wide and the right ventricle is late.", "Right bundle branch block alone is not an anterior infarct."],
+    longqt: ["The T wave comes later. A long QT is a repolarisation problem, not a coronary occlusion.", "Drugs, electrolytes and congenital long QT all sit here. This trace only shows the delay."]
+  };
+  document.getElementById("ecgsay").innerHTML = pointsHtml(say[ecgMode] || say.sinus);
+}
+function pointsHtml(list){
+  return list.map(function(line){ return "<span class='point' style='display:block;position:relative;margin-top:8px;padding-left:14px;color:#93a8b3'>"+esc(line)+"</span>"; }).join("");
+}
+function buildSpark(){
+  while(sparkGroup.children.length) sparkGroup.remove(sparkGroup.children[0]);
+  sparkArrows = [];
+  const svc = centerOf("Superior vena cava");
+  const lv = centerOf("Left ventricle");
+  if(!svc || !lv){ sparkPts = []; return; }
+  const box = new THREE.Box3().setFromObject(root);
+  const mid = box.getCenter(new THREE.Vector3());
+  const normal = new THREE.Vector3(0.1, 0.03, -1).normalize();
+  function onPlane(p){
+    const d = normal.dot(p.clone().sub(mid));
+    return p.clone().addScaledVector(normal, -d + 0.008);
+  }
+  const top = onPlane(svc);
+  const apex = lv.clone();
+  apex.y -= 0.042;
+  const bottom = onPlane(apex);
+  sparkPts = [];
+  const steps = 6;
+  for(let i=0;i<steps;i++) sparkPts.push(top.clone().lerp(bottom, i/(steps-1)));
+  const a = sparkPts[0], b = sparkPts[steps-1];
+  const dir = b.clone().sub(a);
+  const len = Math.max(0.001, dir.length());
+  const unit = dir.clone().normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), unit);
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0045, 0.0045, len, 8),
+    new THREE.MeshBasicMaterial({color:0x7fd4e6, transparent:true, opacity:0.95, depthTest:false, toneMapped:false})
+  );
+  shaft.position.copy(a).add(unit.clone().multiplyScalar(len*0.5));
+  shaft.quaternion.copy(q);
+  shaft.renderOrder = 4;
+  sparkGroup.add(shaft);
+  for(let i=0;i<steps;i++){
+    const mat = new THREE.MeshBasicMaterial({color:0x7fd4e6, transparent:true, opacity:0.55, depthTest:false, toneMapped:false});
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.024, 10), mat);
+    head.position.copy(a).add(unit.clone().multiplyScalar(len * (0.14 + (i/(steps-1))*0.78)));
+    head.quaternion.copy(q);
+    head.renderOrder = 5;
+    sparkGroup.add(head);
+    sparkArrows.push(mat);
+  }
+  sparkPulse = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), new THREE.MeshBasicMaterial({color:0xf3efe6, depthTest:false, toneMapped:false}));
+  sparkPulse.renderOrder = 6;
+  sparkGroup.add(sparkPulse);
+  sparkGroup.visible = false;
+}
+function updateSpark(){
+  if(!sparkPts || sparkPts.length<2) return;
+  const show = moduleId==="conduction";
+  sparkGroup.visible = show;
+  if(!show || !sparkPulse) return;
+  const n = sparkPts.length - 1;
+  const f = sparkPhase * n;
+  const i = Math.min(n-1, Math.floor(f));
+  sparkPulse.position.copy(sparkPts[i]).lerp(sparkPts[i+1], f-i);
+  sparkArrows.forEach(function(mat, idx){
+    const live = idx===i;
+    mat.color.set(live ? 0xf3efe6 : 0x7fd4e6);
+    mat.opacity = live ? 1 : idx<i ? 0.8 : 0.16;
+  });
+}
+function conductionGains(t){
+  function sm(a,b,x){ const u=Math.max(0, Math.min(1, (x-a)/((b-a)||1))); return u*u*(3-2*u); }
+  const atria = sm(0.04, 0.16, t) * (1 - sm(0.34, 0.48, t));
+  const vent = sm(0.62, 0.78, t) * (1 - sm(0.88, 0.98, t));
+  return {atria: atria * 0.18, vent: vent * 0.22};
+}
+function setCut(open){
+  cutOn = !!open;
+  const btn = document.getElementById("cut");
+  if(btn) btn.classList.toggle("on", cutOn);
+  if(!cutOn){ clip.normal.set(0,0,-1); clip.constant = 1e6; return; }
+  const box = new THREE.Box3().setFromObject(root);
+  const center = box.getCenter(new THREE.Vector3());
+  clip.normal.set(0.1, 0.03, -1).normalize();
+  clip.constant = -clip.normal.dot(center);
+}
+function fit(object){
+  const box = new THREE.Box3().setFromObject(object);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  object.position.sub(center);
+  const radius = size.length() * 0.5 || 1;
+  const dist = radius * 2.6;
+  camera.position.set(dist * 0.35, dist * 0.2, dist);
+  controls.target.set(0,0,0);
+  controls.update();
+  camera.near = radius / 50;
+  camera.far = radius * 40;
+  camera.updateProjectionMatrix();
+}
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+const ANATOMY_TABS = ["explore","chambers","valves","coronary","flow","imaging"];
+const LAB_TABS = ["conduction","cycle","rwma","ecg"];
+function tabButton(mod){
+  return '<button type="button" role="tab" data-mod="'+mod.id+'">'+esc(mod.title)+'</button>';
+}
+document.getElementById("mods").innerHTML = MODULES.filter(function(mod){ return ANATOMY_TABS.indexOf(mod.id)!==-1; }).map(tabButton).join("");
+document.getElementById("labs").innerHTML = MODULES.filter(function(mod){ return LAB_TABS.indexOf(mod.id)!==-1; }).map(tabButton).join("");
+function onTab(event){
+  const btn = event.target.closest("[data-mod]");
+  if(!btn) return;
+  applyModule(btn.getAttribute("data-mod"));
+}
+document.getElementById("mods").onclick = onTab;
+document.getElementById("labs").onclick = onTab;
+document.getElementById("layers").innerHTML = Object.keys(LAYER_NAME).map(function(id){
+  return '<button type="button" data-layer="'+id+'">'+esc(LAYER_NAME[id])+'</button>';
+}).join("");
+document.getElementById("layers").onclick = function(event){
+  const btn = event.target.closest("[data-layer]");
+  if(!btn) return;
+  const id = btn.getAttribute("data-layer");
+  layerOn[id] = !layerOn[id];
+  paintLayers();
+  paint();
+};
+document.getElementById("find").addEventListener("input", function(){ listSheet(this.value); });
+document.getElementById("reset").onclick = function(){
+  restoreChambers();
+  root.scale.setScalar(baseScale);
+  applyModule(moduleId);
+};
+document.getElementById("isolate").onclick = function(){
+  if(!selected) return;
+  isolate = !isolate;
+  this.classList.toggle("on", isolate);
+  paint();
+};
+document.getElementById("beat").onclick = function(){ beatOn=!beatOn; this.classList.toggle("on", beatOn); };
+document.getElementById("flow").onclick = function(){ flowOn=!flowOn; this.classList.toggle("on", flowOn); flowDots.forEach(function(d){ d.mesh.visible=flowOn; }); };
+document.getElementById("spark").onclick = function(){ sparkOn=!sparkOn; sparkGroup.visible=sparkOn; this.classList.toggle("on", sparkOn); };
+document.getElementById("cut").onclick = function(){ setCut(!cutOn); };
+const askBtn = document.getElementById("ask");
+if(askBtn) askBtn.onclick = function(){
+  if(selected && infoFor(selected.name).q) ask(selected.name);
+};
+
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function pick(event){
+  const rect = canvas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width;
+  const y = (event.clientY - rect.top) / rect.height;
+  ndc.set(x*2-1, -(y*2-1));
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(meshes.filter(function(m){ return m.visible; }), false);
+  if(hits[0]) openMesh(hits[0].object.name);
+}
+canvas.addEventListener("pointerup", function(event){
+  if(event.target!==canvas) return;
+  if(Math.abs(event.clientX-downX)+Math.abs(event.clientY-downY) > 8) return;
+  pick(event);
+});
+let downX=0, downY=0;
+canvas.addEventListener("pointerdown", function(event){ downX=event.clientX; downY=event.clientY; });
+
+let clock = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock ? (now-clock)/1000 : 0.016);
+  clock = now;
+  if(fly){
+    fly.t = Math.min(1, fly.t + dt / 0.85);
+    const k = fly.t * fly.t * (3 - 2 * fly.t);
+    const focus = fly.tFrom.clone().lerp(fly.tTo, k);
+    const offA = fly.from.clone().sub(fly.tFrom);
+    const offB = fly.to.clone().sub(fly.tTo);
+    const dirA = offA.clone().normalize();
+    const dirB = offB.clone().normalize();
+    const turn = new THREE.Quaternion().setFromUnitVectors(dirA, dirB);
+    const spin = new THREE.Quaternion().slerp(turn, k);
+    const dir = dirA.clone().applyQuaternion(spin);
+    const len = offA.length() * (1-k) + offB.length() * k;
+    camera.position.copy(focus).add(dir.multiplyScalar(len));
+    controls.target.copy(focus);
+    if(fly.t>=1){ fly=null; controls.enableDamping=true; }
+  }
+  sparkPhase = (now % 12000) / 12000;
+  cyclePhase = (now % 18000) / 18000;
+  updateSpark();
+  if(moduleId==="conduction"){
+    root.scale.setScalar(baseScale);
+    const gained = conductionGains(sparkPhase);
+    morphMesh("Right atrium", gained.atria, false);
+    morphMesh("Left atrium", gained.atria * 0.9, false);
+    morphMesh("Left ventricle", gained.vent, false);
+    morphMesh("Right ventricle", gained.vent * 0.85, false);
+    frame.morphed = true;
+  } else if(beatOn && moduleId==="cycle"){
+    root.scale.setScalar(baseScale);
+    const aAmt = cyclePhase < 0.16 ? 0.1 * preload * Math.sin(Math.min(1, cyclePhase / 0.16) * Math.PI) : 0;
+    let vAmt = 0;
+    if(cyclePhase >= 0.16 && cyclePhase < 0.66){
+      const u = (cyclePhase - 0.16) / 0.5;
+      vAmt = 0.2 * contractility * Math.sin(Math.min(1, u) * Math.PI);
+    }
+    morphMesh("Left ventricle", vAmt / Math.max(0.7, afterload), false);
+    morphMesh("Right ventricle", vAmt * 0.7, false);
+    morphMesh("Left atrium", aAmt, false);
+    morphMesh("Right atrium", aAmt, false);
+    frame.morphed = true;
+  } else if(beatOn && (moduleId==="rwma" || moduleId==="ecg")){
+    root.scale.setScalar(baseScale);
+    const pulse = (now % 1100) / 1100;
+    const vAmt = Math.exp(-Math.pow(pulse - 0.38, 2) / 0.012) * 0.42;
+    const aAmt = Math.exp(-Math.pow(pulse - 0.12, 2) / 0.004) * 0.08;
+    morphMesh("Left ventricle", vAmt, true);
+    morphMesh("Right ventricle", vAmt, true);
+    morphMesh("Left atrium", aAmt, false);
+    morphMesh("Right atrium", aAmt, false);
+    frame.morphed = true;
+  } else if(beatOn){
+    if(frame.morphed){ restoreChambers(); frame.morphed = false; }
+    const s = baseScale * (1 + 0.03 * Math.sin(now * 0.008));
+    root.scale.setScalar(s);
+  } else {
+    root.scale.setScalar(baseScale);
+    if(frame.morphed){ restoreChambers(); frame.morphed = false; }
+  }
+  tintLive();
+  wallTone();
+  const cline = document.getElementById("cline");
+  if(cline) drawConductionLine(cline.getContext("2d"), cline.width, cline.height, sparkPhase);
+  const ecg = document.getElementById("ecg");
+  if(ecg) drawEcg(ecg.getContext("2d"), ecg.width, ecg.height, moduleId==="ecg" ? ecgMode : "sinus", now, moduleId==="ecg" ? 1100 : 12000);
+  const pv = document.getElementById("pv");
+  if(pv) drawLoop(pv.getContext("2d"), pv.width, pv.height);
+  if(flowOn && paths.length){
+    paths.forEach(function(path, pi){
+      const dots = flowDots.filter(function(d){ return d.path===pi; });
+      dots.forEach(function(dot){
+        dot.t += dt * 0.18;
+        if(dot.t>1) dot.t -= 1;
+        const f = dot.t * (path.pts.length-1);
+        const i = Math.min(path.pts.length-2, Math.floor(f));
+        const k = f - i;
+        dot.mesh.position.copy(path.pts[i]).lerp(path.pts[i+1], k);
+        dot.mesh.visible = true;
+      });
+    });
+  } else flowDots.forEach(function(d){ d.mesh.visible=false; });
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+
+new GLTFLoader().load("cardiac/heart.glb?v=20261029c", function(gltf){
+  gltf.scene.traverse(function(obj){
+    if(!obj.isMesh) return;
+    obj.name = obj.name.replace(/_/g, " ");
+    const mat = new THREE.MeshStandardMaterial({
+      color: colourOf(obj.name),
+      roughness: 0.62,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+      transparent: true,
+      clippingPlanes: [clip]
+    });
+    obj.material = mat;
+    obj.userData.group = groupOf(obj.name);
+    byName[obj.name] = obj;
+    meshes.push(obj);
+  });
+  root.add(gltf.scene);
+  prepareLV();
+  fit(root);
+  baseScale = root.scale.x || 1;
+  paths = buildPaths();
+  paths.forEach(function(path, pi){
+    for(let n=0;n<6;n++){
+      const mesh = makeDot(path.color);
+      flowDots.push({mesh:mesh, path:pi, t:n/6});
+    }
+  });
+  buildSpark();
+  document.getElementById("load").classList.add("hide");
+  applyModule("explore");
+}, undefined, function(){
+  document.getElementById("load").textContent = "The heart model did not load.";
+});
+</script>
+<script src="bed-bridge.js?v=20261029c"></script>
+</body>
+</html>

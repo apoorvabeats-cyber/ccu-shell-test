@@ -1,0 +1,3152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<title>Multi-Parameter Critical Care Scenario Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@420;600;700&family=Fraunces:opsz,wght@9..144,520&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101214;--ink:#f3efe6;--muted:#b7b1a4;--cool:#7fd4e6;--warm:#e2b48a;--card:#171c22;--line:rgba(243,239,230,.16);--good:#8fd0a8;--bad:#e7a3a3}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:static;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#101214;border-bottom:1px solid var(--line)}
+h1{font-family:Fraunces,Georgia,serif;font-weight:520;font-size:15px;line-height:1.2;margin:0;letter-spacing:-.03em;flex:1 1 160px}
+#stick{position:static;background:#101214}
+h2{font-family:Fraunces,Georgia,serif;font-weight:520;font-size:20px;margin:0 0 8px}
+#back,#back-doors,#voice{background:#171c22;border:1px solid var(--line);border-radius:999px;min-height:36px;padding:0 12px}
+#voice[aria-pressed="false"]{opacity:.5}
+.modechip{margin-left:auto;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm)}
+main{max-width:860px;margin:0 auto;padding:12px 12px 36px}
+.kicker{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--warm)}
+.lead{margin:0 0 12px;color:var(--muted);line-height:1.45}
+.clock{font-variant-numeric:tabular-nums;color:var(--bad);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{grid-template-columns:1fr 1fr}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.pick{grid-template-columns:1fr 1fr}}
+.stage-no{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.05;margin:0 0 8px;letter-spacing:-.03em}
+.pill{display:inline-block;margin:0 0 12px;padding:4px 10px;border-radius:999px;background:#1a332c;color:#8fd0a8;font-size:13px}
+.alarm{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.alarm svg{flex:none;margin-top:2px}
+.heads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.head{text-align:left;min-height:74px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.head b{display:block;font-family:Fraunces,Georgia,serif;font-weight:520;font-size:16px}
+.head.on{border-color:var(--cool);background:#10242c}
+@keyframes hintglow{0%,100%{border-color:rgba(226,180,138,.5);box-shadow:0 0 0 1px rgba(226,180,138,.2)}50%{border-color:#e2b48a;box-shadow:0 0 0 2px rgba(226,180,138,.8),0 0 14px rgba(226,180,138,.4)}}
+.head.hintglow{animation:hintglow 1.35s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.head.hintglow{animation:none;border-color:#e2b48a;box-shadow:0 0 0 1px rgba(226,180,138,.65)}}
+.missline{color:var(--warm);margin:8px 0}
+.head span{color:var(--warm);font-size:12px;letter-spacing:.08em}
+#bay{position:relative;top:auto;z-index:4;background:#0c1014;border-bottom:1px solid var(--line)}
+#bay[hidden]{display:none !important}
+.scene{position:relative;width:100%;aspect-ratio:16/9;height:auto;overflow:hidden;contain:paint;background:#0c1014}
+.scene .bedpic{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:none;animation:none}
+.breathlayer{position:absolute;left:33%;top:53%;width:30%;height:12%;z-index:1;overflow:hidden;contain:paint;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 48% at 50% 50%, #000 68%, transparent 92%);mask-image:radial-gradient(ellipse 50% 48% at 50% 50%, #000 68%, transparent 92%)}
+.breathlayer img{position:absolute;width:333.33%;height:833.33%;max-width:none;left:-110%;top:-441.67%;object-fit:fill;transform-origin:48% 53%;will-change:transform}
+@keyframes ivdrip{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(20px);opacity:0}}
+@keyframes pumpled{0%,100%{opacity:1}50%{opacity:.2}}
+.glass{position:absolute;z-index:2;overflow:hidden;pointer-events:none;background:#04110c;border-radius:2px}
+.glass.mon{left:7.5%;top:13.9%;width:16.7%;height:20.8%;display:grid;grid-template-columns:64% 36%}
+.glass.vent{left:81.7%;top:35%;width:8.75%;height:10.8%;display:none;background:#071018}
+.glass.vent:not([hidden]){display:flex;flex-direction:column}
+.glass canvas{display:block;width:100%;height:100%;min-height:28px}
+.monums{height:100%;display:grid;grid-template-rows:repeat(4,1fr);align-items:center;justify-items:end;padding:0 4% 0 0;font-variant-numeric:tabular-nums;line-height:1}
+.monums b{font-size:max(7px,calc(var(--u,.34px)*27));font-weight:700;letter-spacing:-.04em}
+.monums b.nbp{font-size:max(6px,calc(var(--u,.34px)*22))}
+.nhr{color:#8fd0a8}.nbp{color:#e7a3a3}.nsat{color:#7fd4e6}.nrr{color:#f0d98a}
+.ventread{position:absolute;z-index:3;right:1.4%;bottom:3%;width:auto;max-width:24%;color:#d7f4ff;font-size:10px;line-height:1.2;display:none;pointer-events:none;background:rgba(6,16,24,.92);padding:4px 6px;border-radius:8px;border:1px solid rgba(127,212,230,.45)}
+.o2-cpap .ventread,.o2-bipap .ventread,.o2-imv .ventread{display:flex;flex-direction:column;gap:1px}
+.ventread div{display:grid;grid-template-columns:52px 1fr;column-gap:6px}
+.ventread b{font-variant-numeric:tabular-nums}
+.rail{position:relative;z-index:4;display:flex;flex-direction:row;align-items:flex-end;gap:8px;width:100%;overflow:visible;touch-action:pan-y;padding:8px 8px 10px;background:#0c1014;pointer-events:auto}
+.addpump{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid #7fd4e6;background:#10242c;color:#7fd4e6;font-weight:700;line-height:1}
+.gearsvg{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.gearbtns{position:absolute;inset:0;z-index:5;pointer-events:none}
+.gearx{position:absolute;--s:max(16px,min(22px,calc(var(--u,.34px)*30)));width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;border:0;background:rgba(16,18,20,.78);color:#f3efe6;font-size:calc(var(--s)*.62);line-height:var(--s);padding:0;pointer-events:auto}
+.drip{animation:ivdrip 1.1s linear infinite}
+.led{animation:pumpled 1.2s ease-in-out infinite}
+.finding{position:absolute;width:22%;aspect-ratio:1;border:3px solid #ffd27a;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.7);transform:translate(-50%,-50%);pointer-events:none}
+.finding b{position:absolute;left:104%;top:0;background:#101214;color:#ffd27a;border:1px solid #ffd27a;padding:2px 6px;white-space:nowrap;font-size:13px;font-weight:700}
+.alerting .glass.mon{box-shadow:0 0 0 2px #e7a3a3, 0 0 12px rgba(231,163,163,.55)}
+.sheet{position:fixed;z-index:30;left:0;right:0;bottom:0;top:var(--bed,280px);background:rgba(6,8,10,.55);display:flex;align-items:stretch;padding:8px}
+.panel{position:relative;flex:1;background:#171c22;border:1px solid var(--line);border-radius:18px;padding:36px 12px 16px;overflow:auto;animation:zoomIn .22s ease}
+@keyframes zoomIn{from{transform:scale(.88);opacity:.3}to{transform:none;opacity:1}}
+.x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#10161c}
+.tablets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tablet{min-height:64px;text-align:left;border-radius:14px;border:1px solid var(--line);background:#10161c;padding:10px 12px}
+.tablet b{display:block;font-family:Fraunces,Georgia,serif;font-weight:520}
+.tablet span{color:var(--muted);font-size:12px}
+.points{list-style:none;margin:0;padding:0}
+.points li{display:grid;grid-template-columns:minmax(108px,42%) minmax(0,1fr);column-gap:18px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.points li.stack{display:block}
+.points li.stack b{display:block;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-bottom:2px}
+.points li > span:first-child{color:var(--muted)}
+.points li.bad .v{color:var(--bad)}
+.ref{color:var(--muted);font-size:12px}
+.filmwrap{position:relative}
+.filmwrap .hintlayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cinebox{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cinebox canvas{width:100%;height:150px;background:#000;border-radius:12px;display:block}
+.q{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.q button{text-align:left;background:#10161c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+figure.still{margin:0 0 8px}
+@media(max-width:560px){.cinebox{grid-template-columns:1fr}.monums{font-size:7px}.monums b{font-size:9px}}
+#soundbed{background:#171c22;border:1px solid var(--line);border-radius:999px;min-height:36px;padding:0 12px}
+#soundbed[aria-pressed="false"]{opacity:.5}
+.alarm{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-height:76px}
+.alarm.on{border-color:var(--cool);background:#10242c}
+.alarm b{display:block;font-family:Fraunces,Georgia,serif;font-size:20px;font-weight:520}
+.alarm span{color:var(--muted);font-size:13px}
+.go{width:100%;margin-top:12px;min-height:48px;border-radius:12px;border:1px solid var(--cool);background:#10242c;font-weight:700}
+.go:disabled{opacity:.4}
+.vitals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+@media(max-width:560px){.vitals{grid-template-columns:repeat(2,1fr)}}
+.vitals div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.vitals b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.vitals span{color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.badn{color:var(--bad)}
+.vitals .hot{outline:1px solid var(--bad);animation:hotPulse 1.1s ease}
+@keyframes hotPulse{0%{outline-color:transparent}35%{outline-color:var(--bad)}100%{outline-color:var(--bad)}}
+.vitals,#focus-event,#focus-result,#focus-echo,#focus-vent,#focus-form{scroll-margin-top:72px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;line-height:1.45}
+.card h3{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--cool)}
+.hint{border-color:rgba(127,212,230,.45)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.opts{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.opts button,.next{text-align:left;background:#10161c;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:46px;line-height:1.35}
+.opts button.on{border-color:var(--cool)}
+.next{width:100%;text-align:center;font-weight:700;border-color:var(--cool);background:#10242c}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;color:var(--muted);font-size:13px}
+.row input[type=range]{flex:1}
+img.film{width:100%;border-radius:12px;display:block;margin:8px 0;background:#000}
+.log{margin:0;padding-left:18px}
+.log li{margin:0 0 6px}
+.teach{background:#141a16;border:1px solid rgba(143,208,168,.4);border-radius:12px;padding:12px;line-height:1.45;margin:0 0 8px}
+.teach.miss{background:#241818;border-color:rgba(231,163,163,.45)}
+label.f{display:block;margin:0 0 8px;color:var(--muted);font-size:13px}
+select,input[type=text],textarea{width:100%;background:#10161c;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:42px}
+textarea{min-height:84px;resize:vertical}
+.foot{color:var(--muted);font-size:12px;margin-top:14px}
+.check{display:flex;gap:8px;align-items:center;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="stick">
+<header>
+  <button type="button" id="back">Back to scenario doors</button>
+  <button type="button" id="back-doors" hidden>Back to scenario doors</button>
+  <h1>Multi-Parameter Critical Care Scenario Simulator</h1>
+  <button type="button" id="voice" aria-pressed="true">Voice</button>
+  <button type="button" id="soundbed" aria-pressed="true">Sound</button>
+  <span class="modechip" id="modechip"></span>
+</header>
+<div id="bay" hidden></div>
+</div>
+<main id="app"></main>
+<script>
+
+const FLAGS = [
+  {id:"hypoBP", name:"Hypotension", sub:"Low BP / shock"},
+  {id:"hyperBP", name:"Hypertension", sub:"Elevated BP"},
+  {id:"desat", name:"Desaturation", sub:"Low SpO2"},
+  {id:"tachypnea", name:"Tachypnea", sub:"Increased RR"},
+  {id:"tachy", name:"Tachycardia", sub:"Increased HR"},
+  {id:"lowGCS", name:"Low GCS", sub:"Altered consciousness"},
+  {id:"hypergly", name:"Hyperglycemia", sub:"High glucose"},
+  {id:"hypogly", name:"Hypoglycemia", sub:"Low glucose"},
+  {id:"refractory", name:"Refractory hypoxemia", sub:"Poor response to oxygen"}
+];
+const DX = [
+  ["sepsis","Septic shock from pneumonia"],
+  ["cardiogenic","Cardiogenic shock"],
+  ["pe","Massive pulmonary embolism"],
+  ["tension","Tension pneumothorax"],
+  ["edema","Hypertensive pulmonary edema"],
+  ["dka","Diabetic ketoacidosis"],
+  ["hhs","Hyperosmolar hyperglycemic state"],
+  ["hypogly","Hypoglycemia"],
+  ["ich","Intracerebral hemorrhage"],
+  ["gib","Hypovolemic shock from gastrointestinal bleeding"],
+  ["pneumonia","Hypoxemic pneumonia, not in shock"],
+  ["ards","Acute respiratory distress syndrome (ARDS)"],
+  ["opioid","Opioid overdose"],
+  ["tamponade","Cardiac tamponade"],
+  ["asthma","Acute severe asthma"],
+  ["status","Status epilepticus"]
+];
+function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function jit(n, f){ return Math.round(n + (Math.random()*2-1)*f); }
+function mapOf(sbp, dbp){ return Math.round(dbp + (sbp-dbp)/3); }
+function phOf(hco3, pco2){ return 6.1 + Math.log10(hco3 / (0.03*pco2)); }
+function once(list, text){ if(list.indexOf(text)<0) list.push(text); }
+function lungInfect(id){ return id==="sepsis"||id==="pneumonia"||id==="ards"; }
+/* ---- lung model: compliance, shunt, oxygen content ---- */
+function satOf(po2){ var q = Math.max(po2,1); return 1/(1+23400/(q*q*q+150*q)); }
+function crsOf(p){ return clamp(58 - 3.6*p.lungWater, 18, 60); }
+function fio2Of(p){
+  var t = {room:0.21, np:0.30, fm:0.45, nrb:0.75, hfnc:0.80};
+  if(p.support==="cpap"||p.support==="bipap"||p.support==="imv") return clamp((p.vent.fio2||60)/100, 0.21, 1);
+  return t[p.support]||0.21;
+}
+function peepEffOf(p){
+  if(p.support==="imv") return p.vent.peep||0;
+  if(p.support==="cpap"||p.support==="bipap") return p.vent.epap||0;
+  if(p.support==="hfnc") return 3;
+  return 0;
+}
+function ardsModel(p){
+  var fio2 = fio2Of(p), pe = peepEffOf(p);
+  var shunt = p.shunt0 * (0.1 + 0.9*p.lungWater/8);
+  var rec = pe>=5 ? 1 - 0.028*(Math.min(pe,14)-5) : 1 + 0.05*(5-pe);
+  if(pe>15) rec += 0.04*(pe-15);
+  shunt *= rec;
+  if(p.prone) shunt *= 0.62;
+  if(p.nmb && p.support==="imv") shunt *= 0.92;
+  shunt = clamp(shunt, 0.03, 0.6);
+  var pco2 = Math.max(20, p.pco2||38);
+  var pAO2 = Math.max(35, fio2*713 - pco2/0.8);
+  var hb = p.hb || 12.5;
+  var cc = 1.34*hb*satOf(pAO2) + 0.003*pAO2;
+  var cv = 1.34*hb*0.65 + 0.003*38;
+  var target = (1-shunt)*cc + shunt*cv;
+  var lo = 15, hi = 700, k, mid;
+  for(k=0;k<40;k++){ mid = (lo+hi)/2; if(1.34*hb*satOf(mid)+0.003*mid < target) lo = mid; else hi = mid; }
+  var pao2 = (lo+hi)/2, sat = satOf(pao2)*100;
+  if(p.ecmo){ sat = Math.max(sat, 94); pao2 = Math.max(pao2, 70); }
+  return {pao2:Math.round(pao2), spo2:clamp(Math.round(sat),60,100), pf:Math.round(pao2/fio2), shunt:shunt, fio2:fio2};
+}
+function ardsSet(){
+  if(!patient || patient.id!=="ards") return;
+  var m = ardsModel(patient);
+  patient.pao2 = m.pao2; patient.pf = m.pf; patient.spo2 = m.spo2;
+}
+
+const SYNDROMES = {
+  sepsis:{
+    bp:"low", glucose:"normal", preload:"empty", oxygen:"good", shock:"distributive", resp:"type1",
+    covers:["hypoBP","desat","tachypnea","tachy","lowGCS","hypergly"],
+    abx:["ctx-azi","piptazo","mero"], source:"lung",
+    hint:"The pressure is low and the oxygen is low. Fill only what is empty, then a vasopressor. An antibiotic is part of the resuscitation, not a later order.",
+    expert:["Oxygen to a saturation of 92 to 96.","Lactate and cultures, then an antibiotic that covers pneumonia within the hour.","Crystalloid while the heart is empty, then stop and look. Norepinephrine if the mean pressure stays under 65.","Echo. A hyperdynamic empty ventricle supports sepsis. A poor ventricle is a different shock.","Intubate if the airway is lost or the work of breathing fails. Tidal volume about 6 mL/kg predicted body weight.","The source here is the lung."]
+  },
+  cardiogenic:{
+    bp:"low", glucose:"normal", preload:"full", oxygen:"good", shock:"cardiogenic", resp:"type1",
+    covers:["hypoBP","desat","tachypnea","tachy","lowGCS"],
+    abx:[], source:"heart",
+    hint:"The lungs are wet and the pressure is low. Fluid will make the oxygen worse. Support the pressure and the airway, and look at the ventricle.",
+    expert:["Oxygen. Non-invasive ventilation if awake and working. A tube if the airway fails.","No fluid bolus. A loop diuretic if the lungs are wet and the pressure allows.","Norepinephrine if hypotensive. Dobutamine if the pressure is holding and the output is low.","Aspirin if this is an acute coronary pattern, and a reperfusion call. Nitrate is for high pressure, not for a mean pressure of 55.","Echo: poor left ventricle, full inferior vena cava."]
+  },
+  pe:{
+    bp:"low", glucose:"normal", preload:"obstruct", oxygen:"poor", shock:"obstructive", resp:"type1",
+    covers:["hypoBP","desat","tachypnea","tachy","lowGCS"],
+    abx:[], source:"clot",
+    hint:"Oxygen is lower than the film can explain. The right ventricle is the chamber to worry about. A large fluid load will not fix a blocked pulmonary artery.",
+    expert:["Oxygen. Intubation is a risk here because it drops venous return. Do it only if the airway is failing.","A small fluid challenge at most. Norepinephrine if the pressure is low.","Anticoagulate if there is no bleeding. Thrombolysis if shock persists.","Echo: a dilated, strained right ventricle and a full vein. A clear chest radiograph fits.","High PEEP will worsen the right ventricle."]
+  },
+  tension:{
+    bp:"low", glucose:"normal", preload:"obstruct", oxygen:"blocked", shock:"obstructive", resp:"type1",
+    covers:["hypoBP","desat","tachypnea","tachy","lowGCS"],
+    abx:[], source:"air",
+    hint:"One side of the chest is the emergency. Imaging that delays decompression, in a crashing patient, is the wrong order.",
+    expert:["Oxygen.","If the pressure is low and one side does not move air: decompress, then a chest drain. Do not travel for a CT first.","A large fluid bolus is not the treatment.","Ultrasound: no lung sliding, a barcode on M-mode.","After the drain, recheck the pressure and the saturation."]
+  },
+  edema:{
+    bp:"high", glucose:"normal", preload:"full", oxygen:"good", shock:"none", resp:"type1",
+    covers:["hyperBP","desat","tachypnea","tachy"],
+    abx:[], source:"pressure",
+    hint:"The pressure is high and the lungs are wet. Sit the patient up. A nitrate and a diuretic belong here. A fluid bolus does not.",
+    expert:["Sit up. Oxygen. Non-invasive ventilation if working hard and awake.","Intravenous nitrate, titrated. A loop diuretic.","Do not give a fluid bolus. Do not start a beta blocker as the drug that drops this pressure.","Echo often shows a stiff or weak left ventricle and a full vein. Lung ultrasound shows bilateral B-lines.","Intubate only if ventilation is failing."]
+  },
+  dka:{
+    bp:"low", glucose:"high", preload:"empty", oxygen:"good", shock:"hypovolemic", resp:"mixed",
+    covers:["hypoBP","tachypnea","tachy","lowGCS","hypergly","desat"],
+    abx:[], source:"ketoacid",
+    hint:"The rate is high because of acid, not because the lung is the whole story. Know the potassium before any insulin. Do not stop insulin just because the glucose falls.",
+    expert:["Fluid first. A balanced crystalloid or saline is acceptable.","Measure potassium. If it is under 3.5 mmol/L, replace potassium (10 to 20 mmol/h) and hold insulin.","Insulin infusion at 0.1 units/kg/h once potassium is 3.5 mmol/L or more.","Add 5 to 10% dextrose when glucose falls below about 250 mg/dL (14 mmol/L) and keep insulin running until the ketosis resolves.","Bicarbonate only if the pH is below 7.0. Look for a trigger. Protect the airway if consciousness fails."]
+  },
+  hhs:{
+    bp:"low", glucose:"high", preload:"empty", oxygen:"good", shock:"hypovolemic", resp:"none",
+    covers:["hypoBP","tachy","lowGCS","hypergly"],
+    abx:[], source:"hyperosm",
+    hint:"The glucose is extreme and the patient is dry. Fluid is the resuscitation. Insulin is slower and smaller than in ketoacidosis. Know the potassium.",
+    expert:["Fluid is the main resuscitation. Replace the deficit over hours, not as one uncontrolled pour.","Potassium before and during insulin.","Insulin at a lower rate than ketoacidosis (0.05 units/kg/h), once fluid has started and potassium is 3.5 mmol/L or more.","Glucose should fall slowly, no faster than about 90 to 120 mg/dL an hour. Watch sodium and osmolality.","Find the trigger. Protect the airway if consciousness is lost."]
+  },
+  hypogly:{
+    bp:"normal", glucose:"low", preload:"normal", oxygen:"good", shock:"none", resp:"none",
+    covers:["hypogly","lowGCS","tachy","hypoBP","desat"],
+    abx:[], source:"glucose",
+    hint:"Consciousness is down and the glucose is already on the monitor. Give dextrose before you treat this as a primary brain injury.",
+    expert:["Intravenous dextrose now. 50 mL of 50% dextrose is 25 g.","Recheck the glucose. Start an infusion if it falls again, especially after a sulfonylurea or insulin.","Airway protection if it does not recover. Do not intubate before the dextrose if the glucose is the cause you can see.","Look for the reason: insulin, a sulfonylurea, liver failure, sepsis."]
+  },
+  ich:{
+    bp:"high", glucose:"normal", preload:"normal", oxygen:"good", shock:"none", resp:"none",
+    covers:["hyperBP","lowGCS","tachy","desat"],
+    abx:[], source:"brain",
+    hint:"The pressure is high and the consciousness is low. This is a brain until a scan says otherwise. Do not drop the pressure off a cliff, and do not send this patient for a lumbar puncture.",
+    expert:["Airway and oxygen. Head up, neck straight, carbon dioxide in the normal range.","Non-contrast CT.","Lower a high systolic pressure (150 to 220) toward about 140, keeping it between 130 and 150, smoothly, with nicardipine or labetalol. Do not drop it below 130. Not a nitrate.","Reverse anticoagulation if it is present. Hypertonic saline or mannitol only for herniation, not as a standing drip.","Keep saturation and glucose in range. Fever and hypotension both hurt."]
+  },
+  gib:{
+    bp:"low", glucose:"normal", preload:"empty", oxygen:"good", shock:"hypovolemic", resp:"none",
+    covers:["hypoBP","tachy","lowGCS"],
+    abx:[], source:"bleed",
+    hint:"The pressure is low and the rate is high, and the lung is not the cause. Blood is the replacement. Crystalloid is a bridge, not the transfusion.",
+    expert:["Two large cannulae. Send a group and crossmatch.","Transfuse blood. A hemoglobin near 7 g/dL is the usual restrictive target, lower if the patient is still unstable or has a cardiac history.","Reverse warfarin if the INR is high. A proton-pump inhibitor. Hold antiplatelet and anticoagulant drugs.","Endoscopy when the pressure allows. Do not drown the patient in saline.","Airway protection if consciousness is lost or the vomit will not stop."]
+  },
+  pneumonia:{
+    bp:"normal", glucose:"normal", preload:"normal", oxygen:"good", shock:"none", resp:"type1",
+    covers:["desat","tachypnea","tachy","hypergly","lowGCS"],
+    abx:["ctx-azi","piptazo"], source:"lung",
+    hint:"The oxygen is the failing organ. Escalating the oxygen device is the first skill. Antibiotics for the lung. Fluid is not the treatment of hypoxemia.",
+    expert:["Oxygen, stepped up until the saturation is 92 to 96. High-flow before non-invasive ventilation in focal pneumonia.","An antibiotic that covers community pneumonia.","Cultures before the drug if it does not delay the dose.","Intubate if the work fails. Tidal volume about 6 mL/kg predicted body weight, and a PEEP that matches the oxygen need.","A fluid bolus does not treat a consolidation."]
+  },
+  ards:{
+    bp:"normal", glucose:"normal", preload:"normal", oxygen:"poor", shock:"none", resp:"type1",
+    covers:["desat","tachypnea","tachy","lowGCS","hypergly","refractory"],
+    abx:["ctx-azi","piptazo","mero"], source:"lung",
+    hint:"The oxygen does not follow the oxygen. Both lungs are involved and the heart is not the reason. Protect the lung while you buy time: small breaths, enough PEEP, prone positioning, and no extra fluid.",
+    expert:["Name it: acute onset, bilateral opacities, not explained by heart failure or fluid, and a P/F ratio of 300 or less on PEEP of 5 or more. Under 100 is severe.","Do not wait for exhaustion. Escalate oxygen, and intubate when the work of breathing is failing. Then ventilate to protect the lung.","Tidal volume 6 mL/kg predicted body weight (4 to 8 allowed). Plateau pressure 30 cmH2O or less. Driving pressure 15 or less. Set PEEP against the FiO2 and the compliance, not by habit.","Accept a higher carbon dioxide if the pH stays above about 7.2. Do not buy a normal PaCO2 with a large tidal volume.","P/F under 150 on PEEP 5 or more and FiO2 0.6 or more: prone positioning for at least 12 to 16 hours a day.","Neuromuscular blockade is an option in severe early ARDS with dyssynchrony or a high plateau pressure, and only after deep sedation. It is not routine.","Once shock has resolved, keep the fluid balance even or negative. No boluses for the saturation.","Treat the cause. Cultures, then an antibiotic that covers pneumonia within the hour.","Refractory severe hypoxemia after prone positioning and optimized settings: refer early for ECMO."]
+  },
+  opioid:{
+    bp:"normal", glucose:"normal", preload:"normal", oxygen:"good", shock:"none", resp:"type2",
+    covers:["lowGCS","desat","hypoBP"],
+    abx:[], source:"opioid",
+    hint:"The consciousness is down and the respiratory rate is slow. That slow rate is the clue. Glucose first if you have not seen it, then a trial of naloxone, and support the airway.",
+    expert:["Open the airway and give oxygen. Ventilate if the rate is not safe.","Check glucose. Give dextrose if it is low.","Naloxone, titrated, if the rate is slow and opioid is possible.","Do not give a huge dose and walk away. The opioid outlasts the antidote.","Look for co-ingestions."]
+  }
+};
+
+function fitScore(id, flags){
+  const s = SYNDROMES[id];
+  let score = Math.random()*1.2;
+  flags.forEach(function(f){
+    if(s.covers.indexOf(f)>=0) score += 3;
+    else score -= 2.2;
+  });
+  if(flags.indexOf("hypoBP")>=0 && s.bp!=="low") score -= 5;
+  if(flags.indexOf("hyperBP")>=0 && s.bp!=="high") score -= 5;
+  if(flags.indexOf("hypogly")>=0 && s.glucose!=="low") score -= 8;
+  if(id==="hypogly" && flags.indexOf("hypogly")<0) score -= 8;
+  if((id==="dka"||id==="hhs") && flags.indexOf("hypergly")<0) score -= 6;
+  if(flags.indexOf("hypergly")>=0 && s.glucose==="high") score += 3.5;
+  if(flags.indexOf("hypergly")>=0 && s.glucose!=="high") score -= 3;
+  if(id==="pneumonia" && flags.indexOf("desat")<0 && flags.indexOf("tachypnea")<0) score -= 3;
+  if(flags.indexOf("desat")>=0 && (id==="gib"||id==="hhs"||id==="opioid")) score -= 1.5;
+  if(flags.indexOf("tachypnea")>=0 && (id==="opioid"||id==="hhs"||id==="ich")) score -= 3;
+  if(flags.indexOf("tachy")>=0 && id==="ich") score -= 1.5;
+  if(flags.indexOf("hypoBP")<0 && (id==="sepsis"||id==="cardiogenic"||id==="pe"||id==="tension"||id==="gib")) score -= 2;
+  if(flags.indexOf("hyperBP")<0 && (id==="edema"||id==="ich")) score -= 2;
+  if(id==="dka" && flags.indexOf("tachypnea")<0) score -= 3;
+  if(flags.length===1 && flags[0]==="tachy" && id==="pe") score += 2;
+  if(flags.indexOf("refractory")>=0 && id!=="ards") score -= 8;
+  if(id==="ards" && flags.indexOf("refractory")<0) score -= 8;
+  return score;
+}
+function chooseSyndrome(flags){
+  let best = "pneumonia", bestScore = -1e9;
+  Object.keys(SYNDROMES).forEach(function(id){
+    const sc = fitScore(id, flags);
+    if(sc>bestScore){ bestScore = sc; best = id; }
+  });
+  return best;
+}
+function normalize(selected){
+  const flags = selected.slice();
+  const notes = [];
+  if(flags.indexOf("hypoBP")>=0 && flags.indexOf("hyperBP")>=0){
+    flags.splice(flags.indexOf("hyperBP"),1);
+    notes.push("The pressure an hour ago was about 210/120. The pressure in front of you is the low one.");
+  }
+  if(flags.indexOf("hypogly")>=0 && flags.indexOf("hypergly")>=0){
+    flags.splice(flags.indexOf("hypogly"),1);
+    notes.push("Glucose is high at the start. It will crash if insulin runs after the glucose has fallen and no dextrose is given.");
+  }
+  if(flags.indexOf("refractory")>=0){
+    ["hypoBP","hyperBP","hypogly"].forEach(function(f){ var i = flags.indexOf(f); if(i>=0) flags.splice(i,1); });
+    if(flags.indexOf("desat")<0) flags.push("desat");
+    if(flags.indexOf("tachypnea")<0) flags.push("tachypnea");
+    notes.push("Refractory hypoxemia is built here as ARDS with a normal blood pressure.");
+  }
+  return {flags:flags, notes:notes};
+}
+
+const SURNAMES = ["Raman","Iyer","Khan","Das","Singh","Joseph","Mehta","Nair","Shah","Gupta","Kaur","Ali","Fernandes","Banerjee","Chopra","Reddy"];
+function buildPatient(selected){
+  const norm = normalize(selected);
+  const id = chooseSyndrome(norm.flags);
+  const s = SYNDROMES[id];
+  const sex = Math.random()<0.5?"man":"woman";
+  const age = jit(62, 18);
+  const wt = jit(72, 12);
+  const ht = sex==="man"?jit(172,6):jit(160,6);
+  const pbw = sex==="man" ? 50+0.91*(ht-152.4) : 45.5+0.91*(ht-152.4);
+  const name = pick("ABCDEFGHJKLMNPQRSTUVW".split(""))+". "+pick(SURNAMES);
+  const flags = norm.flags;
+  const want = function(f){ return flags.indexOf(f)>=0; };
+  let sbp = 122, dbp = 74, hr = jit(84,6), rr = jit(16,2), spo2 = 97, gcs = 15, glucose = jit(118,12), temp = 36.8;
+  if(want("hypoBP")){ sbp = jit(80,4); dbp = jit(46,3); }
+  else if(want("hyperBP")){ sbp = jit(198,8); dbp = jit(110,6); }
+  if(want("hypoBP") && !want("tachy")) hr = jit(106,4);
+  if(want("tachy")) hr = jit(128,8);
+  if(id==="opioid") hr = want("tachy")?jit(118,6):jit(62,6);
+  if(want("tachypnea")) rr = jit(32,3);
+  else if(id==="opioid") rr = jit(8,1);
+  else if(id==="dka") rr = jit(28,3);
+  if(want("desat")) spo2 = jit(86,2);
+  else if(id==="opioid") spo2 = jit(93,1);
+  if(want("lowGCS")) gcs = (id==="hypogly"||id==="opioid") ? 6+Math.floor(Math.random()*3) : 7+Math.floor(Math.random()*2);
+  if(want("hypergly")) glucose = id==="hhs"?jit(740,40):id==="dka"?jit(480,30):jit(286,20);
+  if(want("hypogly")) glucose = jit(36,4);
+  if(id==="sepsis"||id==="pneumonia") temp = jit(38.8,0.3);
+  if(id==="dka"||id==="hhs") temp = 37.1;
+  const creat = id==="hhs"||id==="gib"||id==="dka"? +(1.6+Math.random()*0.8).toFixed(1) : +(0.9+Math.random()*0.4).toFixed(1);
+  const egfr = Math.round(((140-age)*wt*(sex==="woman"?0.85:1))/(72*creat));
+  let k = id==="dka" ? (Math.random()<0.45?2.9:5.3) : id==="hhs" ? jit(5,0.4) : +(4.1+Math.random()*0.6).toFixed(1);
+  if(id==="dka") k = Math.round(k*10)/10;
+  const hb = id==="gib" ? +(6.4+Math.random()*1.2).toFixed(1) : +(12.4+Math.random()*1.5).toFixed(1);
+  const inr = id==="gib" && Math.random()<0.5 ? 4.2 : 1.1;
+  const lactate = want("hypoBP")||id==="dka" ? +(2.6+Math.random()*2).toFixed(1) : 1.2;
+  let hco3 = 24, pco2 = 40;
+  if(id==="dka"){ hco3 = jit(8,2); pco2 = jit(22,3); }
+  else if(id==="hhs"){ hco3 = 20; pco2 = 36; }
+  else if(want("hypoBP")||lactate>2.5){ hco3 = jit(16,2); pco2 = want("tachypnea")?jit(30,3):34; }
+  else if(id==="opioid"){ hco3 = 26; pco2 = 58; }
+  else if(want("tachypnea")&&want("desat")){ hco3 = 23; pco2 = 32; }
+  const story = storyFor(id, name, age, sex, norm.notes, flags, inr);
+  const p = {
+    id:id, syn:s, uid:Math.random().toString(36).slice(2), name:name, age:age, sex:sex, wt:wt, ht:ht, pbw:Math.round(pbw), egfr:egfr,
+    flags:flags, asked:selected.slice(), notes:norm.notes,
+    sbp:sbp, dbp:dbp, hr:hr, rr:rr, spo2:spo2, gcs:gcs, temp:+temp.toFixed(1), glucose:glucose,
+    uo: want("hypoBP")?15:45, lactate:lactate, k:k, na:id==="hhs"?151:138, creat:creat, hb:hb, inr:inr,
+    hco3:hco3, pco2:pco2, lungWater:s.preload==="full"?7:s.preload==="obstruct"?3:1,
+    fluidMl:0, boluses:0, t:0, support:"room", pending:"", bags:[], lines:[], shown:null,
+    vent:{mode:"VC-AC", tv:Math.round(6*pbw), rr:16, peep:8, fio2:60, ps:10, ie:"1:2", ipap:12, epap:6, backup:12, rise:0.2, ti:1.0, mask:"oronasal"},
+    pressor:"none", abx:null, renal:false, insulin:false, dextrose:false, decompressed:false, drained:false,
+    diuretic:false, nitrate:false, bloodU:0, anticoag:false, lytic:false, aspirin:false, reversed:false,
+    naloxone:false, headUp:false, osmotic:false, intubated:false, echoSeen:false, echoRead:null,
+    cultures:false, cultureReport:null, crrt:false, reads:{}, filmHint:{}, echoHint:false, sheet:"", zoom:"",
+    results:{}, log:[], good:[], bad:[], critical:[], timeline:[], events:[], sedation:null, _ann:"",
+    born:Date.now(),
+    story:story.text, exam:story.exam, pmh:story.pmh, meds:story.meds, complaint:story.complaint
+  };
+  p.map = mapOf(p.sbp, p.dbp);
+  p.lastFio2 = 60; p.lastPe = null;
+  p.prone = false; p.nmb = false; p.ecmo = false; p.exh = 0; p._creep = 0;
+  if(id==="ards"){
+    p.lungWater = 8;
+    p.shunt0 = +(0.33+Math.random()*0.06).toFixed(3);
+    p.temp = jit(38.4,0.4);
+    p.spo2 = ardsModel(p).spo2;
+    p.pao2 = ardsModel(p).pao2;
+    p.pf = ardsModel(p).pf;
+  }
+  return p;
+}
+
+function storyFor(id, name, age, sex, notes, flags, inr){
+  const who = name+", a "+age+"-year-old "+sex;
+  const alarm = FLAGS.filter(function(f){ return flags.indexOf(f.id)>=0; }).map(function(f){ return f.name.toLowerCase(); }).join(", ");
+  const lead = "You selected "+alarm+". The case is built so those are true, and so the rest of the illness agrees with them.";
+  const extra = notes.length? " "+notes.join(" ") : "";
+  const bank = {
+    sepsis:{
+      complaint:"Fever and breathlessness for two days, now hard to rouse.",
+      text:who+" was well until two days ago. Fever, a cough, and today the family could not wake "+(sex==="man"?"him":"her")+" properly. The ward has just moved "+(sex==="man"?"him":"her")+" to the intensive care unit.",
+      exam:"Hot peripheries at first, now cool. Crackles at the right base. Capillary refill is slow. The abdomen is soft.",
+      pmh:"Type 2 diabetes. No known heart failure.",
+      meds:"Metformin 500 mg twice daily. No anticoagulant."
+    },
+    cardiogenic:{
+      complaint:"Sudden breathlessness and a heavy chest since dawn.",
+      text:who+" has ischemic heart disease. The pain started at rest. The oxygen fell on the way in, and the pressure followed it down.",
+      exam:"Cold, wet, and quiet. A gallop. Crackles to the mid zones. No leg swelling of a chronic size. The monitor shows sinus tachycardia.",
+      pmh:"Previous myocardial infarction. Hypertension.",
+      meds:"Aspirin 75 mg, atorvastatin 40 mg, bisoprolol 2.5 mg. The morning dose of bisoprolol was not taken."
+    },
+    pe:{
+      complaint:"Sudden breathlessness four days after a fractured femur.",
+      text:who+" has been in bed since an operation four days ago. The breathlessness was sudden. The chest is clear to listen to, and the oxygen is not.",
+      exam:"Clear lungs. A loud pulmonary component. The operated leg is swollen. The neck veins are up. There is no fever.",
+      pmh:"No chronic lung disease.",
+      meds:"Prophylactic heparin was missed yesterday. No antiplatelet."
+    },
+    tension:{
+      complaint:"Sudden one-sided chest pain and collapse of the oxygen and the pressure.",
+      text:who+" became acutely breathless. One side of the chest does not move. The pressure fell in front of the team.",
+      exam:"Trachea pushed away from the quiet side. That side is resonant and silent. Neck veins are up. There is no time being wasted on a second opinion.",
+      pmh:"Tall, and a smoker. No known heart disease.",
+      meds:"None."
+    },
+    edema:{
+      complaint:"Could not lie flat. Frothy sputum. A very high pressure.",
+      text:who+" slept in a chair. The sputum is pink. The pressure at the door was already severe, and the oxygen is falling with it.",
+      exam:"Sitting upright. Diffuse crackles. A displaced apex. No fever. The legs are swollen.",
+      pmh:"Hypertension, often above 180 systolic at clinic. Heart failure with a reduced ejection fraction.",
+      meds:"Amlodipine 10 mg. Furosemide 40 mg, which ran out three days ago."
+    },
+    dka:{
+      complaint:"Vomiting, thirst, and deep breathing.",
+      text:who+" has type 1 diabetes. Insulin was not taken during a vomiting illness. The breathing is deep and fast. The glucose on the monitor is high.",
+      exam:"Dry mouth. Mild abdominal tenderness. No focal chest finding unless the oxygen is also low, in which case there are right-base crackles from aspiration.",
+      pmh:"Type 1 diabetes since adolescence.",
+      meds:"Basal-bolus insulin. The last dose was yesterday morning."
+    },
+    hhs:{
+      complaint:"Days of thirst and a progressive fall in consciousness.",
+      text:who+" has type 2 diabetes and has been drinking water by the litre. There is no deep acidotic breathing. Consciousness has slipped over a day, not a minute.",
+      exam:"Profoundly dry. The tongue is crusted. Lungs are clear. There is no focal neurology yet.",
+      pmh:"Type 2 diabetes, chronic kidney disease.",
+      meds:"Insulin glargine, which was stopped last week during an illness, and a sulfonylurea."
+    },
+    hypogly:{
+      complaint:"Found unresponsive. The glucose on the monitor is already low.",
+      text:who+" was found unresponsive at home. The finger-stick glucose is the number on the opening monitor. There is a history of diabetes and a recent increase in insulin.",
+      exam:"Sweating. Cool. Pupils are mid-size. No lateralizing sign. The rate may be fast. The lungs are clear unless aspiration has started.",
+      pmh:"Diabetes on insulin.",
+      meds:"Insulin, doses increased three days ago. No sulfonylurea on the list you have."
+    },
+    ich:{
+      complaint:"Sudden headache and a fall in consciousness.",
+      text:who+" complained of the worst headache, then became drowsy within minutes. The pressure is high. There is no fever.",
+      exam:"Eyes open to pain. One side moves less. Pupils are still equal. Neck is not stiff in a way you would trust. Glucose must still be checked.",
+      pmh:"Hypertension, poorly controlled.",
+      meds:"Amlodipine, taken irregularly. No anticoagulant."
+    },
+    gib:{
+      complaint:"Black stools, then a faint, then a low pressure.",
+      text:who+" had melena overnight and then stood up and fainted. The lung is not the complaint. The pressure is.",
+      exam:"Pale, cool, restless. A clear chest. A soft abdomen with epigastric tenderness. Melena on the glove. "+(inr>2?"The clinic list includes warfarin.":"No anticoagulant on the list."),
+      pmh:inr>2?"Atrial fibrillation on warfarin, and a previous ulcer.":"A previous duodenal ulcer.",
+      meds:inr>2?"Warfarin, last INR not done for two months. No aspirin.":"Ibuprofen most days for a bad knee."
+    },
+    pneumonia:{
+      complaint:"Fever and breathlessness, pressure still holding.",
+      text:who+" has had three days of fever and a productive cough. The oxygen is the reason for the intensive care call. The pressure is, for now, acceptable.",
+      exam:"Warm. Crackles in one base. Talking in short sentences. No mottling.",
+      pmh:"Smoker. No heart failure.",
+      meds:"None regular."
+    },
+    ards:{
+      complaint:"Worsening breathlessness. The oxygen is not rising with the mask.",
+      text:who+" was admitted four days ago with a chest infection. Over the last day the breathing has become fast and shallow, and the oxygen has stopped responding to the mask. The ward has called for intensive care.",
+      exam:"Fast, shallow breathing and accessory muscles in use. Bilateral crackles. The heart sounds are normal. No leg swelling and no raised neck veins. Warm peripheries, and a pressure that is holding.",
+      pmh:"Recent chest infection. No heart failure.",
+      meds:"An oral antibiotic course for four days. No diuretic."
+    },
+    opioid:{
+      complaint:"Unresponsive, with a slow respiratory rate.",
+      text:who+" was found with slow breathing and a low consciousness. Pinpoint pupils. A glucose has to be part of the first look, and the rate is the other clue.",
+      exam:"Pupils are small. The respiratory rate is slow, not fast. Lungs have a few coarse sounds. There is no fever and no lateralizing sign.",
+      pmh:"Chronic back pain.",
+      meds:"A prescribed opioid. An empty packet was in the room."
+    }
+  };
+  const b = bank[id];
+  b.text = lead+extra+" "+b.text;
+  return b;
+}
+
+function labsSnapshot(p){
+  const wbc = lungInfect(p.id) ? jit(18,4) : p.id==="dka"? jit(14,2) : jit(9,2);
+  const plt = p.id==="sepsis"? jit(110,30) : jit(220,40);
+  const urea = Math.round(20+p.creat*18);
+  const bili = 0.8, ast = p.id==="hhs"? jit(64,10): 32, alt = 28, alb = p.id==="gib"?2.9:3.6;
+  const crp = p.id==="sepsis"? jit(160,30) : (p.id==="pneumonia"||p.id==="ards")? jit(96,20) : p.id==="dka"? 14 : 6;
+  const pct = p.id==="sepsis"? 6.4 : p.id==="pneumonia"? 0.6 : 0.08;
+  const aptt = p.inr>2? 46 : 30;
+  return {
+    cbc:{hb:p.hb, wbc:wbc, plt:plt, dlc:lungInfect(p.id)?"Neutrophils 86%":"Neutrophils 68%"},
+    rft:{urea:urea, creat:p.creat, na:p.na, k:p.k, egfr:p.egfr},
+    lft:{bili:bili, ast:ast, alt:alt, alb:alb},
+    coags:{pt:Math.round(12*p.inr), inr:p.inr, aptt:aptt},
+    inflam:{crp:crp, pct:pct}
+  };
+}
+function gasSnapshot(p){
+  const fio2 = fio2Of(p);
+  let po2;
+  if(p.id==="ards") po2 = Math.max(30, Math.round(p.pao2 + (Math.random()*2-1)*2));
+  else if(p.spo2>=97 && fio2>0.25) po2 = Math.round(fio2*jit(430,40));
+  else po2 = p.spo2>=97? jit(92,8) : p.spo2>=94? jit(75,6) : p.spo2>=90? jit(62,4) : p.spo2>=85? jit(52,4) : jit(44,3);
+  const ph = phOf(Math.max(4,p.hco3), Math.max(12,p.pco2));
+  const be = Math.round((p.hco3-24)*1.2);
+  return {ph:+ph.toFixed(2), pco2:Math.round(p.pco2), po2:po2, fio2:Math.round(fio2*100), pf:Math.round(po2/fio2), hco3:Math.round(p.hco3), lactate:+p.lactate.toFixed(1), be:be, glucose:Math.round(p.glucose)};
+}
+function echoReport(p){
+  const id = p.id;
+  const stillPLAX = {src:"echo/plax.jpg", cap:"Parasternal long axis, recorded frame. No large pericardial effusion. Ejection fraction is not measured from one frozen frame."};
+  const stillA4 = {src:"echo/a4c.jpg", cap:"Apical four-chamber, recorded frame. Four chambers, no large effusion. This frame is not a D-sign and does not prove a wall-motion abnormality."};
+  const stillPSAX = {src:"echo/psax.jpg", cap:"Parasternal short axis at papillary level. Round left ventricle. The septum is not flattened, so this frame does not show right-ventricular pressure overload."};
+  const stillIVC = {src:"echo/ivc.jpg", cap:"Subcostal inferior vena cava, one frame, medium caliber. Collapse is not proved by a still. Watch the cine."};
+  const stillWide = {src:"sim/shock-ivc.jpg", cap:"Subcostal inferior vena cava. The vein is wide. One frame does not measure collapsibility. The cine shows the respiratory change."};
+  function finish(o){
+    o.pericardium = "No pericardial effusion.";
+    o.effusion = "none";
+    o.rwma = o.rwmaText;
+    o.points = [
+      ["LV systolic function", o.lvShort],
+      ["RV dysfunction", o.rvBad ? "Yes" : "No"],
+      ["Regional wall motion abnormality", o.rwmaYes ? "Yes. "+o.rwmaText : "No"],
+      ["Pericardial effusion", "None"],
+      ["IVC diameter and collapsibility", o.ivc],
+      ["Volume status", o.volLabel],
+      ["Obstructive shock", o.obstruct==="no" ? "No" : "Yes"]
+    ];
+    return o;
+  }
+  if(id==="cardiogenic"){
+    return finish({lv:"Globally reduced, with an anterior and septal wall that barely thickens. Ejection fraction about 30%.", lvShort:"Reduced, about 30%", rv:"Mildly enlarged. Not the chamber that is failing.", rvBad:false, rwmaYes:true, rwmaText:"Anterior and septal akinesis.", ivc:"Dilated, collapses less than 50%.", ivcKind:"dilated", volume:"overloaded", volLabel:"Overloaded", obstruct:"no", ef:"low", cine:"weak", stills:[stillPLAX, stillA4, stillWide]});
+  }
+  if(id==="edema"){
+    return finish({lv:"Globally reduced. Ejection fraction about 35%. No single coronary territory.", lvShort:"Reduced, about 35%", rv:"Not dilated.", rvBad:false, rwmaYes:false, rwmaText:"Global. No single territory.", ivc:"Dilated, collapses poorly.", ivcKind:"dilated", volume:"overloaded", volLabel:"Overloaded", obstruct:"no", ef:"low", cine:"weakglobal", stills:[stillPLAX, stillA4, stillPSAX, stillWide]});
+  }
+  if(id==="pe"){
+    return finish({lv:"Left ventricle is small and vigorous. Ejection fraction is preserved.", lvShort:"Hyperdynamic", rv:"Dilated right ventricle. The septum is flattened. TAPSE is reduced.", rvBad:true, rwmaYes:false, rwmaText:"No left-coronary regional wall-motion abnormality.", ivc:"Dilated, poorly collapsing.", ivcKind:"dilated", volume:"overloaded", volLabel:"Overloaded", obstruct:"rv", ef:"high", cine:"dsign", stills:[stillPLAX, stillA4, stillWide]});
+  }
+  if(id==="tension"){
+    return finish({lv:"Small, vigorous left ventricle.", lvShort:"Hyperdynamic, small cavity", rv:"Mildly dilated by the high pressure in the chest.", rvBad:true, rwmaYes:false, rwmaText:"None.", ivc:"Dilated. Venous return is obstructed in the chest.", ivcKind:"dilated", volume:"obstructed", volLabel:"Overloaded", obstruct:"chest", ef:"high", cine:"hyper", stills:[stillPLAX, stillWide]});
+  }
+  if(id==="pneumonia"||id==="ards"||id==="ich"||id==="opioid"){
+    return finish({lv:"Normal size and systolic function.", lvShort:"Normal", rv:"Normal size and function.", rvBad:false, rwmaYes:false, rwmaText:"None.", ivc:"Normal caliber and normal respiratory collapse.", ivcKind:"normal", volume:"normal", volLabel:"Normal", obstruct:"no", ef:"normal", cine:"normal", stills:[stillPLAX, stillA4, stillPSAX, stillIVC]});
+  }
+  if(id==="sepsis"||id==="dka"||id==="hhs"||id==="gib"||id==="hypogly"){
+    return finish({lv:"Hyperdynamic, small cavity. Ejection fraction about 65%.", lvShort:"Hyperdynamic", rv:"Normal size and function.", rvBad:false, rwmaYes:false, rwmaText:"None.", ivc:"Small caliber, collapses more than 50%.", ivcKind:"collapsing", volume:"underfilled", volLabel:"Underfilled", obstruct:"no", ef:"high", cine:"hyper", stills:[stillPLAX, stillA4, stillPSAX, stillIVC]});
+  }
+  return finish({lv:"Normal size and function.", lvShort:"Normal", rv:"Normal.", rvBad:false, rwmaYes:false, rwmaText:"None.", ivc:"Normal caliber and normal respiratory collapse.", ivcKind:"normal", volume:"normal", volLabel:"Normal", obstruct:"no", ef:"normal", cine:"normal", stills:[stillPLAX, stillA4, stillPSAX, stillIVC]});
+}
+function usgReport(p){
+  if(p.id==="ards") return {text:"Bilateral B-lines that are patchy and uneven. Thickened, irregular pleural lines with small subpleural consolidations, and spared areas between them. The inferior vena cava is normal. This is a lung that is leaking, not a heart that is full.", img:"pocus/blines.jpg", cap:"Lung ultrasound. B-lines and an irregular pleural line.", mark:{cx:0.50, cy:0.42, label:"B-lines"}};
+  if(p.id==="edema"||p.id==="cardiogenic") return {text:"Bilateral anterior B-lines from the pleural line. A small pleural effusion may sit at the bases. The inferior vena cava is full.", img:"pocus/blines.jpg", cap:"Lung ultrasound. Vertical B-lines.", mark:{cx:0.50, cy:0.42, label:"B-lines"}};
+  if(p.id==="pneumonia"||p.id==="sepsis") return {text:"One base is tissue-like, with air bronchograms. The other lung slides and shows A-lines. No large pleural effusion. The vein is empty if the patient is still underfilled.", img:"pocus/consol.jpg", cap:"Lung ultrasound. Consolidation with air bronchograms.", mark:{cx:0.50, cy:0.55, label:"Consolidation"}};
+  if(p.id==="tension") return {text:"No lung sliding on the quiet side. M-mode is a barcode. The other side slides. The vein is full.", img:"pocus/barcode.jpg", cap:"M-mode. Barcode sign.", mark:{cx:0.55, cy:0.48, label:"No sliding"}};
+  if(p.id==="pe") return {text:"Lungs slide. A-lines. No consolidation and no B-line field. The vein is full. Look at the right ventricle.", img:null, cap:""};
+  if(p.id==="gib") return {text:"Lungs are dry. The vein is flat. The abdomen does not show free fluid on this pass. The bladder is empty.", img:null, cap:""};
+  return {text:"Lungs slide with A-lines. No B-line field, no pneumothorax, no free fluid. The vein matches the story of the circulation.", img:null, cap:""};
+}
+function cxrReport(p){
+  if(p.id==="ards") return {text:"Bilateral patchy and confluent opacities in both lungs. The heart is not enlarged and there is no upper-lobe diversion. This fits ARDS. It does not, by itself, exclude edema from a failing heart, so read it with the echo.", img:"sim/ards-cxr.jpg", cap:"Frontal chest radiograph. Bilateral airspace opacities.", mark:null};
+  if(p.id==="edema"||p.id==="cardiogenic") return {text:"Bilateral perihilar opacity and a large cardiac silhouette. This fits edema. It does not, by itself, exclude a pneumonia.", img:"xrays/edema.jpg", cap:"Frontal chest radiograph.", mark:{cx:0.36, cy:0.50, label:"Edema"}};
+  if(p.id==="pneumonia"||p.id==="sepsis") return {text:"Opacity at one base. Fluid and consolidation cannot be separated on this film alone.", img:"xrays/pneumonia.jpg", cap:"Frontal chest radiograph.", mark:{cx:0.31, cy:0.66, label:"Opacity"}};
+  if(p.id==="tension") return {text:"A right pneumothorax is visible at the base. If the pressure is already low, you should not have waited for this film.", img:"xrays/pneumo.jpg", cap:"Frontal chest radiograph. The visceral pleural line is at the patient's right base.", mark:{cx:0.19, cy:0.74, label:"Pneumothorax"}};
+  if(p.id==="pe"||p.id==="opioid"||p.id==="hypogly"||p.id==="ich"||p.id==="hhs"||p.id==="gib") return {text:"No edema, no lobar opacity, and no pneumothorax. A clear film does not clear a pulmonary embolism.", img:null, cap:""};
+  if(p.id==="dka") return {text:p.spo2<94?"Right basal opacity, which may be aspiration. The deep breathing is still the acidosis.":"No major opacity. The respiratory rate is the acidosis, not a wet lung.", img:p.spo2<94?"xrays/pneumonia.jpg":null, cap:"Frontal chest radiograph.", mark:p.spo2<94?{cx:0.31, cy:0.66, label:"Opacity"}:null};
+  return {text:"No acute finding that explains the presentation by itself.", img:null, cap:""};
+}
+function ctReport(p){
+  if(p.id==="ich") return {text:"Non-contrast CT of the head shows acute hemorrhage in the right basal ganglia.", img:"sim/rad/ich.jpg", cap:"Non-contrast head CT. Acute blood is bright. On a standard radiologic display, the left side of the image is the patient's right.", hint:{cx:0.35, cy:0.46}, mark:{cx:0.35, cy:0.46, label:"Hemorrhage"}, points:[["Study","Non-contrast head CT"],["Finding","Right basal ganglia hemorrhage"],["Mass effect","Local"],["Hydrocephalus","Not shown"]], q:"Where is the acute blood?", options:[["rbg","Right basal ganglia"],["left","Left cortex"],["none","No hemorrhage"],["sah","Subarachnoid only"]], answer:"rbg"};
+  if(p.id==="pe") return {text:"CT pulmonary angiogram shows clot in a pulmonary artery.", img:"cts/pe1.jpg", cap:"Axial CT pulmonary angiogram. The mark is a filling defect inside the pulmonary artery. The bright lumen beside it is contrast, not the clot.", hint:{cx:0.65, cy:0.56}, mark:{cx:0.65, cy:0.56, label:"Filling defect"}, points:[["Study","CT pulmonary angiogram"],["Finding","Filling defect in the pulmonary artery"],["Right ventricle","Strain is an echo finding"],["Timing","Only if the pressure can tolerate the trip"]], q:"What is the dark filling defect?", options:[["pe","Pulmonary embolism"],["aorta","The aorta"],["node","A lymph node"],["none","A normal artery"]], answer:"pe"};
+  return {text:"CT not required.", img:null, cap:"", hint:null, mark:null, points:[["CT","Not required"]], q:null};
+}
+function mriReport(p){
+  return {text:"MRI not required.", img:null, cap:"", mark:null};
+}
+
+let mode = "lab";
+let patient = null;
+let selected = [];
+let timer = null;
+let wall = 12*60;
+let finished = false;
+
+function isLab(){ return mode==="lab"; }
+function note(why, seen){
+  const line = isLab()? why : seen;
+  patient.log.unshift({t:patient.t, text:line});
+  patient.timeline.push(patient.t+" min — "+seen);
+  if(!/minutes passed|Result filed|Settings saved/i.test(seen)) announce(seen, false);
+}
+function announce(text, force){
+  if(!patient || !text) return;
+  if(force || !patient._ann) patient._ann = text;
+}
+let voiceOn = true;
+function maleVoice(){
+  if(!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices() || [];
+  const female = /female|samantha|karen|moira|victoria|allison|zira|susan|heera|sonia|libby|veena|siri|fiona|tessa|serena|nicky|catherine/i;
+  const rank = [/rishi/i, /daniel/i, /google uk english male/i, /google us english male/i, /microsoft david/i, /microsoft george/i, /microsoft ravi/i, /alex/i, /fred/i, /aaron/i, /arthur/i, /gordon/i, /oliver/i, /\btom\b/i, /david/i, /james/i, /nathan/i, /\blee\b/i, /\bmale\b/i];
+  function label(v){ return (v.name||"")+" "+(v.voiceURI||""); }
+  const en = voices.filter(function(v){ return /^en/i.test(v.lang||"") && !female.test(label(v)); });
+  for(let i=0;i<rank.length;i++){
+    const hit = en.find(function(v){ return rank[i].test(label(v)); });
+    if(hit) return hit;
+  }
+  return en[0] || null;
+}
+function say(text){
+  if(!voiceOn || !text || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(String(text).replace(/\s+/g," ").trim());
+  if(!u.text) return;
+  u.rate = 0.95;
+  u.volume = 1;
+  const go = function(){
+    const v = maleVoice();
+    if(v){ u.voice = v; u.pitch = 1; u.lang = v.lang || "en-GB"; }
+    else { u.pitch = 0.8; u.lang = "en-GB"; }
+    try{ speechSynthesis.resume(); speechSynthesis.speak(u); }catch(err){}
+  };
+  if(speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    setTimeout(go, 80);
+  } else go();
+}
+function hushVoice(){ if(window.speechSynthesis) speechSynthesis.cancel(); }
+function vitalLine(p){
+  const bits = [];
+  if(p.map<65) bits.push("Mean pressure "+p.map+", in the shock range");
+  else if(p.sbp>180) bits.push("Blood pressure "+p.sbp+" over "+p.dbp);
+  if(p.hr>120) bits.push("heart rate "+p.hr);
+  else if(p.hr<50) bits.push("heart rate "+p.hr+", slow");
+  if(p.rr>24) bits.push("respiratory rate "+p.rr);
+  else if(p.rr<10) bits.push("respiratory rate "+p.rr+", slow");
+  if(p.spo2<92) bits.push("saturation "+p.spo2+" percent");
+  if(p.gcs<=8) bits.push("GCS "+p.gcs);
+  if(p.glucose<70) bits.push("glucose "+p.glucose);
+  else if(p.glucose>180) bits.push("glucose "+p.glucose);
+  if(!bits.length) return "";
+  return "Important findings. "+bits.join(". ")+".";
+}
+function culturePlan(id){
+  if(lungInfect(id)){
+    return {
+      samples:"Two sets of blood cultures, plus sputum or a tracheal aspirate, before the first antibiotic if that does not delay the dose.",
+      gram:"Respiratory Gram stain: Gram-negative rods and many white cells. No acid-fast bacilli on this stain.",
+      id:"Blood culture: Klebsiella pneumoniae. The respiratory culture is the same organism.",
+      sens:"Susceptible to ceftriaxone, piperacillin-tazobactam, and meropenem. Resistant to ampicillin. Vancomycin has no activity.",
+      voice:"Microbiology report. Gram-negative rods in the respiratory sample. Klebsiella pneumoniae in the blood, susceptible to ceftriaxone, piperacillin-tazobactam, and meropenem. Vancomycin does not cover it."
+    };
+  }
+  return {
+    samples:"Two sets of blood cultures. This presentation does not point to a site that needs its own sample first.",
+    gram:"Gram stain: no organisms seen.",
+    id:"No growth on the preliminary culture.",
+    sens:"No susceptibility to act on. This report does not support an antibiotic.",
+    voice:"Microbiology report. No organisms on the Gram stain, and no growth so far. This report does not call for an antibiotic."
+  };
+}
+function bloodSpeech(kind){
+  var p = patient;
+  var l = p.results && p.results.labs;
+  if(!l) return "";
+  var bits = [];
+  var hbLo = p.sex==="man" ? 13 : 12;
+  var hbHi = p.sex==="man" ? 17 : 15;
+  if(kind==="cbc"){
+    if(l.cbc.hb<hbLo || l.cbc.hb>hbHi) bits.push("Hemoglobin "+l.cbc.hb+".");
+    if(l.cbc.wbc<4 || l.cbc.wbc>11) bits.push("White cells "+l.cbc.wbc+".");
+    if(l.cbc.plt<150 || l.cbc.plt>400) bits.push("Platelets "+l.cbc.plt+".");
+    return bits.join(" ");
+  }
+  if(kind==="kft"){
+    if(l.rft.urea<15 || l.rft.urea>40) bits.push("Urea "+l.rft.urea+".");
+    if(l.rft.creat<0.6 || l.rft.creat>1.2) bits.push("Creatinine "+l.rft.creat+".");
+    if(l.rft.na<135 || l.rft.na>145) bits.push("Sodium "+l.rft.na+".");
+    if(l.rft.k<3.5 || l.rft.k>5) bits.push("Potassium "+l.rft.k+".");
+    if(l.rft.egfr<60) bits.push("Filtration "+l.rft.egfr+".");
+    return bits.join(" ");
+  }
+  if(kind==="lft"){
+    if(l.lft.bili>1.2) bits.push("Bilirubin "+l.lft.bili+".");
+    if(l.lft.ast>=40) bits.push("AST "+l.lft.ast+".");
+    if(l.lft.alt>=40) bits.push("ALT "+l.lft.alt+".");
+    if(l.lft.alb<3.5 || l.lft.alb>5) bits.push("Albumin "+l.lft.alb+".");
+    return bits.join(" ");
+  }
+  if(kind==="coag"){
+    if(l.coags.pt<11 || l.coags.pt>15) bits.push("Prothrombin time "+l.coags.pt+".");
+    if(l.coags.inr<0.8 || l.coags.inr>1.2) bits.push("INR "+l.coags.inr+".");
+    if(l.coags.aptt<25 || l.coags.aptt>35) bits.push("aPTT "+l.coags.aptt+".");
+    return bits.join(" ");
+  }
+  if(kind==="inflam"){
+    if(l.inflam.crp>=10) bits.push("CRP "+l.inflam.crp+".");
+    if(l.inflam.pct>=0.1) bits.push("Procalcitonin "+l.inflam.pct+".");
+    return bits.join(" ");
+  }
+  return "";
+}
+function panelSpeech(kind){
+  var p = patient;
+  if(!p || !p.results) return "";
+  if(kind==="abg" && p.results.abg){
+    var g = p.results.abg, bits = [];
+    if(g.ph<7.35 || g.ph>7.45) bits.push("pH "+g.ph+".");
+    if(g.pco2<35 || g.pco2>45) bits.push("Carbon dioxide "+g.pco2+".");
+    if(g.po2<80) bits.push("Oxygen tension "+g.po2+".");
+    if(g.pf<300) bits.push("P to F ratio "+g.pf+".");
+    if(g.hco3<22 || g.hco3>26) bits.push("Bicarbonate "+g.hco3+".");
+    if(g.lactate>2) bits.push("Lactate "+g.lactate+".");
+    if(Math.abs(g.be)>2) bits.push("Base excess "+g.be+".");
+    if(g.glucose<70 || g.glucose>180) bits.push("Glucose "+g.glucose+".");
+    return bits.join(" ");
+  }
+  if(kind==="cbc" || kind==="kft" || kind==="lft" || kind==="coag" || kind==="inflam") return bloodSpeech(kind);
+  if(kind==="cxr" && p.results.cxr){
+    if(!p.results.cxr.mark) return "";
+    return "Chest radiograph. "+p.results.cxr.mark.label+".";
+  }
+  if(kind==="ct" && p.results.ct){
+    if(p.results.ct.mark) return "CT. "+p.results.ct.mark.label+".";
+    return "CT not required.";
+  }
+  if(kind==="mri" && p.results.mri){
+    if(p.results.mri.mark) return "MRI. "+p.results.mri.mark.label+".";
+    return "MRI not required.";
+  }
+  if(kind==="usg" && p.results.usg && p.results.usg.mark) return "Ultrasound. "+p.results.usg.mark.label+".";
+  if(kind==="echo" && p.results.echo){
+    var e = p.results.echo, out = [];
+    if(e.lvShort && !/^normal/i.test(e.lvShort)) out.push(e.lvShort+".");
+    if(e.rvBad) out.push("Right ventricle is abnormal.");
+    if(e.rwmaYes) out.push(e.rwmaText);
+    if(e.ivcKind && e.ivcKind!=="normal") out.push(e.ivc);
+    return out.join(" ");
+  }
+  return "";
+}
+function resultSpeech(kind){ return panelSpeech(kind); }
+function setBP(sbp, dbp){
+  patient.sbp = Math.round(clamp(sbp,60,230));
+  patient.dbp = Math.round(clamp(dbp,30,140));
+  patient.map = mapOf(patient.sbp, patient.dbp);
+}
+function nudgeBP(ds, dd){ setBP(patient.sbp+ds, patient.dbp+dd); }
+function spoilLungs(n){
+  patient.lungWater = Math.max(0, Math.min(10, patient.lungWater + n));
+  if(n>0 && patient.lungWater>=6){
+    patient.spo2 = Math.max(70, Math.min(100, patient.spo2 - n*2));
+    patient.rr = Math.min(46, patient.rr+2);
+  }
+}
+function raiseEvent(seen, why){
+  const text = isLab()? why : seen;
+  if(patient.events.indexOf(text)>=0) return;
+  patient.events.push(text);
+  patient.focus = "event";
+  patient.sheet = "";
+  patient.zoom = "";
+  announce(text, true);
+  patient.timeline.push(patient.t+" min — "+seen);
+  patient.log.unshift({t:patient.t, text:text});
+}
+function tick(min){
+  patient.t += min;
+  const id = patient.id;
+  if((id==="sepsis"||id==="pneumonia") && !patient.abx && patient.t>=45){
+    nudgeBP(-4, -3); patient.lactate += 0.4; patient.hr += 4;
+    if(patient.t>=90) once(patient.critical, "Antibiotic delayed past 90 minutes in a lung infection");
+  }
+  if(patient.map<65){ patient.lactate += 0.3; patient.uo = Math.max(0, patient.uo-8); }
+  else if(patient.lactate>1.2) patient.lactate = Math.max(1, patient.lactate-0.2);
+  if((id==="hypogly") && !patient.dextrose){
+    patient.gcs = Math.max(3, patient.gcs-1);
+    patient.spo2 = Math.max(70, patient.spo2-1);
+  }
+  if(patient.gcs<=8 && !patient.intubated && patient.support!=="imv"){
+    if(!patient.airwaySince) patient.airwaySince = patient.t;
+    if(patient.t - patient.airwaySince > 25 && !(id==="hypogly" && !patient.dextrose)){
+      once(patient.critical, "Airway left unprotected after the reversible causes were addressed or were not the problem");
+      patient.spo2 = Math.max(70, patient.spo2-4);
+    }
+  } else patient.airwaySince = 0;
+  if(id==="tension" && !patient.decompressed && patient.t>20){
+    nudgeBP(-3,-2); patient.spo2 = Math.max(68, patient.spo2-2);
+    once(patient.critical, "Tension pneumothorax left under pressure");
+  }
+  if(id==="dka" && patient.insulin && !patient.dextrose && patient.glucose<180){
+    patient.glucose -= 30;
+    if(patient.glucose<70){
+      patient.gcs = Math.max(3, patient.gcs-1);
+      once(patient.critical, "Insulin continued after the glucose fell, with no dextrose");
+    }
+  }
+  if((id==="sepsis"||id==="pneumonia") && !patient.abx && patient.t>=40)
+    raiseEvent("New event. Mottling is worse and the lactate has not turned.", "New event. The infection is untreated. Lactate is climbing because the first antibiotic is not in.");
+  if(id==="pe" && !patient.anticoag && !patient.lytic && patient.t>=30 && patient.map<70)
+    raiseEvent("New event. The neck veins are still up and the pressure is falling again.", "New event. Shock is persisting with a strained right heart and no treatment for clot.");
+  if(id==="dka" && patient.insulin && !patient.dextrose && patient.glucose<250 && patient.glucose>=70)
+    raiseEvent("New event. Glucose has fallen below 250 mg/dL and insulin is still running.", "New event. Glucose is below 250 mg/dL. Add 5 to 10% dextrose and keep insulin running until the ketosis resolves.");
+  if(id==="gib" && patient.bloodU===0 && patient.t>=20 && patient.map<70)
+    raiseEvent("New event. Still pale. The pressure did not hold.", "New event. Still pale and hypotensive. Crystalloid is not a substitute for blood.");
+  if(id==="ich" && !patient.results.ct && patient.t>=25)
+    raiseEvent("New event. Consciousness has not returned.", "New event. Consciousness has not returned and the head has not been imaged.");
+  if(id==="tension" && !patient.decompressed && patient.t>=15)
+    raiseEvent("New event. The quiet side of the chest is unchanged.", "New event. The quiet hemithorax is still the emergency. Decompress before any further imaging.");
+  if(id==="ards"){
+    if(patient.support!=="imv" && !patient.ecmo){
+      const bucket = Math.floor(patient.t/30);
+      if(bucket > patient._creep){ patient._creep = bucket; spoilLungs(1); }
+      if(patient.spo2<92 || patient.rr>=28) patient.exh += min;
+      if(patient.exh>=40) raiseEvent("New event. The breathing is shallow and tiring. The accessory muscles are working hard and the patient is struggling to talk.", "New event. The work of breathing is exhausting the patient. Do not wait for the saturation to fall further. Secure the airway and start lung-protective ventilation.");
+      if(patient.exh>=75) once(patient.critical, "Intubation delayed until the patient was exhausted");
+    }
+    ardsSet();
+  }
+  patient.spo2 = Math.max(68, Math.min(100, Math.round(patient.spo2)));
+  patient.hr = Math.max(40, Math.min(180, Math.round(patient.hr)));
+  patient.rr = Math.max(6, Math.min(48, Math.round(patient.rr)));
+  patient.lactate = +Math.max(0.6, Math.min(15, patient.lactate)).toFixed(1);
+  patient.glucose = Math.round(Math.max(20, Math.min(900, patient.glucose)));
+  patient.map = mapOf(patient.sbp, patient.dbp);
+}
+
+function orderTest(kind, panel){
+  tick(10);
+  if(kind==="abg") patient.results.abg = gasSnapshot(patient);
+  if(kind==="labs") patient.results.labs = labsSnapshot(patient);
+  if(kind==="usg") patient.results.usg = usgReport(patient);
+  if(kind==="cxr") patient.results.cxr = cxrReport(patient);
+  if(kind==="ct"){
+    patient.results.ct = ctReport(patient);
+    if(patient.id==="tension" && !patient.decompressed && patient.map<70){
+      once(patient.critical, "CT before decompression in tension pneumothorax");
+      nudgeBP(-6,-4);
+    }
+  }
+  if(kind==="mri") patient.results.mri = mriReport(patient);
+  if(kind==="echo"){
+    patient.results.echo = echoReport(patient);
+    patient.echoSeen = true;
+  }
+  patient.lastResult = kind;
+  patient.focus = kind==="echo" ? "echo" : "result";
+  note("The result is back. Read it against the pressure and the oxygen, not as a list.", "Result filed at "+patient.t+" min.");
+  var speech = panelSpeech(panel || kind);
+  if(speech) announce(speech, true);
+  else patient._ann = "";
+  render();
+}
+function sendCultures(){
+  tick(8);
+  if(patient.cultures){
+    patient.lastResult = patient.cultureReport ? "culture" : "culture-pending";
+    patient.focus = "result";
+    note("The bottles are already in the laboratory.", "Cultures were already sent.");
+    render();
+    return;
+  }
+  patient.cultures = true;
+  patient.lastResult = "culture-pending";
+  patient.focus = "result";
+  once(patient.good, "Cultures sent before the report");
+  note(culturePlan(patient.id).samples, "Cultures sent. The microbiology report is not back yet.");
+  render();
+}
+function openCultureReport(){
+  if(!patient.cultures){
+    note("Send the cultures before asking for a report.", "No culture was sent.");
+    render();
+    return;
+  }
+  tick(10);
+  patient.cultureReport = culturePlan(patient.id);
+  patient.lastResult = "culture";
+  patient.focus = "result";
+  announce(patient.cultureReport.voice, true);
+  note("The stain, the name, and the susceptibilities now decide the antibiotic.", "Microbiology report is back.");
+  render();
+}
+
+function oxygenBonus(level){
+  const table = {room:0, np:3, fm:5, nrb:8, hfnc:11, cpap:12, bipap:13, imv:14};
+  let b = table[level]||0;
+  if(patient.syn.oxygen==="poor") b = Math.round(b*0.6);
+  if(patient.syn.oxygen==="blocked" && !patient.decompressed) b = Math.round(b*0.35);
+  return b;
+}
+function setSupport(level){
+  if(level==="cpap"||level==="bipap"||level==="imv"){
+    patient.pending = level;
+    patient.sheet = "oxygen";
+    patient.focus = "vent";
+    render();
+    return;
+  }
+  patient.pending = "";
+  applyDevice(level, false);
+}
+function applyDevice(level, silent){
+  if(!silent) tick(5);
+  patient.shown = null;
+  const before = oxygenBonus(patient.support);
+  const mBefore = patient.id==="ards" ? ardsModel(patient) : null;
+  patient.support = level;
+  patient.intubated = level==="imv";
+  if(level==="cpap"||level==="bipap"||level==="imv") patient.focus = "vent";
+  let delta = oxygenBonus(level) - before;
+  if(mBefore) delta = ardsModel(patient).spo2 - mBefore.spo2;
+  patient.spo2 = Math.max(70, Math.min(100, patient.spo2+delta));
+  if((level==="cpap"||level==="bipap") && patient.gcs<9 && !patient.intubated){
+    patient.spo2 = Math.max(70, patient.spo2-6);
+    once(patient.critical, "Non-invasive ventilation while the airway was not protected");
+    note("The mask is on a patient who is not protecting the airway. Oxygen fell.", "Vomited under the mask. Saturation fell.");
+  } else if(level==="imv" && patient.id==="hypogly" && !patient.dextrose){
+    once(patient.critical, "Intubation before dextrose in witnessed hypoglycemia");
+    note("The tube treats the airway. It does not treat a glucose of this level. Dextrose was still the first drug.", "Intubated. Glucose unchanged.");
+  } else if(level==="imv" && patient.id==="pe" && patient.map<70){
+    nudgeBP(-8,-4);
+    note("Induction dropped the venous return. The right ventricle had no reserve.", "Pressure fell on induction.");
+    once(patient.bad, "Intubation in massive pulmonary embolism while shocked");
+  } else if(delta>0){
+    once(patient.good, "Oxygen support matched to the saturation");
+    note("Saturation rose because the inspired oxygen, or the pressure in the airway, met the problem.", "Saturation changed after the device change.");
+  } else {
+    note("This device was not enough for the mechanism in front of you.", "Little change in saturation.");
+  }
+  if(!silent) render();
+}
+function applyVent(){
+  var level = patient.pending || ((patient.support==="cpap"||patient.support==="bipap"||patient.support==="imv") ? patient.support : "");
+  if(!level){
+    note("Those ventilator numbers are not attached to a patient on NIV or a tube.", "Settings saved, but no NIV or tube is running.");
+    return render();
+  }
+  var fresh = !!patient.pending;
+  patient.pending = "";
+  if(fresh) applyDevice(level, true);
+  tick(5);
+  const v = patient.vent;
+  const imvNow = patient.support==="imv";
+  const pe = imvNow ? v.peep : v.epap;
+  if(patient.id!=="ards"){
+    const dF = clamp(((v.fio2||60)-(patient.lastFio2||60))*0.1, -8, 6);
+    patient.spo2 = clamp(patient.spo2 + Math.round(dF), 70, 100);
+    if(patient.lungWater>=4 && patient.lastPe!=null){
+      patient.spo2 = clamp(patient.spo2 + Math.round(clamp((pe-patient.lastPe)*0.4, -4, 3)), 70, 100);
+    }
+  }
+  patient.lastFio2 = v.fio2; patient.lastPe = pe;
+  if(patient.support==="imv"){
+    const m = ventNow();
+    const dvt = m.tv;
+    const tvkg = dvt / patient.pbw;
+    if(tvkg>10){ once(patient.critical, "Tidal volume above 10 mL/kg predicted body weight"); spoilLungs(2); }
+    else if(tvkg>8){ once(patient.bad, "Tidal volume above 8 mL/kg predicted body weight"); spoilLungs(1); }
+    else once(patient.good, "Lung-protective tidal volume");
+    if(m.pplat>30){ once(patient.bad, "Plateau pressure above 30 cmH2O"); spoilLungs(1); }
+    else if(m.dp>15){ once(patient.bad, "Driving pressure above 15 cmH2O"); }
+    else once(patient.good, "Plateau and driving pressure kept in a safe range");
+    if(patient.id==="ards"){
+      if(v.peep<8) once(patient.bad, "PEEP too low for moderate to severe ARDS");
+      else if(v.peep<=16) once(patient.good, "PEEP matched to the severity of ARDS");
+      if(v.peep>16){ nudgeBP(-6,-4); once(patient.bad, "Very high PEEP. Venous return and the pressure fell."); }
+    }
+    let mech = "Plateau "+m.pplat+", driving pressure "+m.dp+", compliance about "+m.crs+" mL/cmH2O.";
+    if(patient.id==="pe" && v.peep>=14){
+      nudgeBP(-10,-6);
+      once(patient.critical, "High PEEP in right-ventricular failure");
+      note("High PEEP raised the afterload on a failing right ventricle. The pressure fell.", "Pressure fell after the PEEP change.");
+    } else {
+      note("The ventilator is running at "+v.mode+", "+dvt+" mL, about "+tvkg.toFixed(1)+" mL/kg predicted weight, PEEP "+v.peep+". "+mech, "Ventilator settings applied. Plateau "+m.pplat+", driving pressure "+m.dp+".");
+    }
+    /* carbon dioxide follows alveolar ventilation, not a fixed formula */
+    const vd = 2.2*patient.pbw*(patient.id==="ards"?1.45:1);
+    const va = Math.max(0.5, (dvt - vd)*v.rr/1000);
+    const co2 = patient.id==="dka" ? 250 : (patient.id==="sepsis"||patient.id==="hhs") ? 220 : 200;
+    patient.pco2 = clamp(Math.round(0.863*co2/va), 15, 100);
+    const phNow = phOf(Math.max(4,patient.hco3), Math.max(12,patient.pco2));
+    if(patient.hco3<=16 && phNow<7.15){
+      once(patient.critical, "Minute ventilation set below the patient's own compensation for a metabolic acidosis");
+      nudgeBP(-8,-5);
+      note("The patient was breathing fast to blow off acid. On these settings the carbon dioxide is "+patient.pco2+" and the pH is "+phNow.toFixed(2)+". Match the minute ventilation the patient was making before the tube.", "Pressure fell and the acidosis worsened after intubation.");
+    } else if(patient.id==="ards"){
+      if(phNow<7.15 || patient.pco2>90){ once(patient.bad, "Hypercapnic acidosis left uncorrected in ARDS"); note("The carbon dioxide is "+patient.pco2+" and the pH is "+phNow.toFixed(2)+". Permissive hypercapnia stops at about pH 7.2. Raise the rate before you raise the tidal volume.", "The acidosis is too deep."); }
+      else if(phNow>=7.2 && patient.pco2>45) once(patient.good, "Permissive hypercapnia accepted for a protective tidal volume");
+    }
+  } else if(patient.support==="cpap"||patient.support==="bipap"){
+    const drive = v.ipap - v.epap;
+    if(v.epap<5 && (patient.id==="edema"||patient.id==="cardiogenic")){
+      once(patient.bad, "EPAP too low for pulmonary edema");
+      note("Edema needs end-expiratory pressure. A wide drive with a low EPAP is the wrong shape.", "Work of breathing is still high.");
+    } else if(drive<4){
+      once(patient.bad, "Pressure support on NIV is too small");
+      note("The drive pressure is too small to rest the patient.", "The patient is still tachypneic.");
+    } else {
+      patient.rr = Math.max(16, patient.rr-4);
+      patient.spo2 = Math.max(70, Math.min(100, patient.spo2+2));
+      once(patient.good, "NIV pressures in a usable range");
+      note("The pressures are in a range that can rest a wet or a stiff lung, if the airway is safe.", "The rate has eased a little.");
+    }
+  } else {
+    note("Those ventilator numbers are not attached to a patient on NIV or a tube.", "Settings saved, but no NIV or tube is running.");
+  }
+  ardsSet();
+  render();
+}
+var ABXNAME = {"ctx-azi":"Ceftriaxone + azithromycin","piptazo":"Piperacillin-tazobactam","mero":"Meropenem","vanc":"Vancomycin"};
+function hangBag(id, label){
+  if(!patient.bags) patient.bags = [];
+  var i;
+  for(i=0;i<patient.bags.length;i++) if(patient.bags[i].id===id) return;
+  patient.bags.push({id:id, label:label});
+}
+function lineOn(id, name, detail){
+  if(!patient.lines) patient.lines = [];
+  patient.lines = patient.lines.filter(function(x){ return x.id!==id; });
+  patient.lines.push({id:id, name:name, detail:detail || "infusion"});
+}
+function lineOff(id){
+  if(!patient.lines) return;
+  patient.lines = patient.lines.filter(function(x){ return x.id!==id; });
+}
+function bolus(ml, fluid){
+  tick(8);
+  patient.fluidMl += ml;
+  patient.boluses += 1;
+  hangBag(fluid==="saline" ? "ns" : "rl", fluid==="saline" ? "NS" : "RL");
+  const pre = patient.syn.preload;
+  const echo = patient.results.echo;
+  const full = pre==="full" || (echo && (echo.volume==="overloaded"||echo.volume==="obstructed"));
+  const empty = pre==="empty" && !(echo && echo.volume==="overloaded");
+  if(patient.id==="tension" && !patient.decompressed){
+    once(patient.bad, "Fluid used as the treatment of tension");
+    note("Fluid does not leave the chest. The pressure barely moves.", "Little change. The chest is still silent.");
+    return render();
+  }
+  if(patient.id==="ards"){
+    spoilLungs(1);
+    once(patient.bad, "Liberal fluid in ARDS");
+    note("The lung is leaking. Fluid does not fix the saturation. The lungs got wetter and the compliance fell. Fluid is for hypoperfusion, not for oxygen.", "Heavier lungs. The oxygen is not better.");
+    return render();
+  }
+  if(full || pre==="obstruct" && patient.boluses>1){
+    spoilLungs(pre==="full"?2:1);
+    if(pre==="full") nudgeBP(-4,-2);
+    if(echo && (echo.volume==="overloaded"||echo.ef==="low") && pre==="full")
+      once(patient.critical, "Fluid bolus into a full, failing heart after the echo was seen");
+    else once(patient.bad, "Fluid into a circulation that was not empty");
+    note("The ventricle was not asking for volume. Lung water rose and the oxygen fell.", "More breathless. Saturation dipped.");
+  } else if(empty && patient.boluses<=3){
+    nudgeBP(ml>=500?10:6, ml>=500?6:4);
+    patient.hr = Math.max(70, patient.hr-8);
+    patient.lactate = Math.max(1, patient.lactate-0.4);
+    patient.uo += 10;
+    once(patient.good, "Fluid while underfilled");
+    note((fluid==="balanced"?"A balanced crystalloid ":"Saline ")+"met an empty circulation. Pressure rose. Look again before the next bag.", "Pressure rose after the bolus.");
+    if(fluid==="saline" && patient.fluidMl>=2000){
+      patient.bad.push("Large saline load");
+      note("The chloride load of this much saline will show up as a tighter difference between sodium and chloride.", "A lot of saline is now in.");
+    }
+  } else if(pre==="obstruct" && patient.boluses===1 && ml<=250){
+    nudgeBP(3,2);
+    once(patient.good, "Small fluid challenge only, in obstruction");
+    note("A small challenge is the most the right ventricle will accept. Stop there.", "A small rise, then no more.");
+  } else if(pre==="obstruct" && patient.boluses===1){
+    spoilLungs(1);
+    once(patient.bad, "A large fluid load in obstructive shock");
+    note("Half a litre is more than a blocked circulation will accept. A small challenge is the ceiling.", "Little gain, and the oxygen is not better.");
+  } else {
+    spoilLungs(1);
+    once(patient.bad, "Repeated fluid without a new look");
+    note("Further fluid, after the first response, is how edema starts.", "The oxygen is not better.");
+  }
+  render();
+}
+function givePressor(which){
+  tick(5);
+  patient.pressor = which;
+  if(which==="none"){ lineOff("press"); note("Vasopressor stopped.", "Vasopressor stopped."); return render(); }
+  if(which==="norepi") lineOn("press","Noradrenaline","0.05 mcg/kg/min");
+  else if(which==="adr") lineOn("press","Adrenaline","0.05 mcg/kg/min");
+  else if(which==="dopa") lineOn("press","Dopamine","5 mcg/kg/min");
+  else if(which==="dobutamine") lineOn("press","Dobutamine","2.5 mcg/kg/min");
+  else if(which==="vaso") lineOn("press","Vasopressin","0.03 unit/min");
+  if(patient.id==="gib" && patient.bloodU===0){
+    once(patient.bad, "Vasopressor before blood in hemorrhage");
+    nudgeBP(6,5);
+    note("The number rose and the tank is still empty. Blood is the drug.", "Pressure up. Still pale.");
+  } else if(patient.id==="edema"){
+    once(patient.bad, "A vasopressor for hypertensive edema");
+    nudgeBP(16,12);
+    note("The pressure was already high. A vasopressor is the wrong direction.", "Pressure is higher.");
+  } else if(which==="dobutamine" && patient.map<65){
+    nudgeBP(-6,-4); patient.hr += 12;
+    once(patient.bad, "Dobutamine while profoundly hypotensive");
+    note("Dobutamine can drop the pressure when the tank of resistance is empty. Norepinephrine first.", "Pressure fell and the rate rose.");
+  } else if(which==="norepi" && (patient.map<70 || patient.id==="pe" || patient.id==="cardiogenic" || patient.id==="sepsis")){
+    nudgeBP(14,10);
+    once(patient.good, "Norepinephrine for a low mean pressure");
+    note("Norepinephrine raised the mean pressure. Check the fingers, the lactate, and the urine, not only the number.", "Mean pressure rose.");
+  } else if(which==="dobutamine" && (patient.id==="cardiogenic"||patient.id==="edema") && patient.map>=65){
+    nudgeBP(4,2); patient.hr += 8; patient.lactate = Math.max(1, patient.lactate-0.3);
+    once(patient.good, "Inotrope while the pressure allowed it");
+    note("An inotrope is reasonable once the pressure is not critically low and the ventricle is the problem.", "Output feels better. Rate is up.");
+  } else if(which==="adr" && patient.map<70){
+    nudgeBP(18,12); patient.hr += 14;
+    once(patient.good, "Adrenaline for a low mean pressure");
+    note("Adrenaline raised the pressure and the rate. It is reasonable when the mean pressure is low. Watch the lactate and the fingers.", "Pressure and rate rose.");
+  } else if(which==="dopa" && patient.map<70){
+    nudgeBP(10,6); patient.hr += 18;
+    note("Dopamine raised the pressure and the heart rate, with more arrhythmia than noradrenaline in shock (SOAP II). Noradrenaline is the first vasopressor. Dopamine is a rare option, for a slow rate with a low risk of arrhythmia.", "Pressure rose. The rate rose more.");
+  } else if(which==="adr"||which==="dopa"){
+    nudgeBP(which==="adr"?8:4, which==="adr"?6:2);
+    patient.hr += which==="dopa"?16:8;
+    note("The pressure was not critically low. This infusion mainly added rate.", "The rate rose.");
+  } else if(which==="vaso"){
+    nudgeBP(6,6);
+    once(patient.good, "Vasopressin as a second vasopressor");
+    note("Vasopressin is an adjunct, not the first drug, and not a substitute for blood or for opening a pneumothorax.", "A small additional rise.");
+  } else {
+    nudgeBP(8,6);
+    note("The pressure moved. Ask whether the mechanism wanted this drug.", "Pressure changed.");
+  }
+  render();
+}
+function giveBPDrug(which){
+  tick(5);
+  if(patient.map<70 || patient.sbp<100){
+    nudgeBP(-18,-14);
+    once(patient.critical, "An antihypertensive given to a hypotensive patient");
+    note("The pressure was already low. This drug took what was left.", "Pressure crashed.");
+    return render();
+  }
+  if(which==="gtn"){
+    patient.nitrate = true;
+    lineOn("gtn","GTN","10 mcg/min");
+    if(patient.id==="edema"){
+      nudgeBP(-28,-16); patient.spo2 = Math.min(100, patient.spo2+3); spoilLungs(-1);
+      once(patient.good, "Nitrate for hypertensive pulmonary edema");
+      note("Nitrate unloaded the left ventricle. Oxygen followed the pressure down toward a safer range.", "Pressure fell. Breathing is easier.");
+    } else if(patient.id==="ich"){
+      nudgeBP(-20,-12);
+      once(patient.bad, "Nitrate in intracranial hemorrhage");
+      note("A nitrate can raise intracranial pressure. Nicardipine or labetalol is the cleaner choice here.", "Pressure fell. This was not the preferred drug.");
+    } else {
+      nudgeBP(-16,-10);
+      note("The pressure fell. Be sure the syndrome was a high-pressure one.", "Pressure fell.");
+    }
+  } else if(which==="labetalol"){
+    lineOn("lab","Labetalol","IV bolus");
+    if(patient.id==="ich" && patient.sbp>150){
+      nudgeBP(-22,-14); patient.hr -= 12;
+      once(patient.good, "Controlled blood-pressure fall in hemorrhage");
+      note("A smooth fall, not a collapse. The target is a safer systolic pressure, not a normal one in five minutes.", "Pressure and rate came down.");
+    } else if(patient.id==="edema"||patient.id==="cardiogenic"){
+      nudgeBP(-10,-8); patient.hr -= 16;
+      once(patient.bad, "Beta blockade in acute heart failure");
+      note("The failing heart needed rate and contractility. A beta blocker took both.", "Slower, and not stronger.");
+    } else { nudgeBP(-12,-8); note("Pressure fell.", "Pressure fell."); }
+  } else if(which==="nicardipine"){
+    lineOn("nic","Nicardipine","infusion");
+    if(patient.id==="ich" && patient.sbp>150){
+      nudgeBP(-20,-12);
+      once(patient.good, "Nicardipine in intracranial hemorrhage");
+      note("Nicardipine lowers the pressure without the beta-blocker hit on contractility.", "Pressure came down in a controlled way.");
+    } else if(patient.id==="edema"){
+      nudgeBP(-18,-12);
+      once(patient.good, "A vasodilator in hypertensive edema");
+      note("Useful, though a nitrate unloads the lung more directly.", "Pressure fell.");
+    } else { nudgeBP(-14,-8); note("Pressure fell.", "Pressure fell."); }
+  }
+  render();
+}
+function giveDiuretic(){
+  tick(8);
+  patient.diuretic = true;
+  lineOn("fur","Furosemide","IV bolus");
+  if(patient.syn.preload==="full" && patient.sbp>=90){
+    spoilLungs(-2); patient.spo2 = Math.min(100, patient.spo2+3); patient.uo += 40;
+    once(patient.good, "Diuretic for a wet circulation");
+    note("Urine came. Lung water fell, as long as the pressure stayed safe.", "A diuresis started.");
+  } else if(patient.syn.preload==="empty"||patient.id==="gib"||patient.id==="dka"||patient.id==="hhs"){
+    nudgeBP(-8,-5); patient.uo += 20; patient.k = Math.max(2.6, patient.k-0.3);
+    once(patient.bad, "Diuretic while volume-deplete");
+    note("The patient was dry. The diuretic took pressure and potassium.", "Pressure dipped after the diuretic.");
+  } else if(patient.id==="ards"){
+    if(patient.map>=65 && patient.sbp>=90){
+      spoilLungs(-1); patient.uo += 35;
+      once(patient.good, "Conservative fluid strategy in ARDS once the pressure was safe");
+      note("Keeping the lung drier while the pressure holds improves the compliance and the oxygen.", "Urine came. The lungs are a little drier.");
+    } else {
+      nudgeBP(-8,-5); patient.uo += 20;
+      once(patient.bad, "Diuretic in ARDS while the pressure was low");
+      note("The pressure is not safe enough to take fluid off.", "Pressure dipped after the diuretic.");
+    }
+  } else {
+    patient.uo += 15;
+    note("A modest diuresis. Check that the lungs were the reason.", "Urine output rose.");
+  }
+  render();
+}
+function giveSedation(){
+  tick(5);
+  patient.sedation = "analgesia-sedation";
+  lineOn("sed","Fentanyl / propofol","infusion");
+  if(patient.intubated){
+    patient.hr = Math.max(50, patient.hr-6);
+    once(patient.good, "Analgesia and sedation on a secured airway");
+    note("The tube is in. Analgesia first, then a sedative, aimed at comfort rather than a flat line.", "Sedation started on the ventilator.");
+  } else {
+    patient.gcs = Math.max(3, patient.gcs-2);
+    patient.rr = Math.max(6, patient.rr-4);
+    patient.spo2 = Math.max(70, patient.spo2-3);
+    once(patient.bad, "Sedation without a protected airway");
+    if(patient.gcs<=8) once(patient.critical, "Sedation dropped consciousness with no airway plan");
+    note("A sedative took the respiratory drive in a patient who is not intubated.", "Harder to rouse, and the rate fell.");
+  }
+  render();
+}
+function giveAbx(id){
+  tick(5);
+  patient.abx = id;
+  lineOn("abx", ABXNAME[id] || id, "IV infusion");
+  const ok = patient.syn.abx.indexOf(id)>=0;
+  if(patient.syn.abx.length===0){
+    once(patient.bad, "Antibiotic with no bacterial source");
+    note("There is no bacterial source in this illness. The drug does not treat it.", "Antibiotic given. No change in the illness.");
+  } else if(id==="vanc"){
+    once(patient.bad, "Vancomycin alone for this source");
+    note("The report shows no activity for vancomycin against this Gram-negative rod.", "Vancomycin does not match the microbiology report.");
+  } else if(ok){
+    once(patient.good, "Antibiotic covers the source");
+    if(patient.cultures) once(patient.good, "Cultures taken before the antibiotic");
+    if(patient.t<=60) once(patient.good, "Antibiotic within the hour");
+    note("The report shows this drug is active. Match the dose to the kidney, and do not add vancomycin for an organism it does not touch.", "Antibiotic matches the microbiology report.");
+    if(patient.egfr<50 && !patient.renal && (id==="mero"||id==="piptazo")){
+      once(patient.bad, "No renal adjustment despite a low GFR");
+      note("The GFR is under 50. Meropenem and piperacillin need a wider interval. Ceftriaxone does not.", "Dose not changed for the kidney.");
+      announce("The filtration rate is under 50. This dose was not adjusted for the kidney.", true);
+    }
+    if(patient.egfr>=60 && patient.renal){
+      once(patient.bad, "Renal dose despite a normal GFR");
+      note("The GFR does not need a reduction. A renal dose here is an underdose.", "Dose reduced without a renal reason.");
+      announce("Filtration is normal. A renal dose here is an underdose.", true);
+    }
+    if(patient.egfr<50 && patient.renal && (id==="mero"||id==="piptazo")) once(patient.good, "Renal adjustment when the GFR was low");
+  } else {
+    once(patient.bad, "Antibiotic does not match the source");
+    note("This is not the best spectrum for the source in front of you.", "Antibiotic given.");
+  }
+  render();
+}
+function giveMetabolic(which){
+  tick(5);
+  if(which==="d50"){
+    patient.dextrose = true;
+    lineOn("d50","Dextrose 50%","IV bolus");
+    if(patient.glucose<70){
+      patient.glucose = jit(146,15);
+      if(patient.id==="hypogly"){
+        patient.gcs = Math.max(patient.gcs, 14);
+        patient.spo2 = Math.min(100, patient.spo2+4);
+        once(patient.good, "Dextrose for hypoglycemia");
+        note("Glucose rose and consciousness followed it, because hypoglycemia was the cause.", "Woke as the glucose rose.");
+      } else {
+        patient.gcs = Math.min(15, patient.gcs+1);
+        note("Glucose was low and is now safer. Consciousness only partly follows it, so the glucose was not the whole cause.", "Glucose corrected.");
+      }
+    } else {
+      patient.glucose += 80;
+      once(patient.bad, "Dextrose while glucose was already high");
+      note("The glucose was not low. Fifty percent dextrose made it higher.", "Glucose rose further.");
+    }
+  } else if(which==="insulin"){
+    if(!patient.results.labs){
+      once(patient.critical, "Insulin before the potassium was known");
+      note("You have not seen the potassium. Insulin can stop the heart if the potassium is low.", "Insulin started without a potassium.");
+    } else if(patient.k<3.5){
+      once(patient.critical, "Insulin while potassium was under 3.5");
+      patient.hr = 140; patient.k = Math.max(2.2, patient.k-0.4);
+      note("Potassium was under 3.5. Insulin drives it lower. Replace potassium at 10 to 20 mmol/h and hold the infusion until it is above 3.5.", "Rhythm became unstable.");
+    } else if(patient.id==="dka"||patient.id==="hhs"||patient.glucose>250){
+      patient.insulin = true;
+      lineOn("insulin","Insulin", patient.id==="hhs" ? "0.05 unit/kg/h" : "0.1 unit/kg/h");
+      patient.glucose = Math.round(patient.glucose*(patient.id==="hhs" ? 0.88 : 0.75));
+      patient.k = Math.max(2.8, +(patient.k-0.4).toFixed(1));
+      patient.hco3 = Math.min(22, patient.hco3+3);
+      once(patient.good, "Insulin after a safe potassium");
+      note("Insulin is running. Potassium will fall. Add dextrose when the glucose falls below about 250 mg/dL and do not stop insulin while the ketosis is open.", "Glucose is falling.");
+    } else {
+      patient.glucose = Math.max(40, patient.glucose-60);
+      once(patient.bad, "Insulin when glucose was not high");
+      note("There was no reason for insulin. Glucose fell.", "Glucose fell.");
+    }
+  } else if(which==="kcl"){
+    patient.k = +(patient.k+0.6).toFixed(1);
+    lineOn("kcl","Potassium chloride","IV infusion");
+    once(patient.good, "Potassium replaced");
+    note("Potassium replaced. Recheck it. This is what allows insulin when the serum value was low.", "Potassium rising.");
+  } else if(which==="dexinf"){
+    patient.dextrose = true;
+    hangBag("d5","5D");
+    lineOn("d5","5D","infusion");
+    if(patient.insulin && patient.glucose<250){
+      patient.glucose = Math.max(140, patient.glucose);
+      once(patient.good, "Dextrose infusion while insulin continues");
+      note("Dextrose lets the insulin keep closing the gap after the glucose has fallen.", "Dextrose running beside insulin.");
+    } else {
+      note("A dextrose infusion is for the moment insulin would otherwise make the patient hypoglycemic.", "Dextrose infusion started.");
+    }
+  } else if(which==="bicarb"){
+    lineOn("bic","Sodium bicarbonate","IV");
+    if(patient.id==="dka" && phOf(patient.hco3, patient.pco2)<7.0){
+      patient.hco3 += 2; once(patient.good, "Bicarbonate only at a very low pH");
+    } else {
+      once(patient.bad, "Bicarbonate without a severe acidemia");
+      note("Bicarbonate is not the treatment of ketoacidosis, sepsis, or a respiratory acidosis.", "Bicarbonate given.");
+    }
+  }
+  render();
+}
+function procedure(which){
+  tick(8);
+  if(which==="decompress"){
+    if(patient.id==="tension"){
+      patient.decompressed = true;
+      setBP(jit(110,6), jit(68,4));
+      patient.spo2 = Math.min(100, patient.spo2+10);
+      patient.hr = Math.max(90, patient.hr-15);
+      once(patient.good, "Decompression of tension pneumothorax");
+      note("The pressure returned as the air left the pleura. A drain still has to follow the needle or the finger.", "Pressure and saturation rose as the chest was decompressed.");
+    } else {
+      once(patient.critical, "Pleural decompression with no pneumothorax");
+      spoilLungs(1); patient.spo2 = Math.max(80, patient.spo2-4);
+      note("You put air into a pleura that did not have a tension pneumothorax.", "A new pneumothorax. Saturation fell.");
+    }
+  } else if(which==="drain"){
+    patient.drained = true;
+    if(patient.id==="tension"){
+      if(!patient.decompressed){ patient.decompressed = true; setBP(jit(108,6), jit(66,4)); patient.spo2 = Math.min(100, patient.spo2+8); }
+      once(patient.good, "Chest drain for pneumothorax");
+      note("The drain is in. Do not clamp it while it bubbles.", "Drain swinging.");
+    } else {
+      once(patient.bad, "Chest drain without a collection or a pneumothorax");
+      note("There was no drainable collection and no pneumothorax.", "A drain was placed without a target.");
+    }
+  } else if(which==="blood"){
+    patient.bloodU += 1;
+    hangBag("blood","Blood");
+    if(patient.id==="gib"||patient.hb<7.5){
+      patient.hb = +(patient.hb+1).toFixed(1);
+      nudgeBP(12,8); patient.hr = Math.max(80, patient.hr-10); patient.lactate = Math.max(1, patient.lactate-0.5);
+      once(patient.good, "Blood for bleeding or a low hemoglobin");
+      note("Blood is the replacement. Another unit is a response to the pressure and the hemoglobin, not a reflex.", "Less pale. Pressure rose.");
+    } else {
+      once(patient.bad, "Transfusion with a safe hemoglobin and no bleeding");
+      note("The hemoglobin did not ask for blood.", "A unit was given without a clear target.");
+    }
+  } else if(which==="pcc"){
+    if(patient.inr>2){
+      patient.inr = 1.4; patient.reversed = true;
+      once(patient.good, "Coagulopathy reversed in bleeding");
+      note("Warfarin reversal belongs with the blood, not instead of it.", "INR is coming down.");
+    } else {
+      once(patient.bad, "Clotting factors without a coagulopathy");
+      note("The INR was not high.", "Factors given. Little reason.");
+    }
+  } else if(which==="ppi"){
+    lineOn("ppi","Pantoprazole","infusion");
+    if(patient.id==="gib"){ once(patient.good, "Acid suppression in upper gastrointestinal bleeding"); note("A proton-pump inhibitor is part of ulcer bleeding. It does not replace blood or endoscopy.", "Infusion started."); }
+    else { once(patient.bad, "Acid suppression with no gastrointestinal bleed"); note("No ulcer to treat.", "Infusion started. No relevant effect."); }
+  } else if(which==="aspirin"){
+    if(patient.id==="cardiogenic"){ patient.aspirin = true; once(patient.good, "Aspirin in an acute coronary pattern"); note("Aspirin now, if the bleed risk is not the story. Reperfusion is a separate call.", "Aspirin given."); }
+    else if(patient.id==="ich"||patient.id==="gib"){ once(patient.critical, "Aspirin in hemorrhage"); note("This patient is bleeding. Aspirin adds to it.", "Aspirin given into a bleed."); }
+    else { once(patient.bad, "Aspirin without an acute coronary syndrome"); note("No coronary syndrome to treat.", "Aspirin given."); }
+  } else if(which==="heparin"){
+    patient.anticoag = true;
+    lineOn("hep","Heparin","infusion");
+    if(patient.id==="pe"){ once(patient.good, "Anticoagulation for pulmonary embolism"); note("Treatment-dose anticoagulation. Thrombolysis is for persistent shock, not for every clot.", "Anticoagulant running."); }
+    else if(patient.id==="ich"||patient.id==="gib"){ once(patient.critical, "Anticoagulation during active bleeding"); note("You anticoagulated a bleeding patient.", "Bleeding risk just rose."); }
+    else { once(patient.bad, "Anticoagulation without a clot"); note("No thrombus to treat.", "Anticoagulant started."); }
+  } else if(which==="lytic"){
+    patient.lytic = true;
+    if(patient.id==="pe" && patient.map<70){
+      nudgeBP(16,10); patient.spo2 = Math.min(100, patient.spo2+4);
+      once(patient.good, "Thrombolysis for massive pulmonary embolism");
+      note("Shock that is still there after pressure support is the setting for thrombolysis. Bleeding is the cost.", "Pressure rose after thrombolysis.");
+    } else if(patient.id==="ich"){
+      once(patient.critical, "Thrombolysis in intracerebral hemorrhage");
+      note("Thrombolysis into a brain hemorrhage is a catastrophe.", "The neurological picture worsened.");
+      patient.gcs = Math.max(3, patient.gcs-2);
+    } else {
+      once(patient.critical, "Thrombolysis without a massive pulmonary embolism or a coronary indication you have proved");
+      note("There is no proved massive clot to lyse.", "Thrombolysis given.");
+    }
+  } else if(which==="naloxone"){
+    patient.naloxone = true;
+    lineOn("nal","Naloxone","IV bolus");
+    if(patient.id==="opioid"){
+      patient.rr = jit(16,2); patient.gcs = 13; patient.spo2 = Math.min(100, patient.spo2+6);
+      once(patient.good, "Naloxone for opioid overdose");
+      note("The rate and the consciousness rose. The opioid will outlast a single dose. Watch.", "Woke, and the rate rose.");
+    } else {
+      note("Naloxone did nothing. Opioid was not the cause. A trial in a slow, unconscious patient is reasonable. It is not a treatment of hemorrhage or sepsis.", "No change after naloxone.");
+      if(patient.rr>=18) once(patient.bad, "Naloxone in a patient who was not hypoventilating");
+    }
+  } else if(which==="head"){
+    patient.headUp = true;
+    if(patient.id==="ich"){ once(patient.good, "Head-up position in brain injury"); note("Head up, neck straight. That is the position, not a substitute for the scan.", "Positioned head up."); }
+    else note("Head-up is harmless in most of these illnesses and essential in brain injury.", "Head of the bed raised.");
+  } else if(which==="osmotic"){
+    patient.osmotic = true;
+    hangBag("hts","3% saline");
+    lineOn("osm","Hypertonic saline","infusion");
+    if(patient.id==="ich" && patient.gcs<=8){
+      once(patient.good, "Osmotherapy for a low consciousness in hemorrhage");
+      note("Hypertonic saline or mannitol is for herniation or a sharply falling consciousness, not a standing order.", "Osmotherapy given.");
+    } else {
+      once(patient.bad, "Osmotherapy without brain herniation");
+      note("There is no brain herniation to treat. Osmotherapy shifts volume and is not a blood-pressure drug.", "Osmotherapy given.");
+    }
+  } else if(which==="crrt"){
+    if(patient.crrt){
+      note("The circuit is already running.", "CRRT is already running.");
+    } else {
+      patient.crrt = true;
+      if(patient.syn.preload==="full"){
+        spoilLungs(-1);
+        patient.uo += 25;
+        once(patient.good, "Renal replacement while the circulation was full");
+        note("Ultrafiltration took lung water while the pressure allowed it.", "Dialysis started. Lung water is falling.");
+      } else if(patient.syn.preload==="empty" || patient.id==="gib"){
+        nudgeBP(-8,-5);
+        once(patient.bad, "Dialysis started while the circulation was empty");
+        note("Fluid removal in an empty patient dropped the pressure.", "Pressure fell after dialysis started.");
+      } else {
+        note("The circuit is running. It is not the treatment of the main problem.", "Dialysis circuit started.");
+      }
+    }
+  } else if(which==="prone"){
+    if(patient.prone){
+      patient.prone = false;
+      note("Back to supine. The oxygen falls again if the lung still needs the prone position.", "Turned supine.");
+    } else {
+      const was = ardsModel(patient);
+      patient.prone = true;
+      if(patient.gcs<=8 && !patient.intubated){
+        once(patient.critical, "Prone position with an unprotected airway");
+        note("The airway is not protected and the patient is face down.", "Turned prone with no airway plan.");
+      } else if(patient.id==="ards"){
+        const now = ardsModel(patient);
+        if(patient.support==="imv" && was.pf<=150){
+          once(patient.good, "Prone positioning for severe ARDS (P/F 150 or less)");
+          note("P/F moved from "+was.pf+" to about "+now.pf+". Prone positioning recruits the dorsal lung and evens out the stress. Keep it on for 12 to 16 hours.", "Oxygen rose after turning prone.");
+        } else if(patient.support!=="imv"){
+          once(patient.good, "Awake prone positioning in hypoxemic respiratory failure");
+          note("Awake proning can help, but it does not replace a tube if the work of breathing is failing.", "A small rise in oxygen. Still working hard.");
+        } else {
+          once(patient.bad, "Prone positioning before the P/F ratio called for it");
+          note("The evidence is for a P/F under 150 on FiO2 0.6 or more and PEEP 5 or more. This patient was not there yet.", "Turned prone with little reason.");
+        }
+      } else if(patient.id==="pneumonia" && patient.support!=="imv"){
+        note("Awake proning can help in hypoxemic pneumonia. It is not an ARDS pathway.", "Turned prone.");
+      } else {
+        once(patient.bad, "Prone positioning with no ARDS or hypoxemic lung injury");
+        note("There is no lung injury here that prone positioning treats.", "Turned prone. No benefit.");
+      }
+    }
+  } else if(which==="nmb"){
+    lineOn("nmb","Cisatracurium","infusion");
+    if(!patient.intubated){
+      once(patient.critical, "Neuromuscular blocker in a patient with no secure airway");
+      patient.spo2 = Math.max(70, patient.spo2-14);
+      note("A paralysed patient who is not ventilated cannot breathe.", "Breathing stopped.");
+    } else if(!patient.sedation){
+      once(patient.critical, "Neuromuscular blockade with no sedation");
+      note("The patient is paralysed and awake. Sedation and analgesia come first.", "Paralysed and aware.");
+    } else if(patient.id==="ards"){
+      const was = ardsModel(patient);
+      patient.nmb = true;
+      if(was.pf<=150){
+        once(patient.good, "Short neuromuscular blockade in severe ARDS after deep sedation");
+        note("A short course can improve synchrony and oxygenation in severe ARDS. It is not routine, and the weakness afterwards is a cost.", "Settled on the ventilator.");
+      } else {
+        once(patient.bad, "Neuromuscular blockade in ARDS that was not severe");
+        note("The P/F is above 150. Paralysis is not needed and it adds weakness.", "Paralysed with little reason.");
+      }
+    } else {
+      once(patient.bad, "Neuromuscular blockade with no indication");
+      note("There is no ventilator problem here that paralysis treats.", "Paralysed with little reason.");
+    }
+  } else if(which==="ecmo"){
+    const m = patient.id==="ards" ? ardsModel(patient) : null;
+    const ph = phOf(Math.max(4,patient.hco3), Math.max(12,patient.pco2));
+    if(m && patient.support==="imv" && patient.prone && (m.pf<80 || (ph<7.25 && patient.pco2>=60))){
+      patient.ecmo = true;
+      lineOn("ecmo","ECMO","venovenous circuit");
+      once(patient.good, "Early ECMO referral for refractory severe ARDS");
+      note("Prone positioning and optimized settings were not enough. A venovenous circuit takes over the gas exchange and lets the lung rest.", "On ECMO. The saturation is holding.");
+    } else if(m){
+      once(patient.bad, "ECMO before conventional lung-protective therapy was optimized");
+      note("ECMO is for severe refractory hypoxemia, or severe hypercapnic acidosis, after lung-protective ventilation and prone positioning. That point has not been reached.", "ECMO referral. Not yet indicated.");
+    } else {
+      once(patient.bad, "ECMO with no refractory lung failure");
+      note("There is no refractory ARDS here for ECMO to treat.", "ECMO referral. Not indicated.");
+    }
+  }
+  ardsSet();
+  render();
+}
+function commitEcho(ans){
+  const e = patient.results.echo;
+  if(!e) return;
+  patient.echoRead = ans;
+  const miss = {
+    lv: !((e.ef==="low"&&ans.lv==="low")||(e.ef==="high"&&ans.lv==="high")||(e.ef==="normal"&&ans.lv==="normal")),
+    rv: (!!e.rvBad)!==(ans.rv==="yes"),
+    rw: (!!e.rwmaYes)!==(ans.rw==="yes"),
+    eff: ans.eff!=="none",
+    ivc: e.ivcKind!==ans.ivc,
+    vol: !(e.volume===ans.vol || (e.volume==="obstructed"&&ans.vol==="overloaded")),
+    ob: !((e.obstruct==="no"&&ans.ob==="no")||(e.obstruct!=="no"&&ans.ob==="yes"))
+  };
+  const ok = !miss.lv && !miss.rv && !miss.rw && !miss.eff && !miss.ivc && !miss.vol && !miss.ob;
+  patient.echoMiss = ok ? null : miss;
+  if(ok){
+    once(patient.good, "Echo read correctly");
+    note("The read matches the study. An empty heart can take fluid. A full one cannot. A failing right ventricle is an obstruction.", "Echo interpretation recorded.");
+  } else {
+    once(patient.bad, "Echo read does not match the study");
+    note(isLab()?"The mark shows the finding that disagrees with your read. Fluid and pressure choices that follow a wrong read will be wrong.":"That read does not match the study.", "Echo interpretation recorded.");
+  }
+  render();
+}
+
+function scorePatient(dx, shock, resp){
+  let score = 35;
+  if(dx===patient.id) score += 25; else score -= 8;
+  if(shock===patient.syn.shock) score += 12;
+  if(resp===patient.syn.resp) score += 12;
+  score += Math.min(24, patient.good.length*4);
+  score -= patient.bad.length*4;
+  score -= patient.critical.length*12;
+  if(mode==="arena" && wall<=0) score -= 6;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c];
+  });
+}
+function vitalsHtml(){
+  const p = patient;
+  const cell = function(label, value, bad){ return "<div class='"+(bad?"hot":"")+"'><span>"+label+"</span><b class='"+(bad?"badn":"")+"'>"+value+"</b></div>"; };
+  return "<div class='vitals'>"+
+    cell("MAP", p.map, p.map<65)+
+    cell("BP", p.sbp+"/"+p.dbp, p.sbp<90||p.sbp>180)+
+    cell("HR", p.hr, p.hr>120||p.hr<50)+
+    cell("RR", p.rr, p.rr>24||p.rr<10)+
+    cell("SpO2", p.spo2+"%", p.spo2<92)+
+    cell("GCS", p.gcs, p.gcs<=8)+
+    cell("Glucose", p.glucose, p.glucose<70||p.glucose>180)+
+    cell("Clock", p.t+" min", false)+
+    "</div>";
+}
+function markCard(kind){
+  if(!patient.lastResult || patient.lastResult!==kind) return "";
+  return kind==="echo" ? " id='focus-echo'" : " id='focus-result'";
+}
+function hi(value, bad){ return bad ? "<b class='badn'>"+value+"</b>" : String(value); }
+function resultCards(){
+  const r = patient.results;
+  let html = "";
+  if(r.abg){
+    const g = r.abg;
+    html += "<div class='card'"+markCard("abg")+"><h3>ABG</h3>pH "+hi(g.ph, g.ph<7.35||g.ph>7.45)+" · PaCO2 "+hi(g.pco2+" mmHg", g.pco2<35||g.pco2>45)+" · PaO2 "+hi(g.po2+" mmHg", g.po2<60)+" · FiO2 "+g.fio2+"% · P/F "+hi(g.pf, g.pf<300)+" · HCO3 "+hi(g.hco3, g.hco3<22||g.hco3>28)+" · lactate "+hi(g.lactate+" mmol/L", g.lactate>2)+" · base "+g.be+" · glucose "+hi(g.glucose+" mg/dL", g.glucose<70||g.glucose>180)+(isLab()?"<p class='lead'>A high lactate is a perfusion problem until proved otherwise. The pH has to agree with the bicarbonate and the carbon dioxide.</p>":"")+"</div>";
+  }
+  if(r.labs){
+    const l = r.labs;
+    html += "<div class='card'"+markCard("labs")+"><h3>Bloods</h3>"+
+      "Hb "+hi(l.cbc.hb+" g/dL", l.cbc.hb<8)+" · white cells "+hi(l.cbc.wbc, l.cbc.wbc<4||l.cbc.wbc>12)+" · "+l.cbc.dlc+" · platelets "+hi(l.cbc.plt, l.cbc.plt<100)+"<br>"+
+      "Urea "+l.rft.urea+" mg/dL · creatinine "+hi(l.rft.creat+" mg/dL", l.rft.creat>1.3)+" · GFR about "+hi(l.rft.egfr, l.rft.egfr<60)+" · Na "+hi(l.rft.na, l.rft.na<135||l.rft.na>145)+" · K "+hi(l.rft.k, l.rft.k<3.5||l.rft.k>5.1)+"<br>"+
+      "Bilirubin "+l.lft.bili+" · AST "+hi(l.lft.ast, l.lft.ast>40)+" · ALT "+l.lft.alt+" · albumin "+l.lft.alb+" g/dL<br>"+
+      "PT "+l.coags.pt+" · INR "+hi(l.coags.inr, l.coags.inr>1.4)+" · aPTT "+hi(l.coags.aptt, l.coags.aptt>40)+"<br>"+
+      "CRP "+hi(l.inflam.crp+" mg/L", l.inflam.crp>10)+" · procalcitonin "+hi(l.inflam.pct+" ng/mL", l.inflam.pct>0.5)+
+      (isLab() && patient.id==="dka"?"<p class='lead'>In ketoacidosis, insulin waits if potassium is under 3.5 mmol/L.</p>":"")+
+      "</div>";
+  }
+  if(r.cxr){
+    html += "<div class='card'"+markCard("cxr")+"><h3>Chest radiograph</h3><p>"+escapeHtml(r.cxr.text)+"</p>"+(r.cxr.img?"<img class='film' alt='"+escapeHtml(r.cxr.cap)+"' src='"+r.cxr.img+"'>":"")+"</div>";
+  }
+  if(r.usg){
+    html += "<div class='card'"+markCard("usg")+"><h3>Ultrasound</h3><p>"+escapeHtml(r.usg.text)+"</p>"+(r.usg.img?"<img class='film' alt='"+escapeHtml(r.usg.cap)+"' src='"+r.usg.img+"'>":"")+"</div>";
+  }
+  if(r.ct){ const ctText = r.ct && r.ct.text ? r.ct.text : r.ct; html += "<div class='card'"+markCard("ct")+"><h3>CT</h3><p>"+escapeHtml(ctText)+"</p></div>"; }
+  if(r.echo){
+    const e = r.echo;
+    html += "<div class='card'"+markCard("echo")+"><h3>Echo</h3>LV: "+escapeHtml(e.lv)+"<br>RV: "+escapeHtml(e.rv)+"<br>Wall motion: "+escapeHtml(e.rwma)+"<br>Pericardium: "+escapeHtml(e.pericardium)+"<br>IVC: "+escapeHtml(e.ivc);
+    if(!patient.echoRead){
+      html += "<p class='lead'>Your read.</p>"+
+        "<label class='f'>Left ventricle<select id='elv'><option value='high'>Hyperdynamic</option><option value='low'>Reduced</option><option value='rwma'>Regional wall-motion abnormality</option><option value='normal'>Normal</option></select></label>"+
+        "<label class='f'>Volume<select id='evol'><option value='underfilled'>Underfilled</option><option value='normal'>Normal</option><option value='overloaded'>Overloaded</option></select></label>"+
+        "<label class='f'>Obstruction<select id='eob'><option value='no'>No obstructive lesion</option><option value='yes'>Right-heart strain, tamponade, or chest pressure</option></select></label>"+
+        "<button class='next' type='button' id='echoGo'>Commit the echo read</button>";
+    } else html += "<p>Your read is filed.</p>";
+    html += "</div>";
+  }
+  return html;
+}
+function cultureCard(){
+  if(!patient.cultures) return "";
+  const focus = (patient.lastResult==="culture"||patient.lastResult==="culture-pending") ? " id='focus-result'" : "";
+  if(!patient.cultureReport){
+    return "<div class='card'"+focus+"><h3>Cultures</h3><p>"+escapeHtml(culturePlan(patient.id).samples)+"</p><p>Received by the laboratory. The Gram stain and the name are still pending.</p><button class='next' type='button' id='cultureGo'>Open the microbiology report</button></div>";
+  }
+  const c = patient.cultureReport;
+  return "<div class='card'"+focus+"><h3>Microbiology report</h3><p>"+escapeHtml(c.gram)+"</p><p>"+escapeHtml(c.id)+"</p><p>"+escapeHtml(c.sens)+"</p></div>";
+}
+function abxHtml(){
+  if(!patient.cultureReport){
+    const lead = patient.cultures
+      ? "The bottles are in. Open the microbiology report. Antibiotic selection comes after that report."
+      : "Send cultures first. The report follows. Antibiotic selection is the step after the report.";
+    return "<details><summary>Antibiotics</summary><p class='lead'>"+lead+"</p></details>";
+  }
+  return "<details open><summary>Antibiotic selection</summary><p class='lead'>"+escapeHtml(patient.cultureReport.sens)+"</p><label class='check'><input id='renal' type='checkbox' "+(patient.renal?"checked":"")+"> Renal dose</label><div class='opts'>"+
+    btn("ctx-azi","Ceftriaxone 2 g daily + azithromycin 500 mg")+btn("piptazo","Piperacillin-tazobactam 4.5 g every 6 h")+btn("mero","Meropenem 1 g every 8 h")+btn("vanc","Vancomycin alone, 25 mg/kg load")+
+    "</div></details>";
+}
+function btn(id, label){ return "<button type='button' data-act='"+id+"'>"+label+"</button>"; }
+
+var soundOn = true;
+var audioCtx = null;
+var noiseBuf = null;
+var nextPulse = 0, nextBreath = 0, nextAlarm = 0;
+var bedStarted = false;
+var MON = {uid:"", ecg:[], pleth:[], art:[], phase:0, t:0};
+
+function ico(d){
+  return "<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' aria-hidden='true'>"+d+"</svg>";
+}
+var ICONS = {
+  hypoBP: ico("<path d='M4 8l5 5 3-3 8 8'/><path d='M14 18h6v-6'/>"),
+  hyperBP: ico("<path d='M4 16l5-5 3 3 8-8'/><path d='M14 6h6v6'/>"),
+  desat: ico("<path d='M3 12h3l2-5 3 10 2-5h8'/>"),
+  tachypnea: ico("<path d='M4 8c2.5 0 2.5 4 5 4s2.5-4 5-4 2.5 4 5 4'/><path d='M4 14c2.5 0 2.5 3 5 3s2.5-3 5-3 2.5 3 5 3'/>"),
+  tachy: ico("<path d='M4 12h3l2 4 3-8 2 4h6'/>"),
+  lowGCS: ico("<circle cx='12' cy='12' r='8'/><path d='M8 13h8'/>"),
+  hypergly: ico("<path d='M12 19V7'/><path d='M7 11l5-5 5 5'/><path d='M8 21h8'/>"),
+  hypogly: ico("<path d='M12 5v12'/><path d='M7 13l5 5 5-5'/><path d='M8 3h8'/>"),
+  refractory: ico("<path d='M5 8c0-2 2-3 4-3 2 0 3 2 3 4v8c0 1-1 2-2 2H7c-1 0-2-1-2-2z'/><path d='M19 8c0-2-2-3-4-3-2 0-3 2-3 4'/><path d='M15 12h4M15 16h4'/>")
+};
+
+function ensureBed(){
+  if(bedStarted || typeof requestAnimationFrame!=="function") return;
+  bedStarted = true;
+  requestAnimationFrame(bedFrame);
+}
+function primeAudio(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  if(!audioCtx) audioCtx = new AC();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  if(!noiseBuf && audioCtx){
+    var n = audioCtx.sampleRate;
+    noiseBuf = audioCtx.createBuffer(1, n, n);
+    var data = noiseBuf.getChannelData(0);
+    for(var i=0;i<n;i++) data[i] = Math.random()*2-1;
+  }
+}
+function tone(freq, t, dur, type, gain){
+  if(!audioCtx || !soundOn) return;
+  var o = audioCtx.createOscillator();
+  var g = audioCtx.createGain();
+  o.type = type || "sine";
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(Math.max(0.0001, gain), t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function whoosh(t, dur){
+  if(!audioCtx || !noiseBuf || !soundOn) return;
+  var src = audioCtx.createBufferSource();
+  src.buffer = noiseBuf;
+  var f = audioCtx.createBiquadFilter();
+  f.type = "lowpass";
+  f.frequency.setValueAtTime(420, t);
+  f.frequency.exponentialRampToValueAtTime(880, t+dur*0.35);
+  f.frequency.exponentialRampToValueAtTime(260, t+dur);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.045, t+0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+  src.start(t); src.stop(t+dur+0.02);
+}
+function runBedAudio(){
+  if(!audioCtx || !soundOn || !patient) return;
+  if(audioCtx.state==="suspended") return;
+  var now = audioCtx.currentTime;
+  var hr = Math.max(35, patient.hr||80);
+  var gap = 60/hr;
+  if(nextPulse < now - gap) nextPulse = now + 0.02;
+  var guard = 0;
+  while(nextPulse < now + 0.4 && guard < 8){
+    tone(880, nextPulse, 0.055, "sine", 0.075);
+    nextPulse += gap;
+    guard++;
+  }
+  var vent = patient.support==="cpap" || patient.support==="bipap" || patient.support==="imv";
+  if(vent){
+    var rr = patient.support==="imv" ? (patient.vent.rr||16) : (patient.vent.backup||12);
+    var bgap = 60/Math.max(6, rr);
+    if(nextBreath < now - bgap) nextBreath = now + 0.04;
+    if(now + 0.05 >= nextBreath){
+      tone(160, nextBreath, 0.05, "sine", 0.03);
+      whoosh(nextBreath, 0.62);
+      nextBreath += bgap;
+    }
+  }
+  var ventIssue = vent && (patient.spo2<88 || (patient.support==="imv" && (ventNow().tv/patient.pbw>10 || ventNow().pplat>30)));
+  var monAlarm = patient.spo2<88 || patient.map<55;
+  if(ventIssue || monAlarm){
+    if(nextAlarm < now-0.2) nextAlarm = now;
+    if(now+0.06 >= nextAlarm){
+      tone(ventIssue?980:740, nextAlarm, 0.11, "square", 0.028);
+      nextAlarm += ventIssue ? 0.42 : 0.85;
+    }
+  }
+}
+function bedFrame(ts){
+  requestAnimationFrame(bedFrame);
+  if(!patient) return;
+  drawMonitor(ts);
+  drawVentWaves(ts);
+  drawEcho(ts);
+  sizeScene();
+  var chest = document.getElementById("breathpic");
+  if(chest){
+    var rate = breathRate();
+    var ph = ((ts/1000) * rate/60) % 1;
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var rise = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
+    if(onVent()){
+      var snap = ventNow();
+      var deeper = Math.max(0.85, Math.min(1.35, (snap.tv||400)/420));
+      rise = rise * deeper;
+    }
+    var lift = (-2.4 * rise).toFixed(2);
+    var scale = (1 + 0.02 * rise).toFixed(4);
+    chest.style.transform = still ? "none" : "translateY("+lift+"%) scale(1,"+scale+")";
+  }
+  runBedAudio();
+}
+var lastNums = "";
+function paintNums(){
+  var el = document.getElementById("monums");
+  if(!el || !patient) return;
+  var p = patient;
+  var html = "<b class='nhr'>"+p.hr+"</b><b class='nbp'>"+p.sbp+"/"+p.dbp+"</b><b class='nsat'>"+p.spo2+"</b><b class='nrr'>"+monitorRR()+"</b>";
+  if(html!==lastNums || el.getAttribute("data-who")!==patient.uid){
+    lastNums = html; el.setAttribute("data-who", patient.uid); el.innerHTML = html;
+  }
+}
+function pumpLabel(){
+  var bits = [];
+  if(patient.pressor==="norepi") bits.push("NE");
+  else if(patient.pressor==="adr") bits.push("ADR");
+  else if(patient.pressor==="dopa") bits.push("DOP");
+  else if(patient.pressor==="dobutamine") bits.push("DOB");
+  else if(patient.pressor==="vaso") bits.push("VP");
+  else if(patient.pressor && patient.pressor!=="none") bits.push("DRIP");
+  if(patient.insulin) bits.push("INS");
+  if(patient.nitrate) bits.push("GTN");
+  return bits.join(" ") || "IV";
+}
+function placeBed(){
+  var stick = document.getElementById("stick");
+  if(!stick) return;
+  document.documentElement.style.setProperty("--bed", (stick.offsetHeight+6)+"px");
+}
+function bayMarkup(){
+  return "<div class='scene' id='scene'>"+
+    "<img class='bedpic' id='bedpic' alt='Patient in the intensive care bed' src='"+'sim/bed/room.jpg?v=20261107k'+"'>"+
+    "<div class='breathlayer' id='chest'><img id='breathpic' alt='' src='"+'sim/bed/room.jpg?v=20261107k'+"'></div>"+
+    "<svg class='gearsvg' id='gearsvg' viewBox='0 0 1280 720' preserveAspectRatio='none' aria-hidden='true'></svg>"+
+    "<div class='gearbtns' id='gearbtns'></div>"+
+    "<div class='glass mon' id='monglass'><canvas id='monwave'></canvas><div class='monums' id='monums'></div></div>"+
+    "<div class='glass vent' id='ventglass' hidden><canvas id='ventwave'></canvas></div>"+
+    "<div class='ventread' id='ventread'></div></div>"+
+    "<div id='onscreen'></div>";
+}
+function bedKey(){
+  var s = patient.support || "room", woman = patient.sex==="woman", name = "room";
+  if(s==="imv") name = "imv"; else if(s==="cpap"||s==="bipap") name = "niv";
+  else if(s==="fm"||s==="nrb"||s==="np"||s==="hfnc") name = woman ? "mask" : (s==="np"||s==="hfnc" ? "cannula" : "mask");
+  return woman ? "woman-"+name : name;
+}
+function bedFile(){
+  var s = patient.support || "room";
+  var woman = patient.sex==="woman";
+  var name = "room";
+  if(s==="imv") name = "imv";
+  else if(s==="cpap" || s==="bipap") name = "niv";
+  else if(s==="fm" || s==="nrb" || s==="np" || s==="hfnc") name = woman ? "mask" : (s==="np" || s==="hfnc" ? "cannula" : "mask");
+  var file = woman ? ("sim/bed/woman-"+name+".jpg") : ("sim/bed/"+name+".jpg");
+  return file+"?v=20261107k";
+}
+function syncBay(){
+  var bay = document.getElementById("bay");
+  if(!bay) return;
+  if(!patient){ bay.hidden = true; placeBed(); return; }
+  bay.hidden = false;
+  if(bay.getAttribute("data-who")!==patient.uid){
+    bay.setAttribute("data-who", patient.uid);
+    bay.innerHTML = bayMarkup();
+    MON.uid = "";
+  }
+  var scene = document.getElementById("scene");
+  if(!scene) return;
+  var vent = patient.support==="cpap" || patient.support==="bipap" || patient.support==="imv";
+  var alertOn = patient.spo2<88 || patient.map<55 || (patient.support==="imv" && (ventNow().tv/patient.pbw>10 || ventNow().pplat>30));
+  scene.className = "scene o2-"+patient.support+(alertOn?" alerting":"");
+  var src = bedFile();
+  var pic = document.getElementById("bedpic");
+  if(pic && pic.getAttribute("src")!==src) pic.src = src;
+  var breath = document.getElementById("breathpic");
+  if(breath && breath.getAttribute("src")!==src) breath.src = src;
+  var vg = document.getElementById("ventglass");
+  if(vg) vg.hidden = !vent;
+  var G = sceneGeo();
+  placeGlass(G);
+  var gsv = document.getElementById("gearsvg");
+  if(gsv) gsv.innerHTML = gearSvg(G);
+  var gbt = document.getElementById("gearbtns");
+  if(gbt) gbt.innerHTML = gearButtons(G);
+  var onscreen = document.getElementById("onscreen");
+  if(onscreen) onscreen.innerHTML = gearScene();
+  sizeScene();
+  bindGear();
+  paintVentReadout();
+  paintNums();
+  ensureBed();
+  placeBed();
+}
+function shortDrug(name){
+  var map = {"Norepinephrine":"Norepi","Piperacillin-tazobactam":"Pip-tazo","Ceftriaxone + azithromycin":"Ceftriaxone","Fentanyl / propofol":"Fentanyl","Potassium chloride":"KCl","Sodium bicarbonate":"Bicarb","Hypertonic saline":"3% saline","Dextrose 50%":"D50"};
+  return map[name] || name;
+}
+function gearScene(){
+  return "<div class='rail'><button type='button' class='addpump' data-add='1' aria-label='Add an infusion'>+</button></div>";
+}
+/* Bedside geometry. All numbers are pixels of the 1280 x 720 bedside photo. */
+var GEO_DEFAULT = {mon:[100,112,204,136], vent:[1046,256,108,72], hub:[452,508]};
+var GEO_BY_PHOTO = {
+  "niv":{vent:[1044,260,96,78]},
+  "woman-room":{hub:[464,516]},
+  "woman-imv":{hub:[462,516]},
+  "woman-niv":{vent:[1044,260,96,78], hub:[472,522]},
+  "woman-mask":{hub:[405,570]}
+};
+var POLE_X = 440;
+function sceneGeo(){
+  var key = bedKey();
+  return Object.assign({}, GEO_DEFAULT, GEO_BY_PHOTO[key] || {});
+}
+function placeGlass(G){
+  var put = function(el, r){
+    if(!el) return;
+    el.style.left = (r[0]/12.8)+"%"; el.style.top = (r[1]/7.2)+"%";
+    el.style.width = (r[2]/12.8)+"%"; el.style.height = (r[3]/7.2)+"%";
+  };
+  put(document.getElementById("monglass"), G.mon);
+  put(document.getElementById("ventglass"), G.vent);
+}
+function sizeScene(){
+  var sc = document.getElementById("scene");
+  if(!sc) return;
+  var w = sc.clientWidth || 0;
+  if(w && String(w)!==sc.getAttribute("data-w")){ sc.setAttribute("data-w", String(w)); sc.style.setProperty("--u", (w/1280).toFixed(4)+"px"); }
+}
+function gearLayout(G){
+  var bags = (patient.bags || []).slice(0,4);
+  var lines = (patient.lines || []).filter(function(l){ return l.detail!=="IV bolus"; }).slice(0,6);
+  var hooks = [560, 632, 704, 776];
+  var dims = {ns:[65,300], rl:[75,300], d5:[63,300], blood:[108,260]};
+  var out = {bags:[], pumps:[], hub:G.hub};
+  bags.forEach(function(b,i){
+    var key = b.id==="blood" ? "blood" : (b.id==="d5" ? "d5" : (b.id==="rl" ? "rl" : "ns"));
+    var h = key==="blood" ? 132 : 150;
+    var w = Math.round(dims[key][0]*h/dims[key][1]);
+    out.bags.push({b:b, key:key, cx:hooks[i], w:w, h:h, top:26});
+  });
+  var n = lines.length;
+  if(n){
+    var ph = Math.min(112, Math.floor(300/n)-4);
+    var pw = Math.round(ph*164/200);
+    var maxRight = 424;
+    if(POLE_X-12-pw < 312) pw = Math.max(46, POLE_X-12-312);
+    lines.forEach(function(l,i){ out.pumps.push({l:l, x:Math.min(POLE_X-12-pw, maxRight-pw), y:18+i*(ph+4), w:pw, h:ph}); });
+  }
+  return out;
+}
+function tubeSvg(d){
+  return "<path d='"+d+"' fill='none' stroke='#6f8794' stroke-opacity='.55' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/>"+
+         "<path d='"+d+"' fill='none' stroke='#f2fbff' stroke-opacity='.93' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/>";
+}
+function svgText(t, x, y, fs, fill, maxW, wt){
+  var est = t.length*fs*0.58;
+  var fit = est>maxW ? " textLength='"+maxW.toFixed(1)+"' lengthAdjust='spacingAndGlyphs'" : "";
+  return "<text x='"+x.toFixed(1)+"' y='"+y.toFixed(1)+"' text-anchor='middle' font-family='Figtree, Arial, sans-serif' font-size='"+fs.toFixed(1)+"' font-weight='"+(wt||600)+"' fill='"+fill+"'"+fit+">"+escapeHtml(t)+"</text>";
+}
+function pumpName(l){
+  return shortDrug(l.name);
+}
+function pumpDetail(l){
+  var d = l.detail || "infusion";
+  if(d==="IV infusion" || d==="infusion") return "RUNNING";
+  return d;
+}
+function gearSvg(G){
+  var L = gearLayout(G);
+  if(!L.bags.length && !L.pumps.length && !patient.crrt) return "";
+  var M = {x:470, y:252};
+  var hub = L.hub;
+  var s = "<defs>"+
+    "<linearGradient id='polev' x1='0' x2='1' y1='0' y2='0'><stop offset='0' stop-color='#7d8a93'/><stop offset='.45' stop-color='#f0f4f6'/><stop offset='1' stop-color='#6f7c85'/></linearGradient>"+
+    "<linearGradient id='barh' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#f0f4f6'/><stop offset='1' stop-color='#7d8a93'/></linearGradient></defs>";
+  var barEnd = L.bags.length ? L.bags[L.bags.length-1].cx+46 : POLE_X+30;
+  /* support: pole behind the head of the bed, cross bar over the patient */
+  s += "<rect x='"+(POLE_X-4)+"' y='18' width='8' height='306' rx='3' fill='url(#polev)'/>";
+  s += "<rect x='"+(POLE_X-22)+"' y='23' width='"+(barEnd-POLE_X+22)+"' height='7' rx='3.5' fill='url(#barh)'/>";
+  s += "<circle cx='"+POLE_X+"' cy='17' r='6' fill='#cfd8dd' stroke='#7d8a93' stroke-width='1'/>";
+  /* tubing */
+  var trunk = "M"+M.x+" "+M.y+" L"+M.x+" 338 C"+M.x+" 372 428 384 428 428 C428 470 "+(hub[0]-12)+" "+(hub[1]-34)+" "+hub[0]+" "+hub[1];
+  s += tubeSvg(trunk);
+  L.bags.forEach(function(g){
+    var yb = g.top+g.h;
+    s += tubeSvg("M"+g.cx+" "+yb+" C"+g.cx+" "+(yb+26)+" 500 236 "+M.x+" "+M.y);
+  });
+  L.pumps.forEach(function(p){
+    var x0 = p.x+p.w*0.5, y0 = p.y+p.h-3, yj = Math.max(M.y, Math.min(338, y0+12));
+    var yh = y0+12, dir = yj>yh ? 1 : -1, d0 = "M"+x0.toFixed(1)+" "+y0+" L"+x0.toFixed(1)+" "+(yh-8)+" Q"+x0.toFixed(1)+" "+yh+" "+(x0+8).toFixed(1)+" "+yh;
+    d0 += Math.abs(yj-yh)<2 ? " L"+M.x+" "+yh : " L"+(M.x-8)+" "+yh+" Q"+M.x+" "+yh+" "+M.x+" "+(yh+8*dir)+" L"+M.x+" "+yj;
+    s += tubeSvg(d0);
+  });
+  s += "<circle cx='"+M.x+"' cy='"+M.y+"' r='3.4' fill='#dfe8ec' stroke='#6f8794' stroke-width='1'/>";
+  s += "<circle cx='"+hub[0]+"' cy='"+hub[1]+"' r='3' fill='#dfe8ec' stroke='#6f8794' stroke-width='1'/>";
+  /* fluid bottles and blood bags */
+  L.bags.forEach(function(g, i){
+    var x = g.cx-g.w/2;
+    s += "<image href='"+("sim/bed/iv-"+g.key+".png?v=20261107k")+"' x='"+x.toFixed(1)+"' y='"+g.top+"' width='"+g.w+"' height='"+g.h+"' preserveAspectRatio='none'><title>"+escapeHtml(g.b.label)+"</title></image>";
+    if(g.b.id==="hts"){
+      s += "<rect x='"+(g.cx-15)+"' y='"+(g.top+g.h*0.42)+"' width='30' height='15' rx='2' fill='#b3342a'/>"+svgText("3%", g.cx, g.top+g.h*0.42+11.5, 11, "#fff", 24, 700);
+    }
+    s += "<circle class='drip' cx='"+g.cx+"' cy='"+(g.top+g.h+6)+"' r='2.3' fill='#cfeeff' style='animation-delay:"+(i*0.37).toFixed(2)+"s'/>";
+  });
+  /* syringe-free pumps with a printed drug label */
+  L.pumps.forEach(function(p){
+    var x=p.x, y=p.y, w=p.w, h=p.h;
+    s += "<rect x='"+(x+w-1)+"' y='"+(y+h*0.42).toFixed(1)+"' width='15' height='"+(h*0.16).toFixed(1)+"' rx='2' fill='#59656e'/>";
+    s += "<rect x='"+(x+w*0.10).toFixed(1)+"' y='"+(y+h*0.135).toFixed(1)+"' width='"+(w*0.80).toFixed(1)+"' height='"+(h*0.435).toFixed(1)+"' rx='3' fill='#06161c'/>";
+    s += "<image href='"+"sim/bed/iv-pump.png?v=20261107k"+"' x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' preserveAspectRatio='none'><title>"+escapeHtml(p.l.name+" "+(p.l.detail||""))+"</title></image>";
+    var sx = x+w*0.5, sw = w*0.78;
+    s += svgText(pumpName(p.l), sx, y+h*0.33, Math.max(8, h*0.145), "#e8fbff", sw, 700);
+    s += svgText(pumpDetail(p.l), sx, y+h*0.50, Math.max(5, h*0.075), "#7fe3a0", sw, 600);
+    s += "<circle class='led' cx='"+(x+w*0.82).toFixed(1)+"' cy='"+(y+h*0.205).toFixed(1)+"' r='"+Math.max(1.6,h*0.022).toFixed(1)+"' fill='#43e08a'/>";
+  });
+  /* the dialysis machine (Dialysis_machine, a Meshy AI model) stands beside the bed once CRRT / dialysis has been started */
+  if(patient.crrt){
+    s += "<path d='M1002 360 C 960 420 930 500 905 548' fill='none' stroke='#d9364a' stroke-width='5' stroke-linecap='round'/>"+
+         "<path d='M1002 384 C 970 440 945 515 918 556' fill='none' stroke='#3a7fd0' stroke-width='5' stroke-linecap='round'/>"+
+         "<image href='sim/bed/dialysis-front.webp?v=20261126a' x='985' y='150' width='250' height='468' preserveAspectRatio='xMidYMid meet'><title>Dialysis machine, running</title></image>"+
+         "<circle class='led' cx='1105' cy='158' r='4' fill='#43e08a'/>";
+  }
+  return s;
+}
+function gearButtons(G){
+  var L = gearLayout(G);
+  var out = "";
+  var btn = function(x, y, key){
+    return "<button type='button' class='gearx' data-off='"+key+"' style='left:"+(x/12.8).toFixed(2)+"%;top:"+(y/7.2).toFixed(2)+"%' aria-label='Take down'>×</button>";
+  };
+  L.bags.forEach(function(g){ out += btn(g.cx+Math.max(g.w/2,18), g.top+4, "bag:"+g.b.id); });
+  L.pumps.forEach(function(p){ out += btn(p.x+p.w, p.y+2, "line:"+p.l.id); });
+  return out;
+}
+function dropThing(key){
+  var bits = key.split(":");
+  var kind = bits[0];
+  var id = bits.slice(1).join(":");
+  if(kind==="bag"){
+    if(patient.bags) patient.bags = patient.bags.filter(function(b){ return b.id!==id; });
+    if(id==="d5") lineOff("d5");
+  } else {
+    lineOff(id);
+    if(id==="press") patient.pressor = "none";
+    if(id==="insulin") patient.insulin = false;
+    if(id==="gtn") patient.nitrate = false;
+    if(id==="abx") patient.abx = null;
+    if(id==="sed") patient.sedation = null;
+    if(id==="hep") patient.anticoag = false;
+    if(id==="ppi") patient.ppi = false;
+  }
+  note("Taken down from the bedside.", "Infusion stopped.");
+  render();
+}
+function bindGear(){
+  document.querySelectorAll("[data-off]").forEach(function(b){
+    b.onclick = function(ev){
+      ev.preventDefault();
+      ev.stopPropagation();
+      dropThing(b.getAttribute("data-off"));
+    };
+  });
+  document.querySelectorAll("[data-add]").forEach(function(b){
+    b.onclick = function(ev){
+      ev.preventDefault();
+      ev.stopPropagation();
+      patient.sheet = "circ";
+      render();
+    };
+  });
+}
+function waveAt(kind, ph, p){
+  if(kind==="ecg"){
+    if(ph>0.08 && ph<0.16) return Math.sin((ph-0.08)/0.08*Math.PI)*0.18;
+    if(ph>=0.18 && ph<0.22) return -(ph-0.18)/0.04*0.25;
+    if(ph>=0.22 && ph<0.26) return -0.25 + (ph-0.22)/0.04*1.45;
+    if(ph>=0.26 && ph<0.30) return 1.2 - (ph-0.26)/0.04*1.55;
+    if(ph>=0.30 && ph<0.36) return -0.35 + (ph-0.30)/0.06*0.35;
+    if(ph>=0.42 && ph<0.58) return Math.sin((ph-0.42)/0.16*Math.PI)*0.32;
+    return 0;
+  }
+  if(kind==="pleth"){
+    var x = (ph+0.12)%1;
+    var pulse = Math.exp(-Math.pow((x-0.16)/0.045,2)) + 0.5*Math.exp(-Math.pow((x-0.30)/0.09,2));
+    return pulse * Math.max(0.25, Math.min(1, (p.spo2-70)/30));
+  }
+  if(ph<0.18) return Math.sin(ph/0.18*Math.PI);
+  return Math.exp(-(ph-0.18)*3.1);
+}
+function fitCanvas(c){
+  var w = c.clientWidth || 0, h = c.clientHeight || 0;
+  if((w<8 || h<8) && c.parentElement){
+    w = c.parentElement.clientWidth || w;
+    h = c.parentElement.clientHeight || h;
+  }
+  if(w<8 || h<8) return null;
+  var r = Math.min(2, window.devicePixelRatio||1);
+  if(c.width!==Math.floor(w*r) || c.height!==Math.floor(h*r)){
+    c.width = Math.floor(w*r); c.height = Math.floor(h*r);
+  }
+  var ctx = c.getContext("2d");
+  ctx.setTransform(r,0,0,r,0,0);
+  return {ctx:ctx, w:w, h:h};
+}
+function drawSweep(c, lanes, opt){
+  opt = opt || {};
+  var box = fitCanvas(c);
+  if(!box) return;
+  var ctx = box.ctx, w = box.w, h = box.h;
+  ctx.fillStyle = opt.bg || "#04110c";
+  ctx.fillRect(0,0,w,h);
+  var laneH = h / lanes.length;
+  lanes.forEach(function(lane, i){
+    var amp = lane.amp!=null ? lane.amp : (opt.amp==null ? 0.32 : opt.amp);
+    var top = i * laneH;
+    var mid = lane.mid==null ? 0.68 : lane.mid;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top+0.5, w, laneH-1);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.strokeStyle = lane.color;
+    ctx.lineWidth = opt.lw || 1.15;
+    var arr = lane.arr, n = arr.length;
+    for(var k=0;k<n;k++){
+      var x = n<2 ? 0 : (k/(n-1))*w;
+      var y = top + laneH*mid - arr[k]*laneH*amp;
+      if(y<top+1) y = top+1;
+      if(y>top+laneH-2) y = top+laneH-2;
+      if(k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = opt.bg || "#04110c";
+    ctx.fillRect(w-5, top, 5, laneH);
+    ctx.restore();
+  });
+}
+function traceAt(ts, rate, n, span, fn){
+  var out = [];
+  var hz = Math.max(4, rate)/60;
+  for(var k=0;k<n;k++){
+    var ago = ((n-1-k)/n)*span;
+    var ph = ((ts/1000 - ago) * hz) % 1;
+    if(ph<0) ph += 1;
+    out.push(fn(ph));
+  }
+  return out;
+}
+function onVent(){ return patient.support==="cpap" || patient.support==="bipap" || patient.support==="imv"; }
+function breathRate(){ return onVent() ? Math.max(6, ventNow().rr) : Math.max(6, patient.rr||16); }
+function monitorRR(){ return onVent() ? Math.round(breathRate()) : patient.rr; }
+function respWave(ph){
+  return ph<0.4 ? 0.5-0.5*Math.cos(ph/0.4*Math.PI) : 0.5+0.5*Math.cos((ph-0.4)/0.6*Math.PI);
+}
+function drawMonitor(ts){
+  paintNums();
+  if(!patient) return;
+  var c = document.getElementById("monwave");
+  if(!c) return;
+  var hr = Math.max(35, patient.hr||80);
+  var rr = breathRate();
+  var ecg = traceAt(ts, hr, 120, 3.4, function(ph){ return waveAt("ecg", ph, patient); });
+  var art = traceAt(ts, hr, 120, 3.4, function(ph){ return waveAt("art", ph, patient); });
+  var pleth = traceAt(ts, hr, 120, 3.4, function(ph){ return waveAt("pleth", ph, patient); });
+  var resp = traceAt(ts, rr, 120, 150/rr, respWave);
+  drawSweep(c, [
+    {arr:ecg, color:"#8fd0a8", mid:0.74},
+    {arr:art, color:"#e7a3a3", mid:0.72},
+    {arr:pleth, color:"#7fd4e6", mid:0.70},
+    {arr:resp, color:"#f0d98a", mid:0.72}
+  ], {amp:0.5, lw:1.2, bg:"#04110c"});
+}
+var VENTB = {phase:0, t:0, pres:[], flow:[], vol:[]};
+function shownVent(){ return patient.shown || patient.vent; }
+function ventNow(){
+  var v = shownVent();
+  var support = patient.support;
+  var imv = support==="imv";
+  var rr = imv ? (v.rr||16) : (v.backup||12);
+  var peep = imv ? v.peep : v.epap;
+  var crs = crsOf(patient);
+  var raw = 8;
+  if(!imv){
+    var dpn = Math.max(0, v.ipap - v.epap);
+    return {v:v, imv:false, rr:rr, peep:peep, pip:Math.round(v.ipap), pplat:Math.round(v.ipap), dp:Math.round(dpn), crs:Math.round(crs),
+      flow:Math.round(Math.max(10, dpn*3)), tv:Math.round(Math.max(250, dpn*45)), tiFrac:Math.min(0.55, Math.max(0.2, (v.ti||1)/(60/Math.max(6,rr))))};
+  }
+  var share = v.ie==="1:1" ? 0.5 : v.ie==="1:3" ? 0.25 : 0.33;
+  var tiSec = (60/Math.max(8,rr))*share;
+  var vc = v.mode==="VC-AC" || v.mode==="SIMV";
+  var tv, pplat, pip, flow;
+  if(vc){
+    tv = v.tv||400;
+    flow = (tv/1000)/Math.max(0.2,tiSec)*60;
+    pplat = peep + tv/crs;
+    pip = pplat + raw*(flow/60);
+  } else {
+    var dset = v.ps||10;
+    pplat = peep + dset;
+    pip = pplat;
+    tv = Math.round(dset*crs);
+    flow = Math.min(120, dset/raw*60*0.6);
+  }
+  return {v:v, imv:true, rr:rr, peep:peep, pip:Math.round(pip), pplat:Math.round(pplat), dp:Math.round(pplat-peep), crs:Math.round(crs),
+    flow:Math.round(flow), tv:Math.round(tv), tiFrac:share, vc:vc, tiSec:tiSec, expSec:(60/Math.max(8,rr))*(1-share), tau:Math.max(0.1, raw*crs/1000)};
+}
+/* returns pressure (cmH2O), flow (L/min) and volume (mL) at a fraction of the breath */
+function ventSample(frac, snap){
+  var ti = snap.tiFrac;
+  var insp = frac < ti;
+  var u = insp ? frac/Math.max(0.05,ti) : (frac-ti)/Math.max(0.05,1-ti);
+  var peep = snap.peep, pres, flow, vol;
+  if(!snap.imv){
+    var rise = snap.v.rise ? Math.min(1, u*((60/Math.max(6,snap.rr))*ti)/Math.max(0.1,snap.v.rise)) : Math.min(1, u/0.16);
+    if(insp){
+      pres = peep + (snap.pplat-peep)*rise;
+      flow = snap.flow*Math.max(0.05, 1-0.8*u)*Math.min(1, 0.35+rise);
+      vol = snap.tv*(1-Math.exp(-u*3.2))/(1-Math.exp(-3.2));
+    } else {
+      pres = peep + (snap.pplat-peep)*Math.exp(-u*9);
+      flow = u<0.5 ? -snap.flow*0.9*Math.exp(-u*5) : 0;
+      vol = u<0.62 ? snap.tv*Math.max(0,1-u/0.62) : 0;
+    }
+    return {pres:pres, flow:flow, vol:vol};
+  }
+  if(insp){
+    if(snap.vc){
+      pres = peep + 8*(snap.flow/60) + (snap.pplat-peep)*u;
+      flow = snap.flow;
+      vol = snap.tv*u;
+    } else {
+      var r2 = Math.min(1, u/0.12);
+      pres = peep + (snap.pplat-peep)*r2;
+      flow = snap.flow*Math.exp(-u*3.2)*Math.min(1, 0.35+r2);
+      vol = snap.tv*(1-Math.exp(-u*3.2))/(1-Math.exp(-3.2));
+    }
+  } else {
+    var t = u*snap.expSec;
+    var pEnd = snap.vc ? snap.pip : snap.pplat;
+    pres = peep + (pEnd-peep)*Math.exp(-t/0.1);
+    flow = -Math.min(110,(snap.tv/1000)/snap.tau*60)*Math.exp(-t/snap.tau);
+    vol = snap.tv*Math.exp(-t/snap.tau);
+  }
+  return {pres:pres, flow:flow, vol:vol};
+}
+function drawVentWaves(ts){
+  var c = document.getElementById("ventwave");
+  if(!c || !patient) return;
+  var on = patient.support==="cpap" || patient.support==="bipap" || patient.support==="imv";
+  if(!on){
+    var box = fitCanvas(c);
+    if(box){ box.ctx.fillStyle="#071018"; box.ctx.fillRect(0,0,box.w,box.h); }
+    return;
+  }
+  var snap = ventNow();
+  var span = 120 / Math.max(6, snap.rr);
+  var pres = traceAt(ts, snap.rr, 100, span, function(ph){ return Math.min(1.05, ventSample(ph, snap).pres/40); });
+  var flow = traceAt(ts, snap.rr, 100, span, function(ph){ return ventSample(ph, snap).flow/60; });
+  var vol = traceAt(ts, snap.rr, 100, span, function(ph){ return Math.min(1.1, ventSample(ph, snap).vol/700); });
+  var lanes = [
+    {arr:pres, color:"#e2b48a", mid:0.86, amp:0.46},
+    {arr:flow, color:"#9ad7ff", mid:0.52, amp:0.28},
+    {arr:vol, color:"#c9f0c0", mid:0.86, amp:0.42}
+  ];
+  drawSweep(c, lanes, {lw:1.1, bg:"#071018"});
+  /* one letter per curve so pressure, flow and volume can be told apart */
+  var tag = fitCanvas(c);
+  if(tag){
+    var lh = tag.h/3, fs = Math.max(6, Math.min(11, lh*0.42));
+    tag.ctx.font = "700 "+fs+"px Figtree, Arial, sans-serif";
+    tag.ctx.textBaseline = "top";
+    ["P","F","V"].forEach(function(t, i){ tag.ctx.fillStyle = lanes[i].color; tag.ctx.fillText(t, 2, i*lh+1); });
+  }
+}
+function paintVentReadout(){
+  var vr = document.getElementById("ventread");
+  var lcd = document.getElementById("ventlcd");
+  if(!patient) return;
+  var on = patient.support==="cpap" || patient.support==="bipap" || patient.support==="imv";
+  var snap = ventNow();
+  var cell = function(k, val){ return "<div><span>"+k+"</span><b>"+val+"</b></div>"; };
+  var html = "";
+  if(patient.support==="imv"){
+    var warnP = snap.pplat>30 ? " style='color:#ff8d7a'" : "", warnD = snap.dp>15 ? " style='color:#ffcf6b'" : "";
+    html = cell("Mode", escapeHtml(snap.v.mode))+cell("Paw", snap.peep+"/"+snap.pip)+"<div"+warnP+"><span>Pplat</span><b>"+snap.pplat+"</b></div><div"+warnD+"><span>\u0394P</span><b>"+snap.dp+"</b></div>"+cell("VT", snap.tv+" mL")+cell("RR", snap.rr)+cell("FiO2", snap.v.fio2+"%");
+  } else if(on){
+    html = cell("NIV", escapeHtml(snap.v.mask))+cell("IPAP", snap.v.ipap)+cell("EPAP", snap.v.epap)+cell("Flow", snap.flow+" L/m")+cell("RR", snap.rr)+cell("FiO2", snap.v.fio2+"%");
+  }
+  if(vr) vr.innerHTML = html;
+  if(lcd) lcd.innerHTML = html;
+}
+function radBase(mode){
+  if(mode==="hyper") return 28;
+  if(mode==="weak" || mode==="weakglobal") return 46;
+  return 36;
+}
+function lvRadius(mode, a, sys){
+  var base = radBase(mode);
+  var squeeze = mode==="hyper" ? 20 : mode==="weakglobal" ? 4 : mode==="weak" ? 12 : 12;
+  if(mode==="weak"){
+    var deg = (a*180/Math.PI) % 360;
+    if(deg<0) deg += 360;
+    var d = Math.min(Math.abs(deg-270), 360-Math.abs(deg-270));
+    if(d<40) squeeze = 0;
+  }
+  return base - squeeze*sys;
+}
+function markAt(ctx, x, y, label){
+  ctx.save();
+  ctx.strokeStyle = "#e2b48a";
+  ctx.fillStyle = "#e2b48a";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x+6, y-6);
+  ctx.lineTo(x+22, y-20);
+  ctx.stroke();
+  ctx.font = "12px Figtree, sans-serif";
+  ctx.fillText(label, x+24, y-22);
+  ctx.restore();
+}
+function echoImg(src){
+  if(!echoImg.cache) echoImg.cache = {};
+  if(!echoImg.cache[src]){
+    var im = new Image();
+    im.src = src;
+    echoImg.cache[src] = im;
+  }
+  return echoImg.cache[src];
+}
+function drawPhotoBeat(c, src, sys, breath, mode){
+  var box = fitCanvas(c);
+  if(!box) return;
+  var ctx = box.ctx, w = box.w, h = box.h;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0,0,w,h);
+  var im = echoImg(src);
+  if(!(im.complete && im.naturalWidth)){
+    ctx.fillStyle = "#c9d0d6";
+    ctx.font = "12px Figtree, sans-serif";
+    ctx.fillText("Recorded 2D frame", 8, 18);
+    return;
+  }
+  var beat = mode==="ivc" ? (1 - 0.08*((Math.sin(breath*Math.PI*2)+1)/2)) : (1 - 0.055*sys);
+  var dw = w * (mode==="ivc" ? beat : beat);
+  var dh = h * (mode==="ivc" ? 1 : beat);
+  ctx.drawImage(im, (w-dw)/2, (h-dh)/2, dw, dh);
+  var sweep = ((sys||0) + breath) % 1;
+  ctx.save();
+  ctx.strokeStyle = "rgba(215,255,232,.45)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(w*0.5, h*0.96);
+  ctx.lineTo(w*(0.12+sweep*0.76), h*0.06);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawHeart(c, e, sys){
+  var src = (e.stills && e.stills[0] && e.stills[0].src) || "echo/plax.jpg";
+  if(e.cine==="dsign") src = "echo/psax.jpg";
+  else if(e.cine==="hyper") src = "echo/a4c.jpg";
+  drawPhotoBeat(c, src, sys, 0, "heart");
+}
+function drawIVC(c, e, breath){
+  var src = "echo/ivc.jpg";
+  if(e && e.ivcKind==="dilated") src = "sim/shock-ivc.jpg";
+  drawPhotoBeat(c, src, 0, breath, "ivc");
+}
+function drawEcho(ts){
+  var cine = document.getElementById("cine");
+  var ivc = document.getElementById("ivccine");
+  if((!cine && !ivc) || !patient || !patient.results.echo) return;
+  var e = patient.results.echo;
+  var hr = Math.max(48, Math.min(150, patient.hr||80));
+  var cyc = (ts/1000 * hr/60) % 1;
+  var sys = cyc<0.38 ? Math.sin((cyc/0.38)*Math.PI) : 0;
+  var breath = (ts/1000 * Math.max(8, patient.rr||16)/60) % 1;
+  if(cine) drawHeart(cine, e, sys);
+  if(ivc) drawIVC(ivc, e, breath);
+}
+
+function rowPoint(label, value, ref, bad){
+  var refHtml = ref ? " <span class='ref'>("+escapeHtml(ref)+")</span>" : "";
+  return "<li"+(bad?" class='bad'":"")+"><span>"+escapeHtml(label)+"</span><span class='v'>"+escapeHtml(String(value))+refHtml+"</span></li>";
+}
+function pointList(pairs){
+  if(!pairs || !pairs.length) return "";
+  return "<ul class='points'>"+pairs.map(function(pair){
+    return "<li><span>"+escapeHtml(pair[0])+"</span><span class='v'>"+escapeHtml(pair[1])+"</span></li>";
+  }).join("")+"</ul>";
+}
+function hintSvg(h){
+  var x = Math.round(h.cx*1000)/10;
+  var y = Math.round(h.cy*1000)/10;
+  return "<svg class='hintlayer' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><ellipse cx='"+x+"' cy='"+y+"' rx='14' ry='11' fill='none' stroke='#e2b48a' stroke-width='1.5'/><path d='M"+(x+12)+" "+(y-10)+" L"+x+" "+y+"' fill='none' stroke='#e2b48a' stroke-width='1.3'/></svg>";
+}
+function filmAsk(kind){
+  var rep = patient.results[kind];
+  if(!rep) return null;
+  if(rep.q) return rep;
+  if(!rep.img) return null;
+  var id = patient.id;
+  if(kind==="cxr"){
+    if(id==="edema"||id==="cardiogenic") return {q:"What is the dominant pattern on this film?", options:[["edema","Bilateral pulmonary edema"],["pna","Lobar pneumonia"],["ptx","Pneumothorax"],["clear","A clear film"]], answer:"edema", hint:{cx:0.36, cy:0.50}};
+    if(id==="pneumonia"||id==="sepsis"||id==="dka") return {q:"Where is the opacity?", options:[["rbase","Right base"],["lbase","Left base"],["edema","Pulmonary edema"],["ptx","Pneumothorax"]], answer:"rbase", hint:{cx:0.31, cy:0.66}};
+    if(id==="tension") return {q:"What is the emergency on this film?", options:[["rptx","Right pneumothorax"],["lptx","Left pneumothorax"],["edema","Edema"],["clear","No acute finding"]], answer:"rptx", hint:{cx:0.19, cy:0.74}};
+  }
+  if(kind==="usg"){
+    if(id==="edema"||id==="cardiogenic") return {q:"What does this lung ultrasound show?", options:[["bline","B-lines"],["consol","Consolidation"],["bar","Barcode, no sliding"],["slide","Normal sliding"]], answer:"bline", hint:{cx:0.50, cy:0.42}};
+    if(id==="pneumonia"||id==="sepsis") return {q:"What does this lung ultrasound show?", options:[["consol","Consolidation"],["bline","A field of B-lines"],["bar","Barcode, no sliding"],["slide","Normal A-lines only"]], answer:"consol", hint:{cx:0.50, cy:0.55}};
+    if(id==="tension") return {q:"What does this M-mode show?", options:[["bar","Barcode, no lung sliding"],["seashore","Seashore, sliding present"],["bline","B-lines"],["eff","A large effusion"]], answer:"bar", hint:{cx:0.55, cy:0.50}};
+  }
+  return null;
+}
+function answerFilm(kind, choice){
+  var ask = filmAsk(kind);
+  if(!ask) return;
+  patient.reads[kind] = choice;
+  if(choice===ask.answer){
+    once(patient.good, "Imaging read matched the film");
+    note("The read matches what is on the image.", "Film interpretation recorded.");
+  } else {
+    once(patient.bad, "Imaging read did not match the film");
+    if(isLab()) patient.filmHint[kind] = true;
+    note(isLab()?"The mark shows the finding that disagrees with that read.":"That read does not match the image.", "Film interpretation recorded.");
+  }
+  announce(choice===ask.answer ? "Imaging read matches the study." : "That imaging read does not match the study.", true);
+  render();
+}
+function markHtml(h){
+  if(!h) return "";
+  var x = Math.round((h.cx||0.5)*1000)/10;
+  var y = Math.round((h.cy||0.5)*1000)/10;
+  return "<div class='finding' style='left:"+x+"%;top:"+y+"%'><b>"+escapeHtml(h.label||"Finding")+"</b></div>";
+}
+function filmFigure(rep, kind){
+  if(!rep || !rep.img) return "";
+  return "<div class='filmwrap'><img class='film' alt='"+escapeHtml(rep.cap||"Study")+"' src='"+rep.img+"'>"+markHtml(rep.mark)+"</div><p class='lead'>"+escapeHtml(rep.cap||"")+"</p>";
+}
+function askBlock(kind){
+  var ask = filmAsk(kind);
+  if(!ask || !ask.q) return "";
+  if(patient.reads[kind]){
+    var right = patient.reads[kind]===ask.answer;
+    var line = right ? "Your read matches the image." : (isLab() ? "Your read does not match. The mark is the finding." : "Your read is filed.");
+    return "<p class='lead'>"+line+"</p>";
+  }
+  return "<p class='lead'>"+escapeHtml(ask.q)+"</p><div class='q'>"+ask.options.map(function(o){
+    return "<button type='button' data-kind='"+kind+"' data-film='"+o[0]+"'>"+escapeHtml(o[1])+"</button>";
+  }).join("")+"</div>";
+}
+function studyZoom(kind, title){
+  var rep = patient.results[kind];
+  if(!rep) return "<h2 class='stage-no'>"+title+"</h2><p>Not filed.</p>";
+  var text = rep.text || "";
+  return "<h2 class='stage-no'>"+title+"</h2>"+
+    (text ? "<ul class='points'><li class='stack'><b>Report</b>"+escapeHtml(text)+"</li></ul>" : "")+
+    pointList(rep.points)+
+    filmFigure(rep, kind)+
+    askBlock(kind);
+}
+function abgZoom(){
+  var g = patient.results.abg;
+  return "<h2 class='stage-no'>ABG</h2><ul class='points'>"+
+    rowPoint("pH", g.ph, "7.35–7.45", g.ph<7.35||g.ph>7.45)+
+    rowPoint("PaCO2", g.pco2+" mmHg", "35–45", g.pco2<35||g.pco2>45)+
+    rowPoint("PaO2", g.po2+" mmHg", "80–100", g.po2<80)+
+    rowPoint("FiO2 at the time", g.fio2+"%", "", false)+
+    rowPoint("P/F ratio", g.pf, "over 400", g.pf<300)+
+    rowPoint("HCO3", g.hco3+" mmol/L", "22–26", g.hco3<22||g.hco3>26)+
+    rowPoint("Lactate", g.lactate+" mmol/L", "<2", g.lactate>2)+
+    rowPoint("Base excess", g.be, "−2 to +2", g.be<-2||g.be>2)+
+    rowPoint("Glucose", g.glucose+" mg/dL", "70–180", g.glucose<70||g.glucose>180)+
+    "</ul>"+(isLab()?"<p class='lead'>A high lactate is a perfusion problem until proved otherwise. The pH has to agree with the bicarbonate and the carbon dioxide.</p>":"");
+}
+function labZoom(which){
+  var l = patient.results.labs;
+  var hbLo = patient.sex==="man" ? 13 : 12;
+  var hbHi = patient.sex==="man" ? 17 : 15;
+  var hbRef = patient.sex==="man" ? "13–17 g/dL" : "12–15 g/dL";
+  if(which==="cbc"){
+    return "<h2 class='stage-no'>CBC</h2><ul class='points'>"+
+      rowPoint("Hemoglobin", l.cbc.hb+" g/dL", hbRef, l.cbc.hb<hbLo||l.cbc.hb>hbHi)+
+      rowPoint("White cells", l.cbc.wbc+" ×10⁹/L", "4–11", l.cbc.wbc<4||l.cbc.wbc>11)+
+      rowPoint("Differential", l.cbc.dlc, "", false)+
+      rowPoint("Platelets", l.cbc.plt+" ×10⁹/L", "150–400", l.cbc.plt<150||l.cbc.plt>400)+
+      "</ul>";
+  }
+  if(which==="kft"){
+    return "<h2 class='stage-no'>KFT</h2><ul class='points'>"+
+      rowPoint("Urea", l.rft.urea+" mg/dL", "15–40", l.rft.urea<15||l.rft.urea>40)+
+      rowPoint("Creatinine", l.rft.creat+" mg/dL", "0.6–1.2", l.rft.creat<0.6||l.rft.creat>1.2)+
+      rowPoint("Sodium", l.rft.na+" mmol/L", "135–145", l.rft.na<135||l.rft.na>145)+
+      rowPoint("Potassium", l.rft.k+" mmol/L", "3.5–5.0", l.rft.k<3.5||l.rft.k>5)+
+      rowPoint("eGFR", l.rft.egfr+" mL/min", "about 90–120", l.rft.egfr<60)+
+      "</ul>"+(isLab() && l.rft.k<3.5 ? "<p class='lead'>Insulin waits if the potassium is under 3.5 mmol/L.</p>" : "");
+  }
+  if(which==="lft"){
+    return "<h2 class='stage-no'>LFT</h2><ul class='points'>"+
+      rowPoint("Bilirubin", l.lft.bili+" mg/dL", "0.2–1.2", l.lft.bili>1.2)+
+      rowPoint("AST", l.lft.ast+" U/L", "<40", l.lft.ast>=40)+
+      rowPoint("ALT", l.lft.alt+" U/L", "<40", l.lft.alt>=40)+
+      rowPoint("Albumin", l.lft.alb+" g/dL", "3.5–5.0", l.lft.alb<3.5||l.lft.alb>5)+
+      "</ul>";
+  }
+  if(which==="coag"){
+    return "<h2 class='stage-no'>Coagulation</h2><ul class='points'>"+
+      rowPoint("PT", l.coags.pt+" s", "11–15", l.coags.pt<11||l.coags.pt>15)+
+      rowPoint("INR", l.coags.inr, "0.8–1.2", l.coags.inr<0.8||l.coags.inr>1.2)+
+      rowPoint("aPTT", l.coags.aptt+" s", "25–35", l.coags.aptt<25||l.coags.aptt>35)+
+      "</ul>";
+  }
+  return "<h2 class='stage-no'>Inflammatory markers</h2><ul class='points'>"+
+    rowPoint("CRP", l.inflam.crp+" mg/L", "<10", l.inflam.crp>=10)+
+    rowPoint("Procalcitonin", l.inflam.pct+" ng/mL", "<0.1", l.inflam.pct>=0.1)+
+    "</ul>";
+}
+function cultureZoom(){
+  var plan = culturePlan(patient.id);
+  if(!patient.cultures){
+    return "<h2 class='stage-no'>Cultures</h2><ul class='points'><li class='stack'><b>Before the drug</b>"+escapeHtml(plan.samples)+"</li></ul><button class='next' type='button' data-act='cultures'>Send cultures</button>";
+  }
+  if(!patient.cultureReport){
+    return "<h2 class='stage-no'>Cultures</h2><p>Received by the laboratory. The Gram stain and the name are still pending.</p><button class='next' type='button' id='cultureGo'>Open the microbiology report</button>";
+  }
+  var c = patient.cultureReport;
+  return "<h2 class='stage-no'>Microbiology report</h2><ul class='points'>"+
+    "<li class='stack'><b>Gram stain</b>"+escapeHtml(c.gram)+"</li>"+
+    "<li class='stack'><b>Culture</b>"+escapeHtml(c.id)+"</li>"+
+    "<li class='stack'><b>Susceptibility</b>"+escapeHtml(c.sens)+"</li></ul>";
+}
+function tab(id, title, sub){
+  return "<button type='button' class='tablet' data-zoom='"+id+"'><b>"+title+"</b><span>"+sub+"</span></button>";
+}
+function filed(ok, pending){ return ok ? "Filed" : pending; }
+function ixHome(){
+  var labs = !!patient.results.labs;
+  return "<h2 class='stage-no'>4. Investigations</h2><div class='tablets'>"+
+    tab("abg","ABG", filed(!!patient.results.abg, "Gas and lactate"))+
+    tab("cbc","CBC", filed(labs, "Blood count"))+
+    tab("kft","KFT", filed(labs, "Urea and electrolytes"))+
+    tab("lft","LFT", filed(labs, "Liver"))+
+    tab("coag","Coagulation", filed(labs, "PT, INR, aPTT"))+
+    tab("inflam","Inflammatory", filed(labs, "CRP and procalcitonin"))+
+    tab("cultures","Cultures", patient.cultureReport?"Report filed":patient.cultures?"Pending":"Not sent")+
+    tab("usg","Ultrasound", filed(!!patient.results.usg, "Lung"))+
+    tab("cxr","Chest radiograph", filed(!!patient.results.cxr, "Film"))+
+    tab("ct","CT", filed(!!patient.results.ct, "Selected study"))+
+    tab("mri","MRI", filed(!!patient.results.mri, "Selected study"))+
+    "</div>";
+}
+function zoomBody(kind){
+  if(kind==="abg") return abgZoom();
+  if(kind==="cbc"||kind==="kft"||kind==="lft"||kind==="coag"||kind==="inflam") return labZoom(kind);
+  if(kind==="cultures") return cultureZoom();
+  if(kind==="usg") return studyZoom("usg", "Ultrasound");
+  if(kind==="cxr") return studyZoom("cxr", "Chest radiograph");
+  if(kind==="ct") return studyZoom("ct", "CT");
+  if(kind==="mri") return studyZoom("mri", "MRI");
+  return "";
+}
+function presentSheet(){
+  var p = patient;
+  return "<h2 class='stage-no'>3. Presentation</h2><ul class='points'>"+
+    "<li class='stack'><b>Complaint</b>"+escapeHtml(p.complaint)+"</li>"+
+    "<li class='stack'><b>Story</b>"+escapeHtml(p.story)+"</li>"+
+    "<li class='stack'><b>Examination</b>"+escapeHtml(p.exam)+"</li>"+
+    "<li class='stack'><b>History</b>"+escapeHtml(p.pmh)+"</li>"+
+    "<li class='stack'><b>Drugs</b>"+escapeHtml(p.meds)+"</li>"+
+    "</ul>"+(isLab()?"<div class='card hint'><h3>Hint</h3>"+escapeHtml(p.syn.hint)+"</div>":"");
+}
+function echoChoices(){
+  function sel(id, label, options){
+    return "<label class='f'>"+label+"<select id='"+id+"'>"+options.map(function(o){ return "<option value='"+o[0]+"'>"+o[1]+"</option>"; }).join("")+"</select></label>";
+  }
+  return sel("elv","LV systolic function",[["high","Hyperdynamic"],["normal","Normal"],["low","Reduced"]])+
+    sel("erv","RV dysfunction",[["no","No"],["yes","Yes"]])+
+    sel("erw","Regional wall motion abnormality",[["no","No"],["yes","Yes"]])+
+    sel("eef","Pericardial effusion",[["none","None"],["small","Small"],["large","Large"]])+
+    sel("eivc","IVC diameter and collapsibility",[["collapsing","Small and collapsing"],["normal","Normal"],["dilated","Dilated, poor collapse"]])+
+    sel("evol","Volume status",[["underfilled","Underfilled"],["normal","Normal"],["overloaded","Overloaded"]])+
+    sel("eob","Obstructive shock",[["no","No"],["yes","Yes"]])+
+    "<button class='next' type='button' id='echoGo'>Commit the echo read</button>";
+}
+function echoSheet(){
+  var e = patient.results.echo;
+  if(!e) return "<h2 class='stage-no'>5. Echo</h2><p>The study is not back.</p>";
+  var missed = patient.echoMiss && isLab();
+  return "<h2 class='stage-no'>5. Echo</h2>"+
+    "<p class='lead'>Recorded 2D frames, moving with the cardiac cycle. A single frozen photograph does not measure ejection fraction. Watch the beat, then the stills.</p>"+
+    (missed?"<p class='missline'>The mark is the finding that disagrees with your read.</p>":"")+
+    "<div class='cinebox'><canvas id='cine'></canvas><canvas id='ivccine'></canvas></div>"+
+    "<ul class='points'>"+
+    "<li class='stack'><b>LV</b>"+escapeHtml(e.lv)+"</li>"+
+    "<li class='stack'><b>RV</b>"+escapeHtml(e.rv)+"</li>"+
+    "<li class='stack'><b>Wall motion</b>"+escapeHtml(e.rwma)+"</li>"+
+    "<li class='stack'><b>Pericardium</b>"+escapeHtml(e.pericardium)+"</li>"+
+    "<li class='stack'><b>IVC</b>"+escapeHtml(e.ivc)+"</li></ul>"+
+    e.stills.map(function(s){
+      return "<figure class='still'><img class='film' alt='"+escapeHtml(s.cap)+"' src='"+s.src+"'><figcaption class='lead'>"+escapeHtml(s.cap)+"</figcaption></figure>";
+    }).join("")+
+    (patient.echoRead ? "<p>Your read is filed.</p>" : echoChoices());
+}
+function oxygenSheet(){
+  function ob(id, label){
+    var on = patient.pending===id || (!patient.pending && patient.support===id);
+    return "<button type='button' class='"+(on?"on":"")+"' data-act='"+id+"'>"+label+"</button>";
+  }
+  return "<h2 class='stage-no'>6. Oxygen and ventilator</h2><div class='opts'>"+
+    ob("room","Room air")+ob("np","Nasal prongs")+ob("fm","Face mask")+ob("nrb","Non-rebreather")+ob("hfnc","High-flow nasal oxygen")+ob("cpap","NIV — CPAP")+ob("bipap","NIV — BiPAP")+ob("imv","Invasive ventilation")+
+    "</div>"+ventHtml();
+}
+function circSheet(){
+  return "<h2 class='stage-no'>7. Circulation</h2><p class='lead'>Fluids and inotropes only. Nitrates, diuretics, and the other drugs are under Drugs and procedures.</p><div class='opts'>"+
+    btn("rl250","Balanced crystalloid 250 mL")+btn("rl500","Balanced crystalloid 500 mL")+btn("ns500","Normal saline 500 mL")+
+    btn("norepi","Noradrenaline 0.05 mcg/kg/min")+btn("adr","Adrenaline 0.05 mcg/kg/min")+btn("dopa","Dopamine 5 mcg/kg/min")+btn("dobutamine","Dobutamine 2.5 mcg/kg/min")+
+    btn("stoppress","Stop the infusion")+
+    "</div>";
+}
+function abxSheet(){
+  if(!patient.cultureReport){
+    var lead = patient.cultures
+      ? "The bottles are in. Open the microbiology report from Investigations. Antibiotic selection comes after that report."
+      : "Send cultures from Investigations. The report follows. Antibiotic selection is the step after the report.";
+    return "<h2 class='stage-no'>8. Antibiotics</h2><p class='lead'>"+lead+"</p>";
+  }
+  return "<h2 class='stage-no'>8. Antibiotics</h2><ul class='points'><li class='stack'><b>Report</b>"+escapeHtml(patient.cultureReport.sens)+"</li></ul>"+
+    "<label class='check'><input id='renal' type='checkbox' "+(patient.renal?"checked":"")+"> Renal dose</label><div class='opts'>"+
+    btn("ctx-azi","Ceftriaxone 2 g daily + azithromycin 500 mg")+btn("piptazo","Piperacillin-tazobactam 4.5 g every 6 h")+btn("mero","Meropenem 1 g every 8 h")+btn("vanc","Vancomycin alone, 25 mg/kg load")+
+    "</div>";
+}
+function procSheet(){
+  return "<h2 class='stage-no'>9. Drugs and procedures</h2><div class='opts'>"+
+    btn("diuretic","Furosemide 40 mg IV")+btn("gtn","GTN infusion, start 10 mcg/min")+btn("nicardipine","Nicardipine infusion, start 5 mg/h")+btn("labetalol","Labetalol 10–20 mg IV bolus")+btn("vaso","Vasopressin 0.03 units/min")+btn("crrt", patient.crrt?"CRRT is running":"Start CRRT")+
+    btn("sedation","Fentanyl, then propofol if the airway is secure")+btn("d50","Dextrose 50%, 50 mL")+btn("insulin","Insulin infusion 0.1 units/kg/h")+btn("kcl","Potassium chloride, 10–20 mmol/h")+btn("dexinf","Dextrose infusion beside insulin")+btn("bicarb","Sodium bicarbonate")+
+    btn("blood","One unit of blood")+btn("pcc","Reverse warfarin: PCC and vitamin K 5–10 mg IV")+btn("ppi","Pantoprazole 80 mg IV, then infusion")+btn("aspirin","Aspirin 300 mg")+btn("heparin","Unfractionated heparin, 80 units/kg bolus")+btn("lytic","Thrombolysis: alteplase 100 mg over 2 h")+
+    btn("prone", patient.prone?"Return to supine":"Prone position")+btn("nmb","Cisatracurium 15 mg, then 37 mg/h")+btn("ecmo","Refer for ECMO")+
+    btn("decompress","Decompress the pleura")+btn("drain","Chest drain")+btn("naloxone","Naloxone 0.1–0.4 mg IV, titrated")+btn("head","Head up, neck straight")+btn("osmotic","Hypertonic saline or mannitol")+
+    "</div>";
+}
+function courseSheet(){
+  var p = patient;
+  return "<h2 class='stage-no'>10. Course</h2><ul class='log'>"+(p.log.slice(0,12).map(function(l){ return "<li>"+l.t+" min — "+escapeHtml(l.text)+"</li>"; }).join("")||"<li>No action yet.</li>")+"</ul>";
+}
+function hasLine(id){
+  return (patient.lines||[]).some(function(l){ return l.id===id; });
+}
+function nextSteps(){
+  var p = patient, id = p.id, steps = [];
+  function add(s){ if(steps.length<3 && steps.indexOf(s)<0) steps.push(s); }
+  if(id==="tension" && !p.decompressed) add("Decompress the pleura now. A film or a CT is not the first move while the pressure is low.");
+  if(id==="hypogly" && p.glucose<70 && !p.dextrose) add("Give intravenous dextrose, then recheck the glucose.");
+  if(id==="opioid" && !p.naloxone && (p.rr<12 || p.gcs<=10)) add("Open the airway, give oxygen, and give titrated naloxone.");
+  if(id==="ards"){
+    var am = ardsModel(p);
+    if(p.support!=="imv" && (p.spo2<90 || p.exh>=20 || p.rr>=30)) add("Oxygen is failing and the work of breathing is high. Intubate and start lung-protective ventilation. Set it under Oxygen and ventilator.");
+    if(p.support==="imv" && ventNow().tv/p.pbw>8) add("Lower the tidal volume toward 6 mL/kg predicted body weight.");
+    if(p.support==="imv" && ventNow().pplat>30) add("Plateau pressure is above 30. Lower the tidal volume or the pressure.");
+    if(p.support==="imv" && !p.sedation) add("Give analgesia and sedation on the ventilator.");
+    if(p.support==="imv" && am.pf<=150 && !p.prone) add("P/F is 150 or less. Prone positioning is under Drugs and procedures.");
+    if(!p.results.abg) add("Send an ABG and read the P/F ratio.");
+  }
+  if(p.support==="room" && (p.spo2<94 || (p.syn.resp && p.syn.resp!=="none")) && id!=="tension") add("Start oxygen. NIV or a tube appears only after you apply the settings.");
+  if((id==="edema"||id==="cardiogenic") && p.gcs>=9 && p.spo2<94 && p.support!=="cpap" && p.support!=="bipap" && p.support!=="imv") add("If the patient is awake and working, set NIV and apply it.");
+  if(id==="ich" && !p.results.ct) add("Order a non-contrast CT of the head.");
+  if(id==="ich" && !p.headUp) add("Head up, neck straight.");
+  if(id==="ich" && p.sbp>150 && !hasLine("nic") && !hasLine("lab")) add("Lower the systolic pressure smoothly with nicardipine or labetalol, under Drugs and procedures. Not a nitrate.");
+  if(id==="gib" && p.bloodU===0) add("Transfuse blood. Crystalloid is only a bridge.");
+  if((id==="dka"||id==="hhs") && !p.results.labs) add("Check the potassium before insulin.");
+  else if((id==="dka"||id==="hhs") && p.k<3.5) add("Replace potassium and hold insulin until it is 3.5 or more.");
+  else if((id==="dka"||id==="hhs") && !p.insulin) add("Start the insulin infusion now that potassium is known.");
+  if(lungInfect(id) && !p.cultures) add("Send cultures from Investigations, then read the microbiology report before the antibiotic.");
+  else if(lungInfect(id) && !p.cultureReport) add("Open the microbiology report, then choose the antibiotic.");
+  else if(lungInfect(id) && !p.abx) add("Start an antibiotic the report says is active.");
+  if(p.syn.preload==="empty" && p.map<70 && p.fluidMl<500 && id!=="tension") add("The circulation is empty. Give a crystalloid bolus, then look again.");
+  if(p.syn.preload==="full" && p.fluidMl>0 && (id==="edema"||id==="cardiogenic")) add("Stop further fluid. The lungs are already wet.");
+  if(p.map<65 && (!p.pressor || p.pressor==="none") && id!=="gib" && id!=="hypogly" && id!=="edema" && !(id==="tension" && !p.decompressed)) add("Start noradrenaline for a mean pressure under 65. Adrenaline, dopamine, and dobutamine are the other inotropes on Circulation.");
+  if(id==="cardiogenic" && p.map>=65 && (!p.pressor || p.pressor==="none")) add("If output is the problem and the pressure is holding, start dobutamine.");
+  if(id==="edema" && p.sbp>=100 && !p.nitrate) add("Start GTN. It is under Drugs and procedures, not Circulation.");
+  if((id==="edema"||id==="cardiogenic") && p.sbp>=90 && !p.diuretic) add("Give furosemide if the pressure allows. It is under Drugs and procedures.");
+  if(id==="pe" && !p.anticoag) add("Anticoagulate. Thrombolysis is for shock that does not settle.");
+  if(id==="pe" && !p.results.ct && p.map>=70) add("CT pulmonary angiogram confirms the clot, if the pressure can tolerate the trip.");
+  if(!p.echoSeen && (id==="sepsis"||id==="cardiogenic"||id==="pe"||id==="edema")) add("Look at the echo before the next fluid or inotrope decision.");
+  if(!steps.length) add("Reassess in 15 minutes. Submit the diagnosis when the picture is stable.");
+  return steps.slice(0,3);
+}
+function hintSheet(){
+  var steps = nextSteps();
+  return "<h2 class='stage-no'>11. Hint</h2><p class='lead'>Next steps from where this case stands. Not the whole pathway.</p><ul class='points'>"+
+    steps.map(function(s,i){ return "<li class='stack'><b>"+(i+1)+"</b>"+escapeHtml(s)+"</li>"; }).join("")+
+    "</ul>";
+}
+function hintReady(){
+  return !!(isLab() && patient && !finished && patient.born && (Date.now()-patient.born)>=30000);
+}
+function ensureHint(){
+  if(!hintReady()) return;
+  if(document.querySelector("#app .heads [data-sheet='hint']")) return;
+  var heads = document.querySelector("#app .heads");
+  if(!heads) return;
+  heads.insertAdjacentHTML("beforeend", headBtn("hint","11","Hint"));
+  var b = heads.querySelector("[data-sheet='hint']");
+  if(b) b.onclick = function(){ openHead("hint"); };
+}
+var hintTimer = null;
+function armHint(){
+  if(hintTimer) return;
+  hintTimer = setInterval(ensureHint, 1000);
+}
+function sheetHtml(){
+  if(!patient.sheet) return "";
+  var inner = "";
+  if(patient.sheet==="vitals") inner = vitalsSheet();
+  else if(patient.sheet==="present") inner = presentSheet();
+  else if(patient.sheet==="ix") inner = patient.zoom ? zoomBody(patient.zoom) : ixHome();
+  else if(patient.sheet==="echo") inner = echoSheet();
+  else if(patient.sheet==="oxygen") inner = oxygenSheet();
+  else if(patient.sheet==="circ") inner = circSheet();
+  else if(patient.sheet==="abx") inner = abxSheet();
+  else if(patient.sheet==="proc") inner = procSheet();
+  else if(patient.sheet==="course") inner = courseSheet();
+  else if(patient.sheet==="hint") inner = hintSheet();
+  return "<div class='sheet' id='sheet'><div class='panel'><button type='button' class='x' id='sheetX' aria-label='Close'>×</button>"+inner+"</div></div>";
+}
+function headBtn(id, num, title){
+  var glow = id==="hint" ? " hintglow" : "";
+  return "<button type='button' class='head"+(patient.sheet===id?" on":"")+glow+"' data-sheet='"+id+"'><span>"+num+"</span><b>"+title+"</b></button>";
+}
+function openHead(id){
+  patient.zoom = "";
+  patient.sheet = id;
+  if(id==="echo" && !patient.results.echo) return orderTest("echo");
+  if(id==="hint") patient._ann = "Hint. "+nextSteps().join(" ");
+  render();
+}
+function openZoom(kind){
+  patient.sheet = "ix";
+  patient.zoom = kind;
+  var test = {abg:"abg", cbc:"labs", kft:"labs", lft:"labs", coag:"labs", inflam:"labs", usg:"usg", cxr:"cxr", ct:"ct", mri:"mri"}[kind];
+  if(test && !patient.results[test]) return orderTest(test, kind);
+  var speech = panelSpeech(kind);
+  if(speech) patient._ann = speech;
+  else { patient._ann = ""; if(window.speechSynthesis) speechSynthesis.cancel(); }
+  render();
+}
+function closeSheet(){
+  if(patient.zoom && patient.sheet==="ix") patient.zoom = "";
+  else { patient.sheet = ""; patient.zoom = ""; }
+  render();
+}
+function bindChrome(){
+  document.querySelectorAll("[data-act]").forEach(function(b){
+    b.onclick = function(){ onAct(b.getAttribute("data-act")); };
+  });
+  document.querySelectorAll("[data-sheet]").forEach(function(b){
+    b.onclick = function(){ openHead(b.getAttribute("data-sheet")); };
+  });
+  document.querySelectorAll("[data-zoom]").forEach(function(b){
+    b.onclick = function(){ openZoom(b.getAttribute("data-zoom")); };
+  });
+  document.querySelectorAll("[data-film]").forEach(function(b){
+    b.onclick = function(){ answerFilm(b.getAttribute("data-kind"), b.getAttribute("data-film")); };
+  });
+  var renal = document.getElementById("renal");
+  if(renal) renal.onchange = function(){ patient.renal = renal.checked; };
+  var echoGo = document.getElementById("echoGo");
+  if(echoGo) echoGo.onclick = function(){
+    commitEcho({
+      lv: document.getElementById("elv").value,
+      rv: document.getElementById("erv").value,
+      rw: document.getElementById("erw").value,
+      eff: document.getElementById("eef").value,
+      ivc: document.getElementById("eivc").value,
+      vol: document.getElementById("evol").value,
+      ob: document.getElementById("eob").value
+    });
+  };
+  var cultureGo = document.getElementById("cultureGo");
+  if(cultureGo) cultureGo.onclick = function(){ openCultureReport(); };
+  var reassess = document.getElementById("reassess");
+  if(reassess) reassess.onclick = function(){ tick(15); note("Fifteen minutes passed.", "Fifteen minutes passed."); render(); };
+  var submit = document.getElementById("submit");
+  if(submit) submit.onclick = function(){ openSubmit(false); };
+  var sheet = document.getElementById("sheet");
+  if(sheet) sheet.onclick = function(ev){ if(ev.target===sheet) closeSheet(); };
+  var x = document.getElementById("sheetX");
+  if(x) x.onclick = function(ev){ ev.stopPropagation(); closeSheet(); };
+  bindVent();
+}
+function renderPick(){
+  syncBay();
+  document.getElementById("modechip").textContent = mode==="arena"?"Practice arena":"Learning lab";
+  var app = document.getElementById("app");
+  var notes = [];
+  if(selected.indexOf("hypoBP")>=0 && selected.indexOf("hyperBP")>=0) notes.push("Blood pressure cannot be low and high at the same minute. The case will carry both, in that order.");
+  if(selected.indexOf("hypogly")>=0 && selected.indexOf("hypergly")>=0) notes.push("Glucose cannot be low and high together. You will meet the high value first.");
+  app.innerHTML = "<h2 class='stage-no'>1. Initial screen – Select clinical presentation</h2>"+
+    "<span class='pill'>Multiple selection enabled</span>"+
+    "<p class='lead'>"+(mode==="arena"?"No hints. Twelve minutes.":"Hints stay inside the case. The clock is clinical, not a countdown.")+"</p>"+
+    "<div class='grid pick'>"+FLAGS.map(function(f){
+      var on = selected.indexOf(f.id)>=0;
+      return "<button type='button' class='alarm"+(on?" on":"")+"' data-flag='"+f.id+"' aria-pressed='"+(on?"true":"false")+"'>"+(ICONS[f.id]||"")+"<b>"+escapeHtml(f.name)+"</b><span>"+escapeHtml(f.sub)+"</span></button>";
+    }).join("")+"</div>"+
+    (notes.length?"<p class='lead'>"+notes.join(" ")+"</p>":"")+
+    "<button class='go' id='gen' type='button'"+(selected.length?"":" disabled")+">Generate the patient</button>";
+  if(window.paintScenarioBack) window.paintScenarioBack("pick");
+  app.querySelectorAll("[data-flag]").forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute("data-flag");
+      var i = selected.indexOf(id);
+      if(i>=0) selected.splice(i,1); else selected.push(id);
+      renderPick();
+    };
+  });
+  var gen = document.getElementById("gen");
+  if(gen) gen.onclick = function(){
+    patient = buildPatient(selected);
+    patient._ann = vitalLine(patient);
+    finished = false;
+    wall = 12*60;
+    if(mode==="arena") startWall();
+    render();
+  };
+  placeBed();
+}
+
+function startWall(){
+  if(timer) clearInterval(timer);
+  timer = setInterval(function(){
+    wall -= 1;
+    const el = document.getElementById("wall");
+    if(el) el.textContent = fmt(wall);
+    if(wall<=0){ clearInterval(timer); timer = null; if(!finished) openSubmit(true); }
+  }, 1000);
+}
+function fmt(s){ s = Math.max(0,s); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
+function settleView(){
+  if(typeof placeBed==="function") placeBed();
+  var focus = patient && patient.focus;
+  if(patient) patient.focus = "";
+  if(!focus || focus==="event" || (patient && patient.sheet)) return;
+  var run = function(){
+    var el = null;
+    if(focus==="result") el = document.getElementById("focus-result");
+    else if(focus==="echo") el = document.getElementById("focus-echo");
+    else if(focus==="form") el = document.getElementById("focus-form");
+    else if(focus==="vent") el = document.getElementById("focus-vent");
+    if(!el || !el.scrollIntoView) return;
+    el.scrollIntoView({behavior:"auto", block:"nearest"});
+  };
+  if(typeof requestAnimationFrame==="function") requestAnimationFrame(run);
+  else run();
+}
+function vitalsSheet(){
+  return "<h2 class='stage-no'>2. Vitals</h2>"+vitalsHtml();
+}
+function maybePromptReassess(){
+  if(!patient || patient.reassessPrompt) return;
+  var keys = ["Oxygen support matched","Fluid while underfilled","Norepinephrine for a low","Dextrose for hypoglycemia","Decompression of tension","Naloxone for opioid","Nitrate for hypertensive","Diuretic for a wet","Blood for bleeding","Antibiotic covers the source","Insulin after a safe","Controlled blood-pressure","Nicardipine in intracranial","Anticoagulation for pulmonary","Thrombolysis for massive","Lung-protective tidal","NIV pressures in a usable","Inotrope while the pressure","Small fluid challenge","Aspirin in an acute"];
+  var hit = false;
+  for(var i=0;i<patient.good.length && !hit;i++){
+    for(var j=0;j<keys.length;j++) if(patient.good[i].indexOf(keys[j])>=0) hit = true;
+  }
+  if(!hit) return;
+  patient.reassessPrompt = true;
+  var extra = " Reassess the patient after 15 minutes.";
+  patient._ann = (patient._ann ? String(patient._ann).replace(/\s+$/,"") : "The first step is in place.") + extra;
+}
+function render(){
+  if(!patient) return renderPick();
+  if(window.paintScenarioBack) window.paintScenarioBack("case");
+  ardsSet();
+  var p = patient;
+  var app = document.getElementById("app");
+  document.getElementById("modechip").textContent = mode==="arena"?"Practice · "+fmt(wall):"Learning lab";
+  app.innerHTML = "<p class='kicker'>"+escapeHtml(p.name)+" · "+p.age+"-year-old "+p.sex+" · "+p.wt+" kg · predicted body weight "+p.pbw+" kg</p>"+
+    (mode==="arena"?"<p class='lead'>Time <span class='clock' id='wall'>"+fmt(wall)+"</span></p>":"")+
+    (p.events.length?"<div class='card' id='focus-event'><h3>Event</h3><p>"+escapeHtml(p.events[p.events.length-1])+"</p></div>":"")+
+    "<div class='heads'>"+
+      headBtn("vitals","2","Vitals")+
+      headBtn("present","3","Presentation")+
+      headBtn("ix","4","Investigations")+
+      headBtn("echo","5","Echo")+
+      headBtn("oxygen","6","Oxygen and ventilator")+
+      headBtn("circ","7","Circulation")+
+      headBtn("abx","8","Antibiotics")+
+      headBtn("proc","9","Drugs and procedures")+
+      headBtn("course","10","Course")+
+      (hintReady()?headBtn("hint","11","Hint"):"")+
+    "</div>"+
+    "<button class='next' id='reassess' type='button'>Reassess in 15 minutes</button>"+
+    "<button class='next' id='submit' type='button'>Submit the diagnosis</button>"+
+    sheetHtml();
+  bindChrome();
+  syncBay();
+  settleView();
+  maybePromptReassess();
+  if(p._ann){
+    var line = p._ann;
+    p._ann = "";
+    say(line);
+  }
+}
+
+function airEdit(){
+  if(patient.pending==="cpap"||patient.pending==="bipap"||patient.pending==="imv") return patient.pending;
+  if(patient.support==="cpap"||patient.support==="bipap"||patient.support==="imv") return patient.support;
+  return "";
+}
+function ventHtml(){
+  const v = patient.shown || patient.vent;
+  const mode = airEdit();
+  const niv = mode==="cpap"||mode==="bipap";
+  const imv = mode==="imv";
+  if(!niv && !imv) return "<p class='lead'>Choose NIV or a tube, set the numbers, then apply. Nothing is placed on the patient until then.</p>";
+  if(niv){
+    return "<div id='focus-vent'><p class='lead'>"+(patient.pending?"The NIV mask appears when you apply these settings.":"NIV is on. Predicted body weight "+patient.pbw+" kg.")+"</p>"+
+      slider("ipap","IPAP", v.ipap, 8, 24, 1)+" "+slider("epap","EPAP", v.epap, 4, 14, 1)+
+      slider("fio2","FiO2 %", v.fio2, 30, 100, 5)+" "+slider("backup","Backup rate", v.backup, 8, 24, 1)+
+      slider("rise","Rise time, s", v.rise, 0.1, 0.6, 0.1)+" "+slider("ti","Inspiratory time, s", v.ti, 0.6, 1.6, 0.1)+
+      "<label class='f'>Mask<select id='mask'><option value='nasal'>Nasal</option><option value='oronasal'>Oronasal</option><option value='full'>Full face</option><option value='helmet'>Helmet</option></select></label>"+
+      "<button class='next' type='button' id='applyVent'>Apply NIV settings</button>";
+  }
+  return "<div id='focus-vent'><p class='lead'>"+(patient.pending?"The tube is placed when you apply these settings. Predicted body weight "+patient.pbw+" kg. Six mL/kg is "+Math.round(6*patient.pbw)+" mL.":"The tube is in. Predicted body weight "+patient.pbw+" kg. Six mL/kg is "+Math.round(6*patient.pbw)+" mL.")+"</p>"+
+    "<label class='f'>Mode<select id='modev'><option>VC-AC</option><option>PC-AC</option><option>SIMV</option><option>PS</option></select></label>"+
+    slider("tv","Tidal volume, mL", v.tv, 200, 800, 10)+" "+slider("vrr","Set rate", v.rr, 10, 35, 1)+
+    slider("peep","PEEP", v.peep, 0, 18, 1)+" "+slider("fio2","FiO2 %", v.fio2, 30, 100, 5)+
+    slider("ps","Pressure above PEEP", v.ps, 0, 30, 1)+
+    "<label class='f'>I:E<select id='ie'><option>1:1</option><option>1:2</option><option>1:3</option></select></label>"+
+    "<button class='next' type='button' id='applyVent'>Apply ventilator settings</button>";
+}
+function slider(id, label, value, min, max, step){
+  return "<label class='row'>"+label+" <input id='"+id+"' type='range' min='"+min+"' max='"+max+"' step='"+step+"' value='"+value+"'><b id='"+id+"v'>"+value+"</b></label>";
+}
+function previewVent(){
+  if(!patient) return;
+  var v = Object.assign({}, patient.vent);
+  var g = function(id){ var el = document.getElementById(id); return el ? +el.value : null; };
+  if(airEdit()==="imv"){
+    var modev = document.getElementById("modev"); if(modev) v.mode = modev.value;
+    if(document.getElementById("tv")) v.tv = g("tv");
+    if(document.getElementById("vrr")) v.rr = g("vrr");
+    if(document.getElementById("peep")) v.peep = g("peep");
+    if(document.getElementById("fio2")) v.fio2 = g("fio2");
+    if(document.getElementById("ps")) v.ps = g("ps");
+    var ie = document.getElementById("ie"); if(ie) v.ie = ie.value;
+  } else {
+    if(document.getElementById("ipap")) v.ipap = g("ipap");
+    if(document.getElementById("epap")) v.epap = g("epap");
+    if(document.getElementById("fio2")) v.fio2 = g("fio2");
+    if(document.getElementById("backup")) v.backup = g("backup");
+    if(document.getElementById("rise")) v.rise = g("rise");
+    if(document.getElementById("ti")) v.ti = g("ti");
+    var mask = document.getElementById("mask"); if(mask) v.mask = mask.value;
+  }
+  patient.shown = v;
+  paintVentReadout();
+}
+function bindVent(){
+  ["ipap","epap","fio2","backup","rise","ti","tv","vrr","peep","ps"].forEach(function(id){
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.oninput = function(){
+      const o = document.getElementById(id+"v");
+      if(o) o.textContent = el.value;
+      previewVent();
+    };
+  });
+  const mask = document.getElementById("mask");
+  if(mask){ mask.value = patient.vent.mask; mask.onchange = previewVent; }
+  const modev = document.getElementById("modev");
+  if(modev){ modev.value = patient.vent.mode; modev.onchange = previewVent; }
+  const ie = document.getElementById("ie");
+  if(ie){ ie.value = patient.vent.ie; ie.onchange = previewVent; }
+  const apply = document.getElementById("applyVent");
+  if(!apply) return;
+  apply.onclick = function(){
+    patient.shown = null;
+    const v = patient.vent;
+    const g = function(id){ const el = document.getElementById(id); return el? +el.value : null; };
+    if(airEdit()==="imv"){
+      v.mode = document.getElementById("modev").value;
+      v.tv = g("tv"); v.rr = g("vrr"); v.peep = g("peep"); v.fio2 = g("fio2"); v.ps = g("ps");
+      v.ie = document.getElementById("ie").value;
+    } else {
+      v.ipap = g("ipap"); v.epap = g("epap"); v.fio2 = g("fio2"); v.backup = g("backup");
+      v.rise = g("rise"); v.ti = g("ti"); v.mask = document.getElementById("mask").value;
+    }
+    applyVent();
+  };
+}
+function onAct(act){
+  if(act==="abg"||act==="labs"||act==="usg"||act==="cxr"||act==="ct"||act==="echo") return orderTest(act);
+  if(act==="cultures") return sendCultures();
+  if(["room","np","fm","nrb","hfnc","cpap","bipap","imv"].indexOf(act)>=0) return setSupport(act);
+  if(act==="rl500") return bolus(500,"balanced");
+  if(act==="ns500") return bolus(500,"saline");
+  if(act==="rl250") return bolus(250,"balanced");
+  if(act==="diuretic") return giveDiuretic();
+  if(act==="norepi"||act==="adr"||act==="dopa"||act==="dobutamine"||act==="vaso") return givePressor(act);
+  if(act==="stoppress") return givePressor("none");
+  if(act==="gtn"||act==="nicardipine"||act==="labetalol") return giveBPDrug(act);
+  if(act==="ctx-azi"||act==="piptazo"||act==="mero"||act==="vanc") return giveAbx(act);
+  if(act==="sedation") return giveSedation();
+  if(act==="d50"||act==="insulin"||act==="kcl"||act==="dexinf"||act==="bicarb") return giveMetabolic(act);
+  return procedure(act);
+}
+function openSubmit(timedOut){
+  finished = true;
+  if(timer){ clearInterval(timer); timer = null; }
+  if(patient){ patient.sheet = ""; patient.zoom = ""; }
+  const p = patient;
+  const app = document.getElementById("app");
+  app.innerHTML = vitalsHtml()+
+    "<h2 id='focus-form'>"+(timedOut?"Time is up.":"Your diagnosis.")+"</h2>"+
+    "<p class='lead'>"+escapeHtml(p.name)+". Submit the illness, the shock, and the respiratory failure.</p>"+
+    "<label class='f'>Primary diagnosis<select id='dx'>"+DX.map(function(d){ return "<option value='"+d[0]+"'>"+d[1]+"</option>"; }).join("")+"</select></label>"+
+    "<label class='f'>Shock<select id='shock'><option value='distributive'>Distributive</option><option value='cardiogenic'>Cardiogenic</option><option value='hypovolemic'>Hypovolemic</option><option value='obstructive'>Obstructive</option><option value='none'>No shock</option></select></label>"+
+    "<label class='f'>Respiratory failure<select id='resp'><option value='type1'>Type 1, hypoxemic</option><option value='type2'>Type 2, hypercapnic</option><option value='mixed'>Mixed</option><option value='none'>No respiratory failure</option></select></label>"+
+    "<label class='f'>Leading alternative<select id='alt'>"+DX.map(function(d){ return "<option value='"+d[0]+"'>"+d[1]+"</option>"; }).join("")+"</select></label>"+
+    "<label class='f'>Management you would write in the notes<textarea id='plan' placeholder='Airway, the circulation, the specific drug, and what you would recheck.'></textarea></label>"+
+    "<button class='go' id='done' type='button'>Score this case</button>";
+  document.getElementById("done").onclick = function(){
+    showScore(document.getElementById("dx").value, document.getElementById("shock").value, document.getElementById("resp").value, document.getElementById("alt").value, document.getElementById("plan").value);
+  };
+  patient.focus = "form";
+  settleView();
+}
+function showScore(dx, shock, resp, alt, plan){
+  const p = patient;
+  const sc = scorePatient(dx, shock, resp);
+  const nameOf = function(id){ return (DX.filter(function(d){ return d[0]===id; })[0]||["",id])[1]; };
+  const dxName = nameOf(dx);
+  const right = nameOf(p.id);
+  const altName = nameOf(alt);
+  plan = (plan||"").trim();
+  const shockOk = shock===p.syn.shock;
+  const respOk = resp===p.syn.resp;
+  document.getElementById("app").innerHTML =
+    "<p class='kicker'>Score</p><h2 id='focus-form'>"+sc+" / 100</h2>"+
+    "<div class='teach"+(dx===p.id?"":" miss")+"'>You said "+escapeHtml(dxName)+". The illness was "+escapeHtml(right)+".</div>"+
+    "<div class='teach"+(shockOk?"":" miss")+"'>Shock: you said "+escapeHtml(shock)+". It was "+escapeHtml(p.syn.shock)+".</div>"+
+    "<div class='teach"+(respOk?"":" miss")+"'>Respiratory failure: you said "+escapeHtml(resp)+". It was "+escapeHtml(p.syn.resp)+".</div>"+
+    "<div class='card'><h3>Differential</h3>You also named "+escapeHtml(altName)+"."+(alt===p.id && dx!==p.id?" That alternative was the illness.":alt===dx?" It was the same as the primary diagnosis.":"")+"</div>"+
+    "<div class='card'><h3>Your management note</h3>"+(plan?escapeHtml(plan):"No note written.")+"</div>"+
+    "<div class='card'><h3>What helped</h3>"+(p.good.length?p.good.map(escapeHtml).join("<br>"):"Nothing recorded as clearly helpful.")+"</div>"+
+    "<div class='card'><h3>What did not fit</h3>"+(p.bad.length?p.bad.map(escapeHtml).join("<br>"):"No suboptimal calls recorded.")+"</div>"+
+    "<div class='card'><h3>Critical errors</h3>"+(p.critical.length?p.critical.map(escapeHtml).join("<br>"):"None recorded.")+"</div>"+
+    "<div class='card'><h3>Timeline</h3>"+(p.timeline.map(escapeHtml).join("<br>")||"No actions.")+"</div>"+
+    "<div class='card'><h3>Expert pathway</h3>"+p.syn.expert.map(function(s){ return "<p>"+escapeHtml(s)+"</p>"; }).join("")+"</div>"+
+    "<button class='go' id='again' type='button'>Another patient</button>";
+  document.getElementById("again").onclick = function(){ hushVoice(); patient = null; selected = []; finished = false; renderPick(); };
+  if(typeof syncBay==="function") syncBay();
+  patient.focus = "form";
+  settleView();
+}
+function showDoors(){
+  document.getElementById("modechip").textContent = "";
+  if(typeof syncBay==="function") syncBay();
+  document.getElementById("app").innerHTML =
+    "<p class='kicker'>One engine. Two doors.</p>"+
+    "<div class='grid'>"+
+      "<button type='button' class='alarm' id='doorLab'><b>Learning lab</b><span>The reason is said out loud after every decision.</span></button>"+
+      "<button type='button' class='alarm' id='doorArena'><b>Practice arena</b><span>No hints. Twelve minutes. The patient still answers.</span></button>"+
+    "</div>";
+  document.getElementById("doorLab").onclick = function(){ mode = "lab"; renderPick(); };
+  document.getElementById("doorArena").onclick = function(){ mode = "arena"; renderPick(); };
+}
+function start(){
+  const q = new URLSearchParams(location.search);
+  const m = q.get("mode");
+  document.getElementById("back").onclick = function(){
+    hushVoice();
+    if(timer) clearInterval(timer);
+    if(document.getElementById("back").textContent === "Back to cases"){ renderPick(); paintScenarioBack("pick"); return; }
+    location.href = "index.html?tab=scenario";
+  };
+  document.getElementById("back-doors").onclick = function(){
+    hushVoice();
+    location.href = "index.html?tab=scenario";
+  };
+  window.paintScenarioBack = function(where){
+    const prev = document.getElementById("back");
+    const doors = document.getElementById("back-doors");
+    if(where === "case"){
+      prev.textContent = "Back to cases";
+      doors.hidden = false;
+      doors.textContent = "Back to scenario doors";
+    } else {
+      prev.textContent = "Back to scenario doors";
+      doors.hidden = true;
+    }
+  };
+  const voiceBtn = document.getElementById("voice");
+  voiceBtn.onclick = function(){
+    voiceOn = !voiceOn;
+    voiceBtn.setAttribute("aria-pressed", voiceOn ? "true" : "false");
+    voiceBtn.textContent = voiceOn ? "Voice" : "Voice off";
+    if(!voiceOn) hushVoice();
+  };
+  const soundBtn = document.getElementById("soundbed");
+  soundBtn.onclick = function(){
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    soundBtn.textContent = soundOn ? "Sound" : "Sound off";
+    if(soundOn && typeof primeAudio==="function") primeAudio();
+  };
+  document.addEventListener("pointerdown", function(){ if(soundOn && typeof primeAudio==="function") primeAudio(); }, {passive:true});
+  if(typeof ensureBed==="function") ensureBed();
+  armHint();
+  if(window.speechSynthesis){
+    speechSynthesis.getVoices();
+    speechSynthesis.addEventListener("voiceschanged", function(){ speechSynthesis.getVoices(); });
+  }
+  if(m==="lab"||m==="arena"){ mode = m; renderPick(); }
+  else showDoors();
+}
+if(typeof document!=="undefined") start();
+</script>
+</body>
+</html>

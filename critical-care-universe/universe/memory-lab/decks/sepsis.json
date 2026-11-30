@@ -1,0 +1,220 @@
+{
+"id": "sepsis",
+"name": "Sepsis & Infection",
+"sub": "Sepsis-3, SSC, antimicrobials, tropical fevers, CNS and soft-tissue infection",
+"ic": "🦠",
+"col": "#3dff9a",
+"reviewed": false,
+"cards": [
+{
+"t": "b",
+"q": "Define sepsis and septic shock (Sepsis-3).",
+"a": "Sepsis: life-threatening organ dysfunction caused by a dysregulated host response to infection (SOFA increase ≥2). Septic shock: vasopressors needed for MAP ≥65 mmHg and lactate >2 mmol/L despite adequate fluids.",
+"tag": "Sepsis and infection",
+"src": "Sepsis-3 (2016)",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "What does the Surviving Sepsis Campaign say about antibiotic timing?",
+"a": "Septic shock, or probable/definite sepsis without shock: give antimicrobials immediately, ideally within 1 hour of recognition (strong). Possible sepsis without shock: brief rapid work-up, then antimicrobials within 3 hours of first suspicion if infection is still suspected (conditional). If infection is unlikely, defer antibiotics and monitor closely.",
+"tag": "Sepsis and infection",
+"src": "SSC 2026",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "When should blood cultures be taken?",
+"a": "As soon as possible and ideally before antimicrobials (strong), without meaningfully delaying treatment (SSC 2021 used about 45 minutes). Take two sets from different sites, and one from each lumen of any central line.",
+"tag": "Sepsis and infection",
+"src": "SSC 2026"
+},
+{
+"t": "b",
+"q": "How quickly should source control be achieved?",
+"a": "Rapidly evaluate every patient for a source needing control. SSC 2026 suggests early source control, ideally within 6 hours of diagnosis (conditional), for drainable or removable sources: abscess, infected device, necrotising infection, obstructed system.",
+"tag": "Sepsis and infection",
+"src": "SSC 2026",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "What biomarker supports stopping antibiotics earlier?",
+"a": "Procalcitonin plus clinical evaluation can help decide when to stop when duration is unclear (SSC 2026, conditional). Sepsis is a clinical diagnosis: do not start or withhold antibiotics on procalcitonin alone.",
+"tag": "Sepsis and infection",
+"src": "SSC 2026"
+},
+{
+"t": "b",
+"q": "What is a standard empirical regimen for severe community-acquired pneumonia?",
+"a": "A beta-lactam (e.g. ceftriaxone) plus a macrolide (or a respiratory fluoroquinolone), adding anti-pseudomonal or anti-MRSA cover when risk factors exist. Duration is usually 5–7 days if responding. ATS 2025 suggests systemic corticosteroids for hospitalised severe CAP (conditional, low-quality evidence; not for influenza pneumonia) and allows non-severe CAP that improves within 3 days to stop after a minimum of 3 days.",
+"tag": "Sepsis and infection",
+"src": "ATS 2025 (updates ATS/IDSA 2019)",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "When is anti-MRSA therapy added and which drugs are used?",
+"a": "In suspected MRSA infection (known colonisation, prior MRSA infection, skin and soft tissue or line sepsis, cavitating pneumonia): vancomycin (AUC/MIC 400–600) or linezolid.",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "Which treatment is first-line for invasive candidiasis in the ICU?",
+"a": "An echinocandin (caspofungin, micafungin or anidulafungin); step down to fluconazole if susceptible and stable. Remove or replace central lines.",
+"tag": "Sepsis and infection",
+"src": "IDSA 2016"
+},
+{
+"t": "b",
+"q": "How is C. difficile infection treated?",
+"a": "Fidaxomicin 200 mg twice daily for 10 days (preferred) or oral vancomycin 125 mg four times daily for 10 days. Fulminant disease: vancomycin 500 mg four times daily plus IV metronidazole; consider surgery.",
+"tag": "Sepsis and infection",
+"src": "IDSA/SHEA 2021",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "What are the empiric treatments and adjunct for adult bacterial meningitis?",
+"a": "Ceftriaxone 2 g IV twice daily plus vancomycin; add ampicillin if age >50 or immunocompromised (Listeria). Give dexamethasone 0.15 mg/kg every 6 hours for 4 days, started with or before the first antibiotic dose.",
+"tag": "Sepsis and infection",
+"src": "ESCMID 2016"
+},
+{
+"t": "b",
+"q": "How is necrotising soft-tissue infection managed?",
+"a": "Urgent surgical debridement (do not delay for imaging), broad-spectrum antibiotics including clindamycin (to suppress toxin production) and organ support.",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "What is the antimalarial treatment for severe falciparum malaria?",
+"a": "IV artesunate 2.4 mg/kg at 0, 12 and 24 hours, then once daily until oral therapy is possible, followed by a full course of an artemisinin-based combination.",
+"tag": "Sepsis and infection",
+"src": "WHO malaria guidelines",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "When do dengue patients enter the critical phase and which warning signs matter?",
+"a": "Usually days 3–7 around defervescence. Warning signs: abdominal pain, persistent vomiting, mucosal bleeding, lethargy, liver enlargement, rising haematocrit with a rapid fall in platelets.",
+"tag": "Sepsis and infection",
+"src": "WHO dengue guidelines (WHO 2009; a newer WHO arboviral clinical-management guideline was issued in 2025, reviewer to confirm)",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "What is the first-line treatment for scrub typhus and leptospirosis?",
+"a": "Scrub typhus: doxycycline 100 mg twice daily (azithromycin if unable). Leptospirosis: benzylpenicillin or ceftriaxone for severe disease, or doxycycline for milder disease.",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "How do you treat enteric fever in a critically ill patient?",
+"a": "Ceftriaxone (with or without azithromycin); consider resistance patterns locally; watch for intestinal perforation and haemorrhage.",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "Define a central-line associated bloodstream infection (CLABSI) and the key action.",
+"a": "A laboratory-confirmed bloodstream infection with a central line in place for more than 2 days that is not related to infection at another site. Remove the line when possible and treat according to the organism.",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "What infection control precautions apply to C. difficile versus MRSA?",
+"a": "C. difficile: contact (enteric) precautions with soap-and-water hand washing, as alcohol gel does not kill spores. MRSA and CRE: contact precautions, with alcohol rub acceptable. TB, measles, varicella: airborne precautions.",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "Give the suggested approach to antibiotic de-escalation.",
+"a": "Once a pathogen is confirmed, narrow to the most targeted effective agent (strong); when cultures are negative, de-escalation is suggested (conditional). Review at 48–72 hours, stop if infection is excluded, and choose the shortest effective duration, which SSC 2026 suggests can be shorter with adequate source control.",
+"tag": "Sepsis and infection",
+"src": "SSC 2026",
+"k": "guide"
+},
+{
+"t": "b",
+"q": "What is the usual duration of antibiotics in uncomplicated Gram-negative bacteraemia?",
+"a": "7 days is as effective as 14 days in patients who improve promptly with source control (Yahav 2019).",
+"tag": "Sepsis and infection"
+},
+{
+"t": "m",
+"q": "A 72-year-old has fever, hypotension (BP 78/40), lactate 4.8 and a likely urinary source. What is the best immediate management?",
+"o": [
+"Blood cultures, antibiotics within 1 hour, 30 mL/kg balanced crystalloid, norepinephrine to MAP ≥65 and source control",
+"Wait for culture results before antibiotics",
+"Give furosemide to prevent pulmonary oedema",
+"Start steroids alone"
+],
+"a": 0,
+"e": "Septic shock demands rapid antimicrobials, fluid resuscitation and vasopressor support, with early source assessment. SSC 2026 still suggests at least 30 mL/kg crystalloid in the first 3 hours, now with more caveats: individualise and reassess frequently.",
+"k": "decision",
+"tag": "Sepsis and infection",
+"src": "SSC 2026"
+},
+{
+"t": "m",
+"q": "Which is a typical feature of the dengue critical phase?",
+"o": [
+"Plasma leakage with rising haematocrit and falling platelets around defervescence",
+"High fever persisting from day 1 to day 3 only",
+"Productive cough and lobar consolidation",
+"Eschar and regional lymphadenopathy"
+],
+"a": 0,
+"e": "The critical phase begins when fever settles, bringing capillary leak, shock and bleeding. Eschar suggests scrub typhus.",
+"k": "decision",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "How do you give vancomycin in an adult ICU patient?",
+"a": "A loading dose of 20–35 mg/kg (actual weight, capped), then maintenance guided by AUC/MIC 400–600 mg·h/L where possible; adjust to renal function and monitor for nephrotoxicity, particularly with piperacillin-tazobactam.",
+"tag": "Sepsis and infection",
+"src": "ASHP/IDSA 2020 vancomycin guideline"
+},
+{
+"t": "b",
+"q": "Which screening tools does SSC 2026 prefer over qSOFA?",
+"a": "NEWS/NEWS2, MEWS or SIRS rather than qSOFA alone for screening acutely ill hospitalised adults (conditional). Sepsis remains a clinical diagnosis; no single biomarker rules it in or out.",
+"src": "SSC 2026",
+"k": "guide",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "What does SSC 2026 say about fluids after the initial resuscitation?",
+"a": "It suggests active fluid removal (diuretics or ultrafiltration) after the acute resuscitation phase in septic shock, and dynamic measures over static ones or examination alone to guide fluids. Do not keep giving fluid just to normalise lactate. Liberal versus restrictive fluids after the first 30 mL/kg can follow patient and system factors.",
+"src": "SSC 2026",
+"k": "guide",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "Which adjuncts does SSC 2026 advise against, and where may vasopressors be started?",
+"a": "It suggests against IV vitamin C and against vitamin D for sepsis treatment. Vasopressors may be started peripherally rather than waiting for central access (conditional). After a loading dose, maintenance beta-lactams are given as a prolonged infusion rather than bolus (strong).",
+"src": "SSC 2026",
+"k": "guide",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "What are the new prehospital recommendations in SSC 2026?",
+"a": "Screen for sepsis en route to hospital, and consider giving antibiotics en route only in select circumstances, such as hypotension with a prolonged transport time (conditional recommendations aimed at speeding diagnosis and treatment).",
+"src": "SSC 2026",
+"k": "guide",
+"tag": "Sepsis and infection"
+},
+{
+"t": "b",
+"q": "What does the 2025 ATS CAP guideline say about corticosteroids and lung ultrasound?",
+"a": "It suggests systemic corticosteroids for hospitalised adults with severe CAP (conditional, low-quality evidence; excludes influenza pneumonia) and recommends against them in non-severe CAP. Lung ultrasound is accepted as a reasonable alternative to chest radiography in suspected CAP.",
+"src": "ATS 2025 CAP guideline",
+"k": "guide",
+"tag": "Sepsis and infection"
+}
+]
+}

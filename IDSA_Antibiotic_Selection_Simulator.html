@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDSA Antibiotic Selection and Resistance</title>
+<style>
+:root {
+  --bg:#0b132b; --card:#162032; --card2:#10192b; --ink:#e8eef7; --muted:#93a4bd;
+  --line:#2a3853; --teal:#5eead4; --teal-dim:#134e4a; --amber:#fbbf24; --bad:#fca5a5;
+  --good:#86efac; --input:#0b1224; --chip:#1e293b; --shadow:0 10px 30px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+html.light {
+  --bg:#f4f7fb; --card:#ffffff; --card2:#f8fafc; --ink:#0f172a; --muted:#475569;
+  --line:#d5deea; --teal:#0f766e; --teal-dim:#ccfbf1; --amber:#92400e; --bad:#991b1b;
+  --good:#166534; --input:#ffffff; --chip:#eef2f7; --shadow:0 8px 24px rgba(15,23,42,.06);
+  color-scheme:light;
+}
+* { box-sizing:border-box; }
+body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+button, select, input { font:inherit; color:inherit; }
+button { cursor:pointer; }
+a { color:var(--teal); }
+header { position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--line); }
+.wrap { max-width:1120px; margin:0 auto; padding:14px 16px 28px; }
+.top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+h1 { font-size:20px; margin:0 0 4px; }
+.sub { margin:0; color:var(--muted); font-size:13px; }
+.hub { font-size:13px; font-weight:700; text-decoration:none; }
+.controls { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+label.mini { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+select, input[type="number"] { background:var(--input); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-height:38px; }
+.india { margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:10px 12px 4px; background:var(--card2); }
+.india p { margin:0 0 8px; }
+.india-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.india-grid label { display:flex; gap:6px; align-items:center; font-size:13px; font-weight:600; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+.ghost { background:var(--chip); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+nav { display:flex; gap:8px; overflow:auto; padding-top:12px; }
+.tab-btn { border:1px solid var(--line); background:var(--chip); color:var(--muted); border-radius:10px; padding:8px 12px; white-space:nowrap; font-size:13px; font-weight:700; }
+.tab-btn.active { background:var(--teal-dim); color:var(--ink); border-color:var(--teal); }
+.hidden { display:none !important; }
+.layout { display:grid; grid-template-columns:minmax(280px,5fr) minmax(0,7fr); gap:16px; }
+.narrow { grid-template-columns:minmax(260px,4fr) minmax(0,8fr); }
+@media (max-width:860px) { .layout, .narrow { grid-template-columns:1fr; } }
+@media (max-width:700px){
+  header{position:static}
+  header .wrap{padding:8px 10px 4px}
+  h1{font-size:16px}
+  .sub{display:none}
+  .controls{gap:6px}
+  .controls select,.controls input[type="number"]{min-height:32px;padding:4px 6px;font-size:12px}
+  nav{position:sticky;top:0;z-index:21;background:var(--card);padding:6px 0 8px;margin:0 -10px;padding-left:10px}
+}
+.panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:var(--shadow); }
+h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 12px; color:var(--teal); }
+.field { margin:0 0 12px; }
+.field span, .checks legend { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:700; }
+select.full, input.full { width:100%; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media (max-width:560px) { .two { grid-template-columns:1fr; } }
+.checks { border:0; margin:0; padding:0; }
+.check { display:flex; gap:8px; align-items:flex-start; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:0 0 8px; font-size:13px; }
+.card { border:1px solid var(--line); background:var(--card2); border-radius:12px; padding:12px; margin-top:12px; }
+.card.good { border-color:var(--teal); }
+.card.warn { border-color:var(--amber); }
+.card.bad { border-color:var(--bad); }
+.kicker { font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.good .kicker { color:var(--teal); }
+.warn .kicker { color:var(--amber); }
+.bad .kicker { color:var(--bad); }
+.dose { font-family:ui-monospace,monospace; font-size:16px; font-weight:700; margin:6px 0; line-height:1.4; }
+.note { font-size:13px; color:var(--muted); line-height:1.45; margin:0; }
+.badges { display:flex; flex-wrap:wrap; gap:6px; }
+.badge { font-size:11px; font-weight:800; border:1px solid var(--line); background:var(--chip); color:var(--teal); border-radius:999px; padding:3px 8px; }
+.mech { width:100%; text-align:left; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px; margin:0 0 8px; }
+.mech.on { border-color:var(--teal); background:var(--teal-dim); }
+.mech b { display:block; }
+.mech small { color:var(--muted); }
+.scroll { overflow:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th, td { border-bottom:1px solid var(--line); padding:8px; text-align:center; }
+th:first-child, td:first-child { text-align:left; }
+.cell { border-radius:8px; padding:4px 6px; font-weight:800; border:1px solid var(--line); }
+.cell.active { background:#14532d; color:#bbf7d0; }
+.cell.variable { background:#78350f; color:#fde68a; }
+.cell.resistant { background:#7f1d1d; color:#fecaca; }
+.cell.unstocked { background:var(--chip); color:var(--muted); }
+html.light .cell.active { background:#dcfce7; color:#166534; }
+html.light .cell.variable { background:#fef3c7; color:#92400e; }
+html.light .cell.resistant { background:#fee2e2; color:#991b1b; }
+#pkpdCanvas { width:100%; height:280px; display:block; background:var(--input); border-radius:12px; border:1px solid var(--line); }
+.modal { position:fixed; inset:0; background:rgba(2,6,23,.72); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
+.sheet { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; max-width:520px; width:100%; padding:16px; position:relative; }
+.close { position:absolute; top:8px; right:8px; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; color:var(--muted); font-size:12px; margin-top:10px; }
+.sw { width:10px; height:10px; display:inline-block; border-radius:2px; margin-right:4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="hub" href="index.html?tab=drugs">Back to Drugs and doses</a>
+        <h1>IDSA antibiotic selection and resistance</h1>
+        <p class="sub">IDSA 2026 suggestions for resistant gram-negative infections. Drugs that are often not stocked in India stay off until you tick them. If a first drug is unticked, the next drug that is stocked becomes the choice. Source: Tamma et al., Clin Infect Dis 2026, doi 10.1093/cid/ciag481. Current to March 1, 2026.</p>
+      </div>
+      <div class="controls">
+        <label class="mini">Clearance
+          <select id="renalBand" onchange="refreshAll()">
+            <option value="normal">More than 50 mL/min</option>
+            <option value="moderate">30 to 50</option>
+            <option value="severe">15 to 29</option>
+            <option value="hd">Hemodialysis</option>
+            <option value="crrt">CRRT</option>
+            <option value="arc">Augmented, over 130</option>
+          </select>
+        </label>
+        <label class="mini">Weight kg
+          <input id="wtKg" type="number" min="30" max="200" value="70" oninput="refreshAll()">
+        </label>
+        <label class="mini">Load a case
+          <select id="presetSelect" onchange="loadScenarioPreset(this.value)">
+            <option value="oxa48">OXA-48</option>
+            <option value="ndm_mbl">NDM</option>
+            <option value="dual_ndm_oxa">NDM plus OXA-48</option>
+            <option value="crab">CRAB</option>
+            <option value="esbl">ESBL</option>
+            <option value="ampc">AmpC</option>
+            <option value="dtr_p_aeruginosa">Difficult Pseudomonas</option>
+          </select>
+        </label>
+        <button class="ghost" id="themeIcon" onclick="toggleTheme()">Light</button>
+      </div>
+    </div>
+    <nav>
+      <button class="tab-btn active" id="tab-empirical" onclick="switchTab('empirical')">1. Empiric</button>
+      <button class="tab-btn" id="tab-directed" onclick="switchTab('directed')">2. Directed</button>
+      <button class="tab-btn" id="tab-matrix" onclick="switchTab('matrix')">3. Matrix</button>
+      <button class="tab-btn" id="tab-pkpd" onclick="switchTab('pkpd')">4. PK sketch</button>
+    </nav>
+    <div class="india" id="indiaStock">
+      <p class="kicker">Often unavailable in India. Tick only what this hospital has.</p>
+      <div class="india-grid">
+        <label><input type="checkbox" data-stock="cefiderocol" onchange="refreshAll()"> Cefiderocol</label>
+        <label><input type="checkbox" data-stock="merovab" onchange="refreshAll()"> Meropenem-vaborbactam</label>
+        <label><input type="checkbox" data-stock="imirele" onchange="refreshAll()"> Imipenem-relebactam</label>
+        <label><input type="checkbox" data-stock="ceftolozane" onchange="refreshAll()"> Ceftolozane-tazobactam</label>
+        <label><input type="checkbox" data-stock="sulbactam" onchange="refreshAll()"> Sulbactam-durlobactam</label>
+        <label><input type="checkbox" data-stock="atmavi" onchange="refreshAll()"> Aztreonam-avibactam</label>
+        <label><input type="checkbox" data-stock="cefepimeenme" onchange="refreshAll()"> Cefepime-enmetazobactam</label>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+<section id="view-empirical" class="tab-view">
+  <div class="layout">
+    <div class="panel">
+      <h2>Empiric risk</h2>
+      <label class="field"><span>Source</span>
+        <select id="empSource" class="full" onchange="updateEmpirical()">
+          <option value="hap_vap">Hospital or ventilator pneumonia</option>
+          <option value="cuti">Complicated urine infection</option>
+          <option value="ciai">Complicated abdominal infection</option>
+          <option value="sepsis_unknown">Sepsis, source not known</option>
+          <option value="ssti">Severe skin or soft tissue</option>
+        </select>
+      </label>
+      <label class="field"><span>Setting</span>
+        <select id="empSetting" class="full" onchange="updateEmpirical()">
+          <option value="icu">ICU or shock</option>
+          <option value="ward">Ward</option>
+        </select>
+      </label>
+      <label class="check"><input id="empAllergy" type="checkbox" onchange="updateEmpirical()"> Severe beta-lactam allergy. Anaphylaxis, swelling, or a severe rash.</label>
+      <fieldset class="checks">
+        <legend>Risk</legend>
+        <label class="check"><input id="riskMRSA" type="checkbox" onchange="updateEmpirical()"> MRSA</label>
+        <label class="check"><input id="riskPseudo" type="checkbox" onchange="updateEmpirical()"> Pseudomonas</label>
+        <label class="check"><input id="riskESBL" type="checkbox" onchange="updateEmpirical()"> ESBL or AmpC</label>
+      </fieldset>
+    </div>
+    <div class="panel">
+      <h2>Empiric regimen</h2>
+      <p class="note" id="empDosageNote"></p>
+      <div class="card good">
+        <div class="kicker">Give this</div>
+        <div class="dose" id="empPrimaryRegimen"></div>
+        <div class="badges" id="empCoverageBadges"></div>
+      </div>
+      <div class="card warn">
+        <div class="kicker">If that drug cannot be given</div>
+        <div class="dose" id="empAltRegimen"></div>
+      </div>
+      <div class="card">
+        <div class="kicker">Why</div>
+        <p class="note" id="empRationale"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="view-directed" class="tab-view hidden">
+  <div class="layout">
+    <div class="panel">
+      <h2>Organism and enzyme</h2>
+      <label class="field"><span>Site</span>
+        <select id="dirSite" class="full" onchange="renderDirected()">
+          <option value="lung">Lung</option>
+          <option value="urine">Urine</option>
+          <option value="abdomen">Abdomen</option>
+          <option value="blood">Blood</option>
+          <option value="skin">Skin</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <div id="mechanismSelector"></div>
+      <div id="crabBox" class="hidden">
+        <label class="field"><span>CRAB</span>
+          <select id="crabRole" class="full" onchange="renderDirected()">
+            <option value="">Choose</option>
+            <option value="colon">Colonization</option>
+            <option value="invasive">Invasive infection</option>
+          </select>
+        </label>
+        <label class="field"><span>Sulbactam-durlobactam</span>
+          <select id="sdAvail" class="full" onchange="renderDirected()">
+            <option value="">Not answered</option>
+            <option value="yes">Available</option>
+            <option value="no">Not available</option>
+          </select>
+        </label>
+        <label class="field"><span>NDM or another MBL</span>
+          <select id="crabMbl" class="full" onchange="renderDirected()">
+            <option value="no">No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </label>
+        <label class="field"><span>Partner</span>
+          <select id="crabPartner" class="full" onchange="renderDirected()">
+            <option value="">Choose</option>
+            <option value="minocycline">Minocycline</option>
+            <option value="polymyxin">Polymyxin B</option>
+            <option value="tigecycline">Tigecycline</option>
+            <option value="cefiderocol">Cefiderocol</option>
+          </select>
+        </label>
+      </div>
+      <div id="dtrBox" class="hidden">
+        <label class="field"><span>Which Pseudomonas drug is susceptible</span>
+          <select id="dtrChoice" class="full" onchange="renderDirected()"></select>
+        </label>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="kicker" id="dirEnzymeBadge"></div>
+      <h2 id="dirMechanismTitle" style="text-transform:none;letter-spacing:0;font-size:20px;color:var(--ink)">Directed therapy</h2>
+      <p class="note" id="dirAmblerClass"></p>
+      <div class="card good">
+        <div class="kicker">Preferred</div>
+        <div class="dose" id="dirPreferredDrug"></div>
+        <p class="note" id="dirPreferredNote"></p>
+      </div>
+      <div class="card bad" id="dirWarningContainer">
+        <div class="kicker">Do not do this</div>
+        <p class="note" id="dirWarningText"></p>
+      </div>
+      <div class="card">
+        <div class="kicker">Alternative</div>
+        <div class="dose" id="dirAltDrugs"></div>
+      </div>
+      <div class="card">
+        <div class="kicker">Stewardship</div>
+        <p class="note" id="dirStewardship"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="view-matrix" class="tab-view hidden">
+  <div class="panel">
+    <div class="top">
+      <div>
+        <h2>Resistance matrix</h2>
+        <p class="note">Activity of the newer agents. Cefiderocol shows as not stocked until you tick it at the top.</p>
+      </div>
+      <div>
+        <button id="btn-filter-all" class="tab-btn active" onclick="filterMatrix('all')">All</button>
+        <button id="btn-filter-carbapenemase" class="tab-btn" onclick="filterMatrix('carbapenemase')">Carbapenemases</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Enzyme</th><th>CZA</th><th>MEV</th><th>I-R</th><th>C/T</th><th>SUL-DUR</th><th>FDC</th><th>ATM-AVI</th>
+          </tr>
+        </thead>
+        <tbody id="matrixTableBody"></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#166534"></i>Active</span>
+      <span><i class="sw" style="background:#b45309"></i>Variable</span>
+      <span><i class="sw" style="background:#991b1b"></i>Inactive</span>
+      <span><i class="sw" style="background:#64748b"></i>Not stocked</span>
+    </div>
+  </div>
+</section>
+<section id="view-pkpd" class="tab-view hidden">
+  <div class="narrow layout">
+    <div class="panel">
+      <h2>Teaching sketch</h2>
+      <p class="note">This is not a measured level. One compartment, the dose from the clearance at the top, and a target of 100% of the interval in shock or 70% on the ward.</p>
+      <label class="field"><span>Drug</span>
+        <select id="pkDrug" class="full" onchange="drawPKPDGraph()">
+          <optgroup label="Beta-lactams">
+            <option value="meropenem">Meropenem</option>
+            <option value="imipenem">Imipenem</option>
+            <option value="cefepime">Cefepime</option>
+            <option value="ceftazidime">Ceftazidime</option>
+            <option value="ceftriaxone">Ceftriaxone</option>
+            <option value="cefazolin">Cefazolin</option>
+            <option value="piptazo">Piperacillin-tazobactam</option>
+            <option value="aztreonam">Aztreonam</option>
+            <option value="cefiderocol">Cefiderocol</option>
+          </optgroup>
+          <optgroup label="Other ICU antibiotics">
+            <option value="ertapenem">Ertapenem</option>
+            <option value="ampicillin">Ampicillin</option>
+            <option value="vancomycin">Vancomycin</option>
+            <option value="teicoplanin">Teicoplanin</option>
+            <option value="linezolid">Linezolid</option>
+            <option value="daptomycin">Daptomycin</option>
+            <option value="ciprofloxacin">Ciprofloxacin</option>
+            <option value="levofloxacin">Levofloxacin</option>
+            <option value="amikacin">Amikacin</option>
+            <option value="gentamicin">Gentamicin</option>
+            <option value="polymyxin">Polymyxin B</option>
+            <option value="tigecycline">Tigecycline</option>
+            <option value="metronidazole">Metronidazole</option>
+          </optgroup>
+        </select>
+      </label>
+      <label class="field"><span>Infusion</span>
+        <select id="pkInfusion" class="full" onchange="drawPKPDGraph()">
+          <option value="extended">3 hours</option>
+          <option value="bolus">30 minutes</option>
+          <option value="continuous">Continuous</option>
+        </select>
+      </label>
+      <label class="field"><span>MIC mg/L <b id="micVal">4</b></span>
+        <input id="pkMIC" type="range" min="0.5" max="16" step="0.5" value="4" oninput="document.getElementById('micVal').textContent=this.value; drawPKPDGraph();">
+      </label>
+      <div class="two">
+        <div class="card"><div class="kicker">Time above MIC</div><div class="dose" id="timeAboveMICVal">—</div></div>
+        <div class="card"><div class="kicker">Teaching target</div><p class="note" id="targetGoalStatus"></p></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="top"><h2>Concentration sketch</h2><span class="badge" id="pkDrugLabel"></span></div>
+      <canvas id="pkpdCanvas" width="800" height="320"></canvas>
+      <p class="note" id="pkpdPearl"></p>
+    </div>
+  </div>
+</section>
+<p class="note">Doses for normal renal and hepatic function follow IDSA 2026 Table 1. The renal-band doses, the empiric tab, and the PK sketch are teaching extras drawn from product labels. They are not IDSA suggestions. The guidance is a panel consensus written for the United States and does not use GRADE. Check your formulary, local susceptibility data, and an infectious diseases specialist.</p>
+</main>
+<div id="detailModal" class="modal hidden" onclick="if(event.target===this)closeModal()">
+  <div class="sheet">
+    <button class="ghost close" onclick="closeModal()">Close</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+<script>
+var currentTab='empirical', currentFilter='all', currentMechanism='oxa48';
+var BETA={cefepime:1,piptazo:1,meropenem:1,ceftriaxone:1,ertapenem:1,cefazolin:1,aztreonam:1,ceftazavi:1,cefepimeenme:1,merovab:1,imirele:1,ceftolozane:1,cefiderocol:1,sulbactam:1};
+function $(id){ return document.getElementById(id); }
+function band(){ return $('renalBand').value; }
+function stocked(id){ var el=document.querySelector('#indiaStock input[data-stock="'+id+'"]'); return !!(el && el.checked); }
+function fideOn(){ return stocked('cefiderocol'); }
+function wt(){ var n=parseFloat($('wtKg').value); return n>20?n:70; }
+function icuOn(){ return $('empSetting').value==='icu'; }
+function renalName(){
+  return {normal:'Clearance over 50 mL/min.',moderate:'Clearance 30 to 50.',severe:'Clearance 15 to 29.',hd:'Hemodialysis.',crrt:'CRRT. The label often has no CRRT dose. This is the usual ICU dose.',arc:'Augmented clearance, over 130.'}[band()];
+}
+function doseOf(id,o){
+  o=o||{};
+  var b=o.band||band(), lung=!!o.lung, high=!!o.high||!!o.icu||lung, inf=' over 3 hours';
+  function pick(map){ return map[b]||map.normal; }
+  if(id==='atmavi') return 'Aztreonam-avibactam: a loading dose of 2.67 g (aztreonam 2 g, avibactam 0.67 g) IV once, over 3 hours. Then 2 g (aztreonam 1.5 g, avibactam 0.5 g) IV every 6 hours, each dose over 3 hours. This is the IDSA 2026 Table 1 dose for normal renal function. Adjust the maintenance dose to clearance with the product label.';
+  if(id==='cefepimeenme') return 'Cefepime-enmetazobactam 2.5 g (cefepime 2 g, enmetazobactam 0.5 g) IV every 8 hours over 2 hours. With clearance of 130 mL/min or more, give each dose over 4 hours. Adjust for lower clearance with the product label.';
+  if(id==='cefepime') return 'Cefepime 2 g IV over 30 minutes as a loading dose, then '+pick({normal:'Cefepime 2 g IV every 8 hours'+inf,arc:'Cefepime 2 g IV every 6 hours'+inf,moderate:'Cefepime 2 g IV every 12 hours'+inf,severe:'Cefepime 2 g IV every 24 hours'+inf,hd:'Cefepime 1 g IV every 24 hours, after dialysis',crrt:'Cefepime 2 g IV every 8 hours'+inf}).replace('Cefepime ','');
+  if(id==='piptazo') return pick({normal:'Piperacillin-tazobactam 4.5 g IV every 6 hours'+inf,arc:'Piperacillin-tazobactam 4.5 g IV every 6 hours'+inf,moderate:'Piperacillin-tazobactam 3.375 g IV every 6 hours'+inf,severe:'Piperacillin-tazobactam 2.25 g IV every 6 hours'+inf,hd:'Piperacillin-tazobactam 2.25 g IV every 8 hours, plus a dose after dialysis',crrt:'Piperacillin-tazobactam 4.5 g IV every 8 hours'+inf});
+  if(id==='meropenem'){
+    if(high) return pick({normal:'Meropenem 2 g IV every 8 hours'+inf,arc:'Meropenem 2 g IV every 8 hours'+inf,moderate:'Meropenem 2 g IV every 12 hours'+inf,severe:'Meropenem 1 g IV every 12 hours'+inf,hd:'Meropenem 1 g IV after dialysis',crrt:'Meropenem 2 g IV every 8 hours'+inf});
+    return pick({normal:'Meropenem 1 g IV every 8 hours'+inf,arc:'Meropenem 2 g IV every 8 hours'+inf,moderate:'Meropenem 1 g IV every 12 hours'+inf,severe:'Meropenem 500 mg IV every 12 hours'+inf,hd:'Meropenem 500 mg IV every 24 hours, after dialysis',crrt:'Meropenem 1 g IV every 8 hours'+inf});
+  }
+  if(id==='ceftriaxone') return 'Ceftriaxone 2 g IV every 24 hours. Creatinine does not change this dose.';
+  if(id==='ertapenem') return pick({normal:'Ertapenem 1 g IV every 24 hours',arc:'Ertapenem 1 g IV every 24 hours',moderate:'Ertapenem 1 g IV every 24 hours',severe:'Ertapenem 500 mg IV every 24 hours',hd:'Ertapenem 500 mg IV every 24 hours, after dialysis',crrt:'Ertapenem is a poor CRRT drug. Use meropenem.'});
+  if(id==='vancomycin') return pick({normal:'Vancomycin 15 to 20 mg/kg IV, then by the AUC. A level decides the next dose.',arc:'Vancomycin 15 to 20 mg/kg IV every 8 hours, then by the AUC.',moderate:'Vancomycin 15 to 20 mg/kg IV every 24 hours, then by the AUC.',severe:'Vancomycin 15 to 20 mg/kg IV once, then check a level before the next dose.',hd:'Vancomycin 15 to 20 mg/kg IV, then by the level. Give it after dialysis.',crrt:'Vancomycin 15 to 20 mg/kg IV every 24 hours, then by the level.'});
+  if(id==='linezolid') return 'Linezolid 600 mg IV or by mouth every 12 hours. Creatinine does not change this dose.';
+  if(id==='aztreonam') return pick({normal:'Aztreonam 2 g IV every 8 hours over 3 hours',arc:'Aztreonam 2 g IV every 6 hours over 3 hours',moderate:'Aztreonam 1 g IV every 8 hours over 3 hours',severe:'Aztreonam 1 g IV every 8 hours over 3 hours',hd:'Aztreonam 500 mg IV every 8 hours, plus a dose after dialysis',crrt:'Aztreonam 2 g IV every 8 hours over 3 hours'});
+  if(id==='levofloxacin') return pick({normal:'Levofloxacin 750 mg IV every 24 hours',arc:'Levofloxacin 750 mg IV every 24 hours',moderate:'Levofloxacin 750 mg IV once, then 750 mg every 48 hours',severe:'Levofloxacin 750 mg IV once, then 750 mg every 48 hours',hd:'Levofloxacin 750 mg IV once, then 750 mg every 48 hours, after dialysis',crrt:'Levofloxacin 750 mg IV every 24 hours'});
+  if(id==='ciprofloxacin') return pick({normal:'Ciprofloxacin 400 mg IV every 8 hours',arc:'Ciprofloxacin 400 mg IV every 8 hours',moderate:'Ciprofloxacin 400 mg IV every 12 hours',severe:'Ciprofloxacin 400 mg IV every 24 hours',hd:'Ciprofloxacin 400 mg IV every 24 hours, after dialysis',crrt:'Ciprofloxacin 400 mg IV every 12 hours'});
+  if(id==='gentamicin') return b==='normal'||b==='arc'?'Gentamicin 5 mg/kg IV every 24 hours. Get a level.':'Do not use once-daily gentamicin at this clearance. Pick another drug or get a pharmacy level.';
+  if(id==='metronidazole') return 'Metronidazole 500 mg IV every 8 hours. Creatinine does not change this dose.';
+  if(id==='ceftazavi') return pick({normal:'Ceftazidime-avibactam 2.5 g IV every 8 hours over 3 hours',arc:'Ceftazidime-avibactam 2.5 g IV every 8 hours over 3 hours',moderate:'Ceftazidime-avibactam 1.25 g IV every 8 hours over 3 hours',severe:'Ceftazidime-avibactam 0.94 g IV every 12 hours over 3 hours',hd:'Ceftazidime-avibactam 0.94 g IV every 24 hours, after dialysis',crrt:'Ceftazidime-avibactam 2.5 g IV every 8 hours over 3 hours'});
+  if(id==='merovab') return pick({normal:'Meropenem-vaborbactam 4 g IV every 8 hours over 3 hours',arc:'Meropenem-vaborbactam 4 g IV every 8 hours over 3 hours',moderate:'Meropenem-vaborbactam 2 g IV every 8 hours over 3 hours',severe:'Meropenem-vaborbactam 2 g IV every 12 hours over 3 hours',hd:'Meropenem-vaborbactam 1 g IV every 12 hours, after dialysis',crrt:'Meropenem-vaborbactam 4 g IV every 8 hours over 3 hours'});
+  if(id==='imirele') return pick({normal:'Imipenem-relebactam 1.25 g IV every 6 hours',arc:'Imipenem-relebactam 1.25 g IV every 6 hours',moderate:'Imipenem-relebactam 0.75 g IV every 6 hours',severe:'Imipenem-relebactam 0.5 g IV every 6 hours',hd:'Imipenem-relebactam 0.5 g IV every 6 hours, after dialysis',crrt:'Imipenem-relebactam 1.25 g IV every 6 hours'});
+  if(id==='ceftolozane') return pick({normal:'Ceftolozane-tazobactam 3 g IV every 8 hours over 3 hours',arc:'Ceftolozane-tazobactam 3 g IV every 8 hours over 3 hours',moderate:'Ceftolozane-tazobactam 1.5 g IV every 8 hours over 3 hours',severe:'Ceftolozane-tazobactam 750 mg IV every 8 hours over 3 hours',hd:'Ceftolozane-tazobactam 2.25 g once, then 450 mg every 8 hours, after dialysis',crrt:'Ceftolozane-tazobactam 3 g IV every 8 hours over 3 hours'})+'. Only uncomplicated cystitis gets 1.5 g every 8 hours over 1 hour.';
+  if(id==='sulbactam') return pick({normal:'Sulbactam-durlobactam 1 g / 1 g IV every 6 hours over 3 hours',arc:'Sulbactam-durlobactam 1 g / 1 g IV every 4 hours over 3 hours',moderate:'Sulbactam-durlobactam 1 g / 1 g IV every 8 hours',severe:'Sulbactam-durlobactam 1 g / 1 g IV every 12 hours',hd:'Sulbactam-durlobactam 1 g / 1 g IV every 12 hours, after dialysis',crrt:'Sulbactam-durlobactam 1 g / 1 g IV every 6 hours'});
+  if(id==='cefiderocol') return pick({normal:'Cefiderocol 2 g IV every 8 hours over 3 hours',arc:'Cefiderocol 2 g IV every 6 hours over 3 hours',moderate:'Cefiderocol 1.5 g IV every 8 hours over 3 hours',severe:'Cefiderocol 1 g IV every 8 hours over 3 hours',hd:'Cefiderocol 0.75 g IV every 12 hours, after dialysis',crrt:'Cefiderocol 2 g IV every 8 hours over 3 hours'});
+  if(id==='colistin') return 'Colistin load 9 million IU IV once, then '+pick({normal:'4.5 million IU every 12 hours',arc:'4.5 million IU every 12 hours',moderate:'3 million IU every 12 hours',severe:'2.5 million IU every 12 hours',hd:'2 million IU every 12 hours, plus a dose after dialysis',crrt:'4.5 million IU every 12 hours'})+'. For urine. Polymyxin B does not reach the urine.';
+  if(id==='polymyxin'){
+    var load=Math.round(wt()*2.5/10)*10, maint=Math.round(wt()*1.25/10)*10;
+    return 'Polymyxin B '+load+' mg IV once, then '+maint+' mg every 12 hours. Do not reduce this for the creatinine. It does not reach the urine.';
+  }
+  if(id==='minocycline') return 'Minocycline 200 mg IV every 12 hours.';
+  if(id==='tigecycline') return 'Tigecycline 200 mg IV once, then 100 mg every 12 hours. Only for abdomen or skin. Not for blood, urine, or pneumonia.';
+  if(id==='ampsulba') return pick({normal:'Ampicillin-sulbactam 9 g IV every 8 hours. That is 6 g of ampicillin plus 3 g of sulbactam.',arc:'Ampicillin-sulbactam 9 g IV every 8 hours.',moderate:'Ampicillin-sulbactam 9 g IV every 8 hours.',severe:'Ampicillin-sulbactam 9 g IV every 12 hours.',hd:'Ampicillin-sulbactam 9 g IV every 12 hours, after dialysis.',crrt:'Ampicillin-sulbactam 9 g IV every 8 hours.'})+' Infuse each dose over 4 hours. With normal clearance the alternative is 27 g (ampicillin 18 g, sulbactam 9 g) as a continuous 24-hour infusion. Do not drop this to the 3 g skin dose.';
+  if(id==='daptomycin') return pick({normal:'Daptomycin 8 to 10 mg/kg IV every 24 hours',arc:'Daptomycin 8 to 10 mg/kg IV every 24 hours',moderate:'Daptomycin 8 to 10 mg/kg IV every 24 hours',severe:'Daptomycin 8 to 10 mg/kg IV every 48 hours',hd:'Daptomycin 8 to 10 mg/kg IV every 48 hours, after dialysis',crrt:'Daptomycin 8 to 10 mg/kg IV every 24 hours'})+'. Not for pneumonia.';
+  if(id==='cefazolin') return pick({normal:'Cefazolin 2 g IV every 8 hours',arc:'Cefazolin 2 g IV every 6 hours',moderate:'Cefazolin 2 g IV every 12 hours',severe:'Cefazolin 1 g IV every 12 hours',hd:'Cefazolin 2 g IV after dialysis',crrt:'Cefazolin 2 g IV every 8 hours'});
+  if(id==='clindamycin') return 'Clindamycin 900 mg IV every 8 hours. Creatinine does not change this dose.';
+  return id;
+}
+function nd(x){ return x.replace(/\.+$/,''); }
+function rescue(urine){ return urine?doseOf('colistin'):doseOf('polymyxin'); }
+function tigeOk(){ var s=$('dirSite').value; return s==='abdomen'||s==='skin'; }
+var directedMechanisms={
+  esbl:{title:'ESBL',ambler:'Class A extended-spectrum beta-lactamase',badge:'ESBL',warning:'Do not use piperacillin-tazobactam outside the urinary tract, and not for a critically ill or bacteremic urine infection. Do not use cefepime or a cephamycin, even if the report says susceptible.',stewardship:'IDSA 2026 keeps ceftazidime-avibactam, meropenem-vaborbactam, imipenem-relebactam, ceftolozane-tazobactam, aztreonam-avibactam, and cefiderocol for carbapenem-resistant organisms. Uncomplicated cystitis has its own preferred oral list.'},
+  kpc:{title:'KPC',ambler:'Class A serine carbapenemase',badge:'Class A',warning:'Do not use ceftolozane-tazobactam or piperacillin-tazobactam. Tazobactam does not inhibit KPC. Resistance during therapy is reported more often with ceftazidime-avibactam than with meropenem-vaborbactam or imipenem-relebactam.',stewardship:'IDSA 2026 prefers meropenem-vaborbactam, ceftazidime-avibactam, or imipenem-relebactam, with a slight edge to meropenem-vaborbactam. Stop a polymyxin once an active newer beta-lactam is known.'},
+  oxa48:{title:'OXA-48-like',ambler:'Class D serine carbapenemase',badge:'Class D',warning:'Do not use meropenem-vaborbactam or imipenem-relebactam. Vaborbactam and relebactam do not inhibit OXA-48.',stewardship:'IDSA 2026 prefers ceftazidime-avibactam. Ask whether an NDM is also present before that drug is used alone.'},
+  ndm_mbl:{title:'NDM, VIM, or IMP',ambler:'Class B metallo-beta-lactamase',badge:'Class B',warning:'Aztreonam alone fails when an ESBL or AmpC is also there. Ceftazidime-avibactam alone does not stop an MBL.',stewardship:'IDSA 2026 prefers aztreonam-avibactam or cefiderocol. If the combination product is not stocked, infuse ceftazidime-avibactam and aztreonam together over 3 hours.'},
+  dual_ndm_oxa:{title:'NDM plus OXA-48',ambler:'Class B and class D together',badge:'Dual',warning:'Meropenem-vaborbactam, imipenem-relebactam, and tazobactam do not cover this pair.',stewardship:'Aztreonam-avibactam covers the OXA-48 and the NDM. Cefiderocol is the other preferred option in the 2026 guidance when the isolate is susceptible.'},
+  ampc:{title:'AmpC, inducible',ambler:'Class C beta-lactamase',badge:'AmpC',warning:'This applies to E. cloacae complex, K. aerogenes, C. freundii, and H. alvei. For an invasive infection do not use ceftriaxone, cefotaxime, ceftazidime, or piperacillin-tazobactam, even if the report says susceptible. AmpC can appear on treatment. Serratia, Morganella, and Providencia follow the susceptibility report.',stewardship:'Cefepime is preferred when the MIC is 8 mg/L or less and no ESBL gene has been found. In a non-severe infection that is improving with source control, finishing a ceftriaxone course started empirically can be reasonable. Keep the newer carbapenem-resistance agents for carbapenem-resistant organisms.'},
+  dtr_p_aeruginosa:{title:'Difficult Pseudomonas',ambler:'Porin loss, AmpC, or efflux',badge:'DTR',warning:'A usual carbapenem has already failed if the porin is gone. Do not raise the meropenem dose and call it treatment.',stewardship:'IDSA 2026 prefers ceftolozane-tazobactam for pneumonia. Ceftazidime-avibactam and imipenem-relebactam are the other preferred agents outside the urine. Cefiderocol is an alternative there, and a preferred option for complicated urine infection.'},
+  crab:{title:'CRAB',ambler:'Carbapenem-resistant Acinetobacter',badge:'CRAB',warning:'Polymyxin B alone is a weak regimen. Do not use it by itself when another active drug can be paired with it.',stewardship:'IDSA 2026 makes sulbactam-durlobactam plus imipenem or meropenem the priority for invasive CRAB. Other pairs are a bridge until that drug is available. Colonization does not get an antibiotic. If the isolate is resistant to sulbactam-durlobactam, use two non-sulbactam agents or add sulbactam-durlobactam to cefiderocol. An NDM or other MBL changes the plan, because durlobactam does not inhibit it.'},
+  steno:{title:'Stenotrophomonas',ambler:'Stenotrophomonas maltophilia',badge:'S. maltophilia',warning:'Do not treat colonization. A usual carbapenem does not cover this organism.',stewardship:'IDSA 2026 prefers cefiderocol alone for invasive infection. The clinical evidence for that preference is still limited. Aztreonam-avibactam, preferably with a second active agent, is the alternative.'},
+  mrsa_vre:{title:'MRSA or VRE',ambler:'mecA or vanA',badge:'Gram-positive',warning:'Do not use daptomycin for pneumonia. Surfactant in the lung inactivates it.',stewardship:'Stop vancomycin when the organism is MSSA. VRE is not treated with vancomycin.'}
+};
+function updateEmpirical(){
+  var source=$('empSource').value, icu=$('empSetting').value==='icu', allergy=$('empAllergy').checked;
+  var mrsa=$('riskMRSA').checked, pseudoRisk=$('riskPseudo').checked, esbl=$('riskESBL').checked;
+  var lung=source==='hap_vap', urine=source==='cuti', abdomen=source==='ciai', skin=source==='ssti', unknown=source==='sepsis_unknown';
+  var pseudo=pseudoRisk||lung||unknown;
+  var o={icu:icu,lung:lung,high:icu||lung};
+  var ids=[], why=[];
+  if(skin && !esbl && !pseudoRisk && !icu){ ids.push('cefazolin'); why.push('Skin infection on the ward, without Pseudomonas or ESBL risk. Cefazolin.'); }
+  else if(urine && esbl && !pseudoRisk && !icu){ ids.push('ertapenem'); why.push('ESBL urine infection, not in shock, and Pseudomonas is not ticked. A carbapenem is preferred for invasive infection. IDSA 2026 allows piperacillin-tazobactam as an alternative only for complicated urine infection that is not bacteremic. Do not use it outside the urinary tract.'); }
+  else if(urine && !esbl && !pseudoRisk && !icu){ ids.push('ceftriaxone'); why.push('Urine infection without ESBL or Pseudomonas risk, and not in shock. Ceftriaxone.'); }
+  else if(abdomen && !esbl && !pseudo && !icu){ ids.push('ceftriaxone','metronidazole'); why.push('Abdominal infection on the ward without Pseudomonas risk. Ceftriaxone plus metronidazole.'); }
+  else if(esbl && (pseudo||lung||unknown)){ ids.push('meropenem'); why.push('ESBL risk and a Pseudomonas source, or the source is not known. Meropenem. Ertapenem does not cover Pseudomonas.'); }
+  else if(esbl){ ids.push('meropenem'); why.push('ESBL risk. A carbapenem.'); }
+  else if(abdomen && (pseudoRisk||icu)){ ids.push('piptazo'); why.push(pseudoRisk?'Pseudomonas is ticked, so ceftriaxone is the wrong abdominal drug.':'ICU abdominal infection. Piperacillin-tazobactam.'); }
+  else if(skin && (pseudoRisk||icu)){ ids.push(pseudoRisk?'piptazo':'piptazo'); why.push(pseudoRisk?'Pseudomonas is ticked, so cefazolin is the wrong skin drug.':'ICU skin infection. Piperacillin-tazobactam until the source is clear.'); }
+  else {
+    ids.push('cefepime');
+    if(lung) why.push('Hospital pneumonia needs an antipseudomonal drug.');
+    else if(urine) why.push('Pseudomonas is ticked, so ceftriaxone is the wrong urine drug.');
+    else if(skin) why.push('Pseudomonas is ticked, so cefazolin is the wrong skin drug.');
+    else why.push('The source is not known. Cefepime until it is.');
+  }
+  if(band()!=='hd') why.push('Meropenem and cefepime are infused over 3 hours where feasible, as in IDSA 2026 Table 1. Cefepime starts with a 2 g loading dose.');
+  if(abdomen && ids.indexOf('metronidazole')<0 && ids.indexOf('meropenem')<0 && ids.indexOf('piptazo')<0) ids.push('metronidazole');
+  var needMrsa=mrsa || (icu && (lung||unknown||skin));
+  if(needMrsa){
+    ids.push(lung?'linezolid':'vancomycin');
+    why.push(mrsa?(lung?'MRSA risk and a lung infection. Linezolid. Daptomycin is inactivated in the lung.':'MRSA risk. Vancomycin, then the AUC.'):(lung?'ICU pneumonia. MRSA coverage until the culture is back. Linezolid.':'ICU, and the source is skin or not known. Vancomycin until the culture is back.'));
+  }
+  if(esbl && mrsa) why.push('Both risks are ticked, so the regimen keeps the carbapenem and the MRSA drug.');
+  var blocked=allergy && ids.some(function(id){ return BETA[id]; });
+  var primary, alt;
+  if(blocked && esbl){
+    primary='Severe beta-lactam allergy, and an ESBL is likely. Do not start meropenem or another beta-lactam until the allergy is reviewed.';
+    alt='A quinolone does not reliably treat ESBL. Review the allergy first.';
+  } else if(blocked){
+    var repl=urine?'ciprofloxacin':(abdomen?'ciprofloxacin':'aztreonam');
+    var kept=ids.filter(function(id){ return !BETA[id] && id!=='metronidazole'; });
+    var parts=[doseOf(repl,o)];
+    if(abdomen) parts.push(doseOf('metronidazole',o));
+    kept.forEach(function(id){ parts.push(doseOf(id,o)); });
+    primary=parts.join(' + ');
+    alt=(lung||unknown?doseOf('levofloxacin',o):doseOf('ciprofloxacin',o))+(abdomen?' + '+doseOf('metronidazole',o):'')+(needMrsa?' + '+doseOf(lung?'linezolid':'vancomycin',o):'');
+    why.push('Severe beta-lactam allergy. The beta-lactam is replaced. ESBL is not ticked.');
+  } else {
+    primary=ids.map(function(id){ return doseOf(id,o); }).join(' + ');
+    var gn=ids.filter(function(id){ return BETA[id] && id!=='metronidazole'; })[0];
+    var altId=gn==='cefepime'?'piptazo':gn==='piptazo'?'cefepime':gn==='meropenem'?(pseudo?'ceftazavi':'ertapenem'):gn==='ertapenem'?'meropenem':gn==='ceftriaxone'?'ciprofloxacin':gn==='cefazolin'?'clindamycin':null;
+    var altIds=ids.slice();
+    if(altId){ altIds=altIds.map(function(id){ return id===gn?altId:id; }); }
+    alt=altIds.map(function(id){ return doseOf(id,o); }).join(' + ');
+  }
+  $('empPrimaryRegimen').textContent=primary;
+  $('empAltRegimen').textContent=alt;
+  $('empDosageNote').textContent=renalName()+' Weight '+wt()+' kg is used only for polymyxin B.';
+  $('empRationale').textContent=why.join(' ');
+  var tags=['Gram-negative'];
+  if(pseudo) tags.push('Pseudomonas');
+  if(esbl) tags.push('ESBL');
+  if(needMrsa) tags.push('MRSA');
+  if(abdomen) tags.push('Anaerobes');
+  if(icu||ids.indexOf('meropenem')>=0||ids.indexOf('cefepime')>=0) tags.push('Extended infusion');
+  $('empCoverageBadges').innerHTML=tags.map(function(t){ return '<span class="badge">'+t+'</span>'; }).join('');
+}
+function fillDtr(){
+  var sel=$('dtrChoice'), prev=sel.value;
+  var opts=[];
+  if(stocked('ceftolozane')) opts.push(['ceftolozane','Ceftolozane-tazobactam']);
+  opts.push(['ceftazavi','Ceftazidime-avibactam']);
+  if(stocked('imirele')) opts.push(['imirele','Imipenem-relebactam']);
+  if(fideOn()) opts.push(['cefiderocol','Cefiderocol']);
+  opts.push(['none','None of these is susceptible'],['mbl','Carbapenemase found: MBL (NDM, VIM, IMP)']);
+  sel.innerHTML=opts.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join('');
+  if(opts.some(function(x){ return x[0]===prev; })) sel.value=prev;
+  else if(prev==='cefiderocol') sel.value='none';
+}
+function fillPartner(){
+  var sel=$('crabPartner'), prev=sel.value;
+  var opts=[['','Choose'],['minocycline','Minocycline'],['polymyxin','Polymyxin B']];
+  if(tigeOk()) opts.push(['tigecycline','Tigecycline']);
+  if(fideOn()) opts.push(['cefiderocol','Cefiderocol']);
+  sel.innerHTML=opts.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join('');
+  if(opts.some(function(x){ return x[0]===prev; })) sel.value=prev;
+}
+function renderDirectedSelectors(){
+  var box=$('mechanismSelector');
+  box.innerHTML=Object.keys(directedMechanisms).map(function(key){
+    var m=directedMechanisms[key];
+    return '<button type="button" class="mech'+(key===currentMechanism?' on':'')+'" id="mech-btn-'+key+'" onclick="selectMechanism(\''+key+'\')"><b>'+m.title+'</b><small>'+m.ambler+'</small></button>';
+  }).join('');
+}
+function selectMechanism(key){
+  currentMechanism=key;
+  renderDirectedSelectors();
+  var m=directedMechanisms[key];
+  $('dirMechanismTitle').textContent=m.title;
+  $('dirAmblerClass').textContent=m.ambler;
+  $('dirEnzymeBadge').textContent=m.badge;
+  $('dirWarningText').textContent=m.warning;
+  $('dirStewardship').textContent=m.stewardship;
+  $('crabBox').classList.toggle('hidden', key!=='crab');
+  $('dtrBox').classList.toggle('hidden', key!=='dtr_p_aeruginosa');
+  renderDirected();
+}
+function renderDirected(){
+  fillDtr(); fillPartner();
+  var key=currentMechanism, urine=$('dirSite').value==='urine', lung=$('dirSite').value==='lung';
+  var o={icu:icuOn(),lung:lung,high:lung||icuOn()};
+  var preferred='', note='', alts='';
+  if(key==='esbl'){
+    if($('dirSite').value==='urine'){
+      preferred='Complicated urine infection. If the isolate is susceptible: TMP-SMX, ciprofloxacin, or levofloxacin, and move to the oral drug once stable. '+doseOf('ciprofloxacin')+'. If those cannot be used: a carbapenem, '+nd(doseOf('ertapenem',o))+' (meropenem if critically ill)'+(stocked('cefepimeenme')?'; or '+nd(doseOf('cefepimeenme')):'')+'.';
+      note='ESBL complicated UTI. Preferred when susceptible: TMP-SMX, ciprofloxacin, or levofloxacin. A carbapenem is the next choice.'+(stocked('cefepimeenme')?' Cefepime-enmetazobactam is in stock and can be used.':' Cefepime-enmetazobactam is not in stock.');
+      alts='Uncomplicated cystitis, preferred oral options: one aminoglycoside dose, gepotidacin 1.5 g every 12 hours, nitrofurantoin 100 mg every 12 hours, pivmecillinam 370 mg every 8 hours, sulopenem etzadroxil-probenecid 500 mg / 500 mg every 12 hours, or TMP-SMX 160 mg of trimethoprim every 12 hours. Oral fosfomycin 3 g once is an alternative for E. coli only.';
+    } else {
+      preferred=icuOn()?doseOf('meropenem',o)+'. Meropenem or imipenem is preferred over ertapenem in the critically ill or with a low albumin.':doseOf('ertapenem',o)+'. Or '+doseOf('meropenem',o);
+      note='ESBL outside the urine. A carbapenem is the drug of choice. Move to ciprofloxacin, levofloxacin, or TMP-SMX only when the isolate is susceptible, the patient is stable, and the gut absorbs.';
+      alts=stocked('cefepimeenme')?nd(doseOf('cefepimeenme',o))+'. This is an alternative outside the urinary tract.':'Cefepime-enmetazobactam is not in stock. A carbapenem remains the drug of choice.';
+    }
+  } else if(key==='kpc'){
+    if(stocked('merovab')){
+      preferred=doseOf('merovab',o)+'.';
+      note='KPC. Meropenem-vaborbactam is in stock, so it is the drug of choice. Ceftazidime-avibactam is the next agent.';
+      alts=doseOf('ceftazavi',o)+'.'+(stocked('imirele')?' '+doseOf('imirele',o)+'.':'')+(fideOn()?' '+doseOf('cefiderocol',o)+' if susceptible.':'');
+    } else {
+      preferred=doseOf('ceftazavi',o)+'.';
+      note='Meropenem-vaborbactam is not in stock. Ceftazidime-avibactam is the drug of choice. This is the agent used for KPC in India.';
+      alts=(stocked('imirele')?doseOf('imirele',o)+'. ':'Imipenem-relebactam is not in stock. ')+(fideOn()?doseOf('cefiderocol',o)+' if susceptible. ':'Cefiderocol is not in stock. ')+(stocked('atmavi')?doseOf('atmavi')+'.':'');
+    }
+  } else if(key==='oxa48'){
+    preferred=doseOf('ceftazavi',o);
+    note='OXA-48-like. Ceftazidime-avibactam is the drug of choice. Meropenem-vaborbactam and imipenem-relebactam do not inhibit this enzyme.';
+    alts=(stocked('atmavi')?doseOf('atmavi')+'. ':'Aztreonam-avibactam is not in stock. ')+(fideOn()?doseOf('cefiderocol',o)+' if susceptible.':'Cefiderocol is not in stock, so ceftazidime-avibactam remains the choice.');
+  } else if(key==='ndm_mbl'||key==='dual_ndm_oxa'){
+    var both=key==='dual_ndm_oxa';
+    if(stocked('atmavi')){
+      preferred=doseOf('atmavi')+(fideOn()?'. Or, if susceptible: '+doseOf('cefiderocol',o)+'.':'');
+      note=both?'NDM plus OXA-48. Aztreonam-avibactam is in stock and covers both enzymes.':'NDM or another MBL. Aztreonam-avibactam is in stock, so it is the drug of choice.';
+      alts='If that product cannot be given: '+doseOf('ceftazavi',o)+' plus '+doseOf('aztreonam',o)+', infused together over 3 hours.';
+    } else if(fideOn()){
+      preferred=doseOf('cefiderocol',o)+'.';
+      note='Aztreonam-avibactam is not in stock. Cefiderocol is the drug of choice if the isolate is susceptible.';
+      alts='Also used where the product is not stocked: '+doseOf('ceftazavi',o)+' plus '+doseOf('aztreonam',o)+', infused together over 3 hours.';
+    } else {
+      preferred=doseOf('ceftazavi',o)+' plus '+doseOf('aztreonam',o)+', infused together over 3 hours.';
+      note=(both?'NDM plus OXA-48. ':'NDM or another MBL. ')+'Aztreonam-avibactam and cefiderocol are not in stock. Ceftazidime-avibactam plus aztreonam is the drug of choice. This is the regimen used for NDM in India.';
+      alts='Give both at the same time. Avibactam is given as ceftazidime-avibactam. There is no separate avibactam vial.';
+    }
+  } else if(key==='ampc'){
+    preferred='If the cefepime MIC is 8 mg/L or less and no ESBL gene has been found: '+doseOf('cefepime',o)+'. If the MIC is higher, or an ESBL is present: '+doseOf('meropenem',o)+'.';
+    note='Inducible AmpC, IDSA 2026. Cefepime is preferred when the MIC is 8 mg/L or less and there is no ESBL. Not ceftriaxone, and not piperacillin-tazobactam, for invasive infection. Ceftriaxone already running in a non-severe, improving infection with source control may be finished.';
+    alts='A carbapenem if cefepime is not appropriate. Keep ceftazidime-avibactam for carbapenem resistance.';
+  } else if(key==='dtr_p_aeruginosa'){
+    var choice=$('dtrChoice').value||(stocked('ceftolozane')?'ceftolozane':'ceftazavi');
+    if(!stocked('ceftolozane') && choice==='ceftolozane') choice='ceftazavi';
+    if(choice==='mbl'){
+      preferred=fideOn()?doseOf('cefiderocol',o):'Cefiderocol is not in stock. Ceftazidime-avibactam plus aztreonam is the regimen used for an MBL in Enterobacterales. It is not an established choice for Pseudomonas. Confirm the report and call infectious diseases.';
+      note='MBL-producing Pseudomonas. Cefiderocol is the preferred drug when it is in stock. Ceftolozane-tazobactam, ceftazidime-avibactam, and imipenem-relebactam do not inhibit an MBL.';
+    } else if(choice==='none'||(choice==='cefiderocol'&&!fideOn())){
+      preferred=rescue(urine);
+      note=urine?'None of the newer agents is active, and this is urine. Colistin.':'None of the newer agents is active. Polymyxin B. Not for urine.';
+    } else if(choice==='cefiderocol'){
+      preferred=doseOf('cefiderocol',o);
+      note='Cefiderocol is in stock and the report says susceptible.';
+    } else if(choice==='ceftazavi' && !stocked('ceftolozane')){
+      preferred=doseOf('ceftazavi',o);
+      note='Ceftolozane-tazobactam is not in stock. Ceftazidime-avibactam is the drug of choice if the isolate is susceptible.';
+    } else {
+      preferred=doseOf(choice,o);
+      note=lung?'Pneumonia. Ceftolozane-tazobactam is preferred, at the 3 g dose.':'Outside the lung, use a susceptible newer agent. Ceftolozane-tazobactam is 1.5 g when this is not pneumonia.';
+    }
+    alts=choice==='mbl'?'Repeat susceptibility testing if the patient relapses on treatment.':fideOn() && choice!=='cefiderocol' ? 'Cefiderocol, if susceptible: '+doseOf('cefiderocol',o) : 'Cefiderocol is not in stock.';
+  } else if(key==='crab'){
+    var role=$('crabRole').value, mbl=$('crabMbl').value==='yes', partner=$('crabPartner').value;
+    if(role==='colon'){
+      preferred='No antibiotic.';
+      note='CRAB colonization. Do not treat it.';
+      alts='None.';
+    } else if(role!=='invasive'){
+      preferred='Say whether this is colonization or an invasive infection.';
+      note='';
+      alts='';
+    } else if(mbl){
+      note='NDM or another MBL in CRAB. Durlobactam does not inhibit a metallo-beta-lactamase. Choose by the report. Never use polymyxin B alone.';
+      preferred=(fideOn()?doseOf('cefiderocol',o)+' if susceptible. Otherwise ':'Cefiderocol is not in stock. ')+'The drugs of choice are two active agents from minocycline, polymyxin B'+(tigeOk()?', and tigecycline':'')+'.';
+      alts=doseOf('minocycline',o)+'. '+rescue(urine)+(tigeOk()?'. '+doseOf('tigecycline',o):'')+'.';
+    } else if(stocked('sulbactam')){
+      preferred=doseOf('sulbactam',o)+' plus '+doseOf('meropenem',{icu:true,lung:true,high:true})+'.';
+      note='Sulbactam-durlobactam is in stock. Give it with imipenem or meropenem. That is the drug of choice for invasive CRAB.';
+      alts='High-dose ampicillin-sulbactam plus a second agent is only a bridge if sulbactam-durlobactam cannot be given.';
+    } else {
+      note='Sulbactam-durlobactam is not in stock. High-dose ampicillin-sulbactam plus one susceptible partner is the drug of choice used in India.';
+      if(!fideOn() && partner==='cefiderocol') partner='';
+      if(partner==='tigecycline' && !tigeOk()){ preferred=doseOf('ampsulba',o)+'. Tigecycline does not fit this site.'; alts='Add minocycline, or '+rescue(urine); }
+      else if(partner==='polymyxin'){ preferred=doseOf('ampsulba',o)+' plus '+rescue(urine); alts=''; }
+      else if(partner){ preferred=doseOf('ampsulba',o)+' plus '+doseOf(partner,o); alts=''; }
+      else { preferred=doseOf('ampsulba',o)+' plus minocycline or polymyxin B.'; alts=fideOn()?'Cefiderocol can be the partner if the isolate is susceptible.':'Cefiderocol is not in stock.'; }
+    }
+  } else if(key==='steno'){
+    if(fideOn()){
+      preferred=doseOf('cefiderocol',o);
+      note='Invasive Stenotrophomonas. Cefiderocol is in stock, so it is the drug of choice. This is not treatment of colonization.';
+      alts='If it cannot be used: TMP-SMX, minocycline, or levofloxacin, chosen by the report.';
+    } else {
+      preferred='TMP-SMX, minocycline, or levofloxacin, chosen by the report.';
+      note='Cefiderocol is not in stock. Trimethoprim-sulfamethoxazole, minocycline, or levofloxacin is the drug of choice for invasive Stenotrophomonas in India. Do not treat colonization.';
+      alts=nd(doseOf('minocycline',o))+'. TMP-SMX 8 to 15 mg/kg/day of the trimethoprim component, divided every 8 to 12 hours. Levofloxacin 750 mg every 24 hours if the isolate is susceptible.';
+    }
+  } else if(key==='mrsa_vre'){
+    preferred=lung?('MRSA in the lung: '+doseOf('linezolid')):('MRSA: '+doseOf('vancomycin')+'. If the lung or the marrow makes that a poor fit: '+doseOf('linezolid'));
+    note=lung?'Daptomycin is not used in the lung.':'Vancomycin is dosed by the AUC, not a fixed trough.';
+    alts=lung?('VRE in the lung: '+doseOf('linezolid')+'. Not vancomycin, and not daptomycin.'):('VRE: '+doseOf('daptomycin')+'. Not vancomycin.');
+  }
+  $('dirPreferredDrug').textContent=preferred;
+  $('dirPreferredNote').textContent=note;
+  $('dirAltDrugs').textContent=alts;
+}
+var spectrumMatrixData=[
+  {id:'kpc',name:'KPC',category:'carbapenemase',cza:'active',mev:'active',ir:'active',ct:'resistant',suldur:'resistant',fdc:'active',atmavi:'active'},
+  {id:'oxa48',name:'OXA-48-like',category:'carbapenemase',cza:'active',mev:'resistant',ir:'resistant',ct:'resistant',suldur:'resistant',fdc:'active',atmavi:'active'},
+  {id:'ndm',name:'NDM / MBL',category:'carbapenemase',cza:'resistant',mev:'resistant',ir:'resistant',ct:'resistant',suldur:'resistant',fdc:'active',atmavi:'active'},
+  {id:'dual',name:'NDM plus OXA-48',category:'carbapenemase',cza:'resistant',mev:'resistant',ir:'resistant',ct:'resistant',suldur:'resistant',fdc:'active',atmavi:'active'},
+  {id:'esbl',name:'ESBL',category:'other',cza:'active',mev:'active',ir:'active',ct:'active',suldur:'resistant',fdc:'active',atmavi:'active'},
+  {id:'ampc',name:'AmpC',category:'other',cza:'active',mev:'active',ir:'active',ct:'variable',suldur:'resistant',fdc:'active',atmavi:'active'},
+  {id:'dtr_p',name:'Difficult Pseudomonas',category:'other',cza:'active',mev:'variable',ir:'active',ct:'active',suldur:'resistant',fdc:'variable',atmavi:'variable'},
+  {id:'crab',name:'CRAB',category:'other',cza:'resistant',mev:'resistant',ir:'resistant',ct:'resistant',suldur:'active',fdc:'active',atmavi:'resistant'},
+  {id:'steno',name:'Stenotrophomonas',category:'other',cza:'resistant',mev:'resistant',ir:'resistant',ct:'resistant',suldur:'resistant',fdc:'active',atmavi:'active'}
+];
+function shownStatus(row,key){
+  var map={mev:'merovab',ir:'imirele',ct:'ceftolozane',suldur:'sulbactam',fdc:'cefiderocol',atmavi:'atmavi'};
+  if(map[key] && !stocked(map[key])) return 'unstocked';
+  return row[key];
+}
+function renderMatrix(){
+  var keys=['cza','mev','ir','ct','suldur','fdc','atmavi'];
+  var names={cza:'CZA',mev:'MEV',ir:'I-R',ct:'C/T',suldur:'SUL-DUR',fdc:'FDC',atmavi:'ATM-AVI'};
+  $('matrixTableBody').innerHTML=spectrumMatrixData.filter(function(row){ return currentFilter==='all'||row.category==='carbapenemase'; }).map(function(row){
+    return '<tr><td><button class="ghost" onclick="showMatrixDetail(\''+row.id+'\')">'+row.name+'</button></td>'+keys.map(function(k){
+      var st=shownStatus(row,k), label=st==='active'?'Active':st==='variable'?'Variable':st==='unstocked'?'Not stocked':'Inactive';
+      return '<td><button class="cell '+st+'" onclick="showCellDetail(\''+names[k]+'\',\''+row.name+'\',\''+st+'\')">'+label+'</button></td>';
+    }).join('')+'</tr>';
+  }).join('');
+}
+function filterMatrix(type){
+  currentFilter=type;
+  $('btn-filter-all').classList.toggle('active', type==='all');
+  $('btn-filter-carbapenemase').classList.toggle('active', type==='carbapenemase');
+  renderMatrix();
+}
+function explain(drug,bug,status){
+  if(status==='unstocked') return 'Cefiderocol may be active, but it is not in stock. Do not choose it.';
+  if(drug==='MEV'&&bug.indexOf('OXA-48')>=0) return 'Vaborbactam inhibits KPC. It does not inhibit OXA-48. Meropenem is hydrolyzed.';
+  if(drug==='CZA'&&bug.indexOf('OXA-48')>=0) return 'Avibactam inhibits OXA-48. Ceftazidime-avibactam is the serine-enzyme drug.';
+  if(drug==='ATM-AVI'&&bug.indexOf('NDM')>=0) return 'The MBL does not hydrolyze aztreonam. Avibactam protects aztreonam from the ESBL or AmpC that is usually there too. The product is aztreonam-avibactam. Ceftazidime-avibactam plus aztreonam is the alternative when that product is not stocked.';
+  if(drug==='FDC'&&bug.indexOf('Stenotrophomonas')>=0) return 'IDSA 2026 prefers cefiderocol alone for invasive Stenotrophomonas. The clinical evidence is still limited. Do not treat colonization.';
+  if(drug==='ATM-AVI'&&bug.indexOf('Stenotrophomonas')>=0) return 'An alternative for invasive Stenotrophomonas, preferably with a second active agent. Not the preferred drug.';
+  if(drug==='SUL-DUR'&&bug.indexOf('CRAB')>=0) return 'Durlobactam inhibits the Acinetobacter carbapenemases and lets sulbactam bind its target. Give meropenem with it. It does not inhibit an MBL, so an NDM-producing CRAB needs another plan.';
+  if(drug==='CZA'&&bug.indexOf('NDM')>=0) return 'Avibactam does not inhibit an MBL. Ceftazidime-avibactam alone fails.';
+  return drug+' is '+status+' against '+bug+'. Confirm the report before you treat.';
+}
+function showCellDetail(drug,bug,status){
+  $('modalContent').innerHTML='<h2 style="text-transform:none;letter-spacing:0;color:var(--ink)">'+drug+' and '+bug+'</h2><p class="note">'+explain(drug,bug,status)+'</p>';
+  $('detailModal').classList.remove('hidden');
+}
+function showMatrixDetail(id){
+  var row=spectrumMatrixData.filter(function(r){ return r.id===id; })[0];
+  var keys=['cza','mev','ir','ct','suldur','fdc','atmavi'];
+  $('modalContent').innerHTML='<h2 style="text-transform:none;letter-spacing:0;color:var(--ink)">'+row.name+'</h2><p class="note">'+keys.map(function(k){ return k.toUpperCase()+': '+shownStatus(row,k); }).join('. ')+'.</p>';
+  $('detailModal').classList.remove('hidden');
+}
+function closeModal(){ $('detailModal').classList.add('hidden'); }
+function pkSpec(){
+  var id=$('pkDrug').value, b=band(), icu=icuOn(), kg=wt();
+  var base={
+    meropenem:{name:'Meropenem',mg:icu||b==='arc'?2000:1000,every:8,vd:0.25*kg,th:1,fu:0.98,index:'ft'},
+    imipenem:{name:'Imipenem',mg:500,every:6,vd:0.23*kg,th:1,fu:0.8,index:'ft'},
+    cefepime:{name:'Cefepime',mg:2000,every:8,vd:0.25*kg,th:2,fu:0.8,index:'ft'},
+    ceftazidime:{name:'Ceftazidime',mg:2000,every:8,vd:0.23*kg,th:1.8,fu:0.9,index:'ft'},
+    ceftriaxone:{name:'Ceftriaxone',mg:2000,every:icu?12:24,vd:0.13*kg,th:8,fu:0.1,index:'ft'},
+    cefazolin:{name:'Cefazolin',mg:2000,every:8,vd:0.12*kg,th:2,fu:0.2,index:'ft'},
+    piptazo:{name:'Piperacillin',mg:4000,every:6,vd:0.2*kg,th:1,fu:0.8,index:'ft'},
+    aztreonam:{name:'Aztreonam',mg:2000,every:8,vd:0.18*kg,th:1.7,fu:0.7,index:'ft'},
+    cefiderocol:{name:'Cefiderocol',mg:2000,every:8,vd:0.26*kg,th:2.5,fu:0.5,index:'ft'},
+    ertapenem:{name:'Ertapenem',mg:1000,every:24,vd:0.12*kg,th:4,fu:0.1,index:'ft'},
+    ampicillin:{name:'Ampicillin',mg:2000,every:6,vd:0.28*kg,th:1.1,fu:0.8,index:'ft'},
+    vancomycin:{name:'Vancomycin',mg:Math.round(15*kg),every:12,vd:0.7*kg,th:7,fu:0.5,index:'auc',target:400},
+    teicoplanin:{name:'Teicoplanin',mg:400,every:24,vd:0.9*kg,th:50,fu:0.1,index:'auc',target:750},
+    linezolid:{name:'Linezolid',mg:600,every:12,vd:0.6*kg,th:5,fu:0.7,index:'auc',target:160},
+    daptomycin:{name:'Daptomycin',mg:Math.round((icu?10:8)*kg),every:24,vd:0.1*kg,th:8,fu:0.1,index:'auc',target:600},
+    ciprofloxacin:{name:'Ciprofloxacin',mg:400,every:8,vd:2.2*kg,th:4,fu:0.7,index:'cmax',target:8},
+    levofloxacin:{name:'Levofloxacin',mg:750,every:24,vd:1.1*kg,th:7,fu:0.7,index:'auc',target:80},
+    amikacin:{name:'Amikacin',mg:Math.round(15*kg),every:24,vd:0.3*kg,th:2.5,fu:1,index:'cmax',target:8},
+    gentamicin:{name:'Gentamicin',mg:Math.round(5*kg),every:24,vd:0.3*kg,th:2.5,fu:1,index:'cmax',target:8},
+    polymyxin:{name:'Polymyxin B',mg:Math.round(1.5*kg),every:12,vd:0.35*kg,th:9,fu:0.42,index:'auc',target:50},
+    tigecycline:{name:'Tigecycline',mg:50,every:12,vd:7*kg,th:27,fu:0.2,index:'auc',target:6},
+    metronidazole:{name:'Metronidazole',mg:500,every:8,vd:0.74*kg,th:8,fu:0.8,index:'auc',target:70}
+  };
+  var s=base[id]||base.meropenem;
+  var renal={
+    meropenem:{moderate:{every:12,thMul:1.8},severe:{mg:500,every:12,thMul:3.2},hd:{mg:500,every:24,thMul:5},crrt:{thMul:1.25},arc:{thMul:0.55}},
+    imipenem:{moderate:{every:8,thMul:1.6},severe:{mg:250,every:12,thMul:3},hd:{mg:250,every:12,thMul:4},crrt:{every:8,thMul:1.2},arc:{thMul:0.6}},
+    cefepime:{moderate:{every:12,thMul:1.8},severe:{mg:1000,every:12,thMul:3},hd:{mg:1000,every:24,thMul:5},crrt:{thMul:1.3},arc:{every:6,thMul:0.55}},
+    ceftazidime:{moderate:{every:12,thMul:1.6},severe:{mg:1000,every:12,thMul:2.4},hd:{mg:1000,every:24,thMul:3.5},crrt:{thMul:1.3},arc:{thMul:0.6}},
+    ceftriaxone:{hd:{thMul:1.25},arc:{thMul:0.9}},
+    cefazolin:{moderate:{every:12,thMul:1.5},severe:{mg:1000,every:24,thMul:3},hd:{every:24,thMul:4},crrt:{every:12,thMul:1.2},arc:{thMul:0.7}},
+    piptazo:{moderate:{mg:3000,thMul:1.6},severe:{mg:2000,thMul:2.6},hd:{mg:2000,every:8,thMul:4},crrt:{every:8,thMul:1.2},arc:{thMul:0.6}},
+    aztreonam:{moderate:{mg:1000,thMul:1.6},severe:{mg:1000,every:12,thMul:2.4},hd:{mg:1000,every:12,thMul:3},crrt:{thMul:1.3},arc:{every:6,thMul:0.6}},
+    cefiderocol:{moderate:{mg:1500,thMul:1.4},severe:{mg:1000,thMul:2},hd:{mg:750,every:12,thMul:3},crrt:{thMul:1.4},arc:{every:6,thMul:0.7}},
+    ertapenem:{moderate:{thMul:1.4},severe:{mg:500,thMul:2},hd:{mg:500,thMul:3},crrt:{thMul:1.2},arc:{thMul:0.85}},
+    ampicillin:{moderate:{every:8,thMul:1.6},severe:{every:12,thMul:2.5},hd:{every:12,thMul:3},crrt:{every:8,thMul:1.3},arc:{thMul:0.6}},
+    vancomycin:{moderate:{every:24,thMul:2},severe:{every:24,thMul:3.5},hd:{every:48,thMul:4},crrt:{every:24,thMul:1.7},arc:{every:8,thMul:0.55}},
+    linezolid:{severe:{thMul:1.2},hd:{thMul:1.2},crrt:{thMul:1}},
+    daptomycin:{severe:{every:48,thMul:2},hd:{every:48,thMul:2.5},crrt:{thMul:1.3}},
+    ciprofloxacin:{moderate:{every:12,thMul:1.5},severe:{every:24,thMul:2.5},hd:{every:24,thMul:3},crrt:{every:12,thMul:1.3},arc:{thMul:0.7}},
+    levofloxacin:{moderate:{every:48,thMul:1.8},severe:{every:48,thMul:2.5},hd:{every:48,thMul:3},crrt:{thMul:1.2},arc:{thMul:0.7}},
+    amikacin:{moderate:{every:36,thMul:1.6},severe:{every:48,thMul:3},hd:{every:48,thMul:6},crrt:{thMul:1.2},arc:{thMul:0.55}},
+    gentamicin:{moderate:{every:36,thMul:1.6},severe:{every:48,thMul:3},hd:{every:48,thMul:6},crrt:{thMul:1.2},arc:{thMul:0.55}},
+    teicoplanin:{moderate:{thMul:1.3},severe:{every:48,thMul:1.5},hd:{every:72,thMul:1.2},crrt:{thMul:1.1}},
+    polymyxin:{},
+    tigecycline:{severe:{thMul:1.1}},
+    metronidazole:{}
+  };
+  var rule=(renal[id]||{})[b];
+  if(rule){
+    if(rule.mg!=null) s.mg=rule.mg;
+    if(rule.every!=null) s.every=rule.every;
+    if(rule.thMul) s.th*=rule.thMul;
+  }
+  if(id==='vancomycin') s.mg=Math.round(15*kg);
+  if(id==='amikacin') s.mg=Math.min(1500, Math.round(15*kg));
+  if(id==='gentamicin') s.mg=Math.min(500, Math.round(5*kg));
+  if(id==='polymyxin') s.mg=Math.round(1.5*kg);
+  if(id==='daptomycin' && b!=='severe' && b!=='hd') s.mg=Math.round((icu?10:8)*kg);
+  s.inf=$('pkInfusion').value==='bolus'?0.5:$('pkInfusion').value==='continuous'?s.every:Math.min(3, Math.max(0.5, s.every-0.25));
+  s.mode=$('pkInfusion').value;
+  s.id=id;
+  return s;
+}
+function drawPKPDGraph(){
+  var canvas=$('pkpdCanvas'); if(!canvas) return;
+  var ctx=canvas.getContext('2d');
+  var css=getComputedStyle(document.documentElement);
+  var w=canvas.width, h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  var s=pkSpec(), mic=parseFloat($('pkMIC').value)||4, ke=Math.LN2/s.th, c=0, dt=0.05, pts=[], above=0, n=0, peak=1, auc=0;
+  for(var t=0;t<=24;t+=dt){
+    var cycle=t%s.every, R=0;
+    if(s.mode==='continuous') R=(s.mg*s.fu)/s.every;
+    else if(cycle<s.inf) R=(s.mg*s.fu)/s.inf;
+    c=Math.max(0, c+((R/s.vd)-ke*c)*dt);
+    if(c>peak) peak=c;
+    if(c>=mic) above++;
+    auc+=c*dt;
+    n++;
+    pts.push(c);
+  }
+  var max=Math.max(peak*1.15, mic*1.4, 8);
+  ctx.strokeStyle=css.getPropertyValue('--line')||'#334155';
+  ctx.strokeRect(0,0,w,h);
+  var ymic=h-(mic/max)*h;
+  ctx.strokeStyle=css.getPropertyValue('--bad')||'#fca5a5';
+  ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(0,ymic); ctx.lineTo(w,ymic); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=css.getPropertyValue('--muted')||'#93a4bd';
+  ctx.font='12px sans-serif';
+  ctx.fillText('MIC '+mic+' mg/L', 8, Math.max(14, ymic-6));
+  ctx.strokeStyle=css.getPropertyValue('--teal')||'#5eead4';
+  ctx.lineWidth=2; ctx.beginPath();
+  pts.forEach(function(v,i){ var x=i/(pts.length-1)*w, y=h-(v/max)*h; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
+  ctx.stroke();
+  var pct=Math.round(above/n*100), goal=icuOn()?100:70, ratio=peak/Math.max(mic,0.1);
+  var indexName=document.querySelector('#view-pkpd .kicker');
+  if(s.index==='auc'){
+    if(indexName) indexName.textContent='AUC over 24 h';
+    $('timeAboveMICVal').textContent=Math.round(auc)+'';
+    $('targetGoalStatus').textContent=(auc>=s.target?'The sketch clears ':'The sketch is short of ')+'a teaching AUC of '+s.target+' mg·h/L. This is not a measured level.';
+  }else if(s.index==='cmax'){
+    if(indexName) indexName.textContent='Peak / MIC';
+    $('timeAboveMICVal').textContent=ratio.toFixed(1);
+    $('targetGoalStatus').textContent=(ratio>=s.target?'The sketch clears ':'The sketch is short of ')+'a teaching peak of '+s.target+' times the MIC.';
+  }else{
+    if(indexName) indexName.textContent='Time above MIC';
+    $('timeAboveMICVal').textContent=pct+'%';
+    $('targetGoalStatus').textContent=(pct>=goal?'The sketch clears ':'The sketch is short of ')+'the teaching target of '+goal+'%. '+(icuOn()?'Shock uses 100% of the interval.':'The ward target used here is 70%.');
+  }
+  $('pkDrugLabel').textContent=s.name+' '+s.mg+' mg every '+s.every+' h';
+  var extra=s.id==='daptomycin'?' Daptomycin is not a pneumonia drug.':s.id==='vancomycin'?' Vancomycin is judged by the AUC, not by time above the MIC.':s.id==='amikacin'||s.id==='gentamicin'?' Judge the peak. Do not give the next dose on a clock if the level is still high.':s.id==='teicoplanin'?' The sketch is the maintenance dose. A load of 12 mg/kg every 12 hours for three doses comes first. Judge a trough, often 15 to 30 mg/L.':s.id==='polymyxin'?' Load 2.5 mg/kg first. The kidney does not clear polymyxin B, so the interval stays. This is not colistin.':s.id==='tigecycline'?' Load 100 mg. Blood levels stay low. Not a urinary drug.':s.id==='metronidazole'?' The liver clears it. A usual renal cut is not required.':s.id==='ertapenem'?' Ertapenem is a poor drug on CRRT. Use meropenem.':s.index==='cmax'?' A longer infusion is not the usual plan for this drug.':' A longer infusion raises time above the MIC.';
+  $('pkpdPearl').textContent='Teaching sketch, not a measured blood level. '+renalName()+extra+' It does not prove the patient is treated. Volume of distribution is estimated from '+wt()+' kg.';
+}
+function switchTab(tabId){
+  currentTab=tabId;
+  document.querySelectorAll('.tab-view').forEach(function(el){ el.classList.add('hidden'); });
+  document.querySelectorAll('header .tab-btn').forEach(function(el){ el.classList.remove('active'); });
+  $('view-'+tabId).classList.remove('hidden');
+  var btn=$('tab-'+tabId); if(btn) btn.classList.add('active');
+  if(tabId==='pkpd') setTimeout(drawPKPDGraph, 30);
+  if(tabId==='directed') renderDirected();
+  if(tabId==='matrix') renderMatrix();
+}
+function toggleTheme(){
+  document.documentElement.classList.toggle('light');
+  $('themeIcon').textContent=document.documentElement.classList.contains('light')?'Dark':'Light';
+  if(currentTab==='pkpd') drawPKPDGraph();
+}
+function refreshAll(){ updateEmpirical(); renderDirected(); renderMatrix(); if(currentTab==='pkpd') drawPKPDGraph(); }
+function loadScenarioPreset(key){
+  if(!key) return;
+  if(key==='crab') $('crabRole').value='invasive';
+  switchTab('directed');
+  selectMechanism(key);
+}
+renderDirectedSelectors();
+selectMechanism('oxa48');
+updateEmpirical();
+renderMatrix();
+</script>
+<script src="bed-bridge.js?v=20261029a"></script>
+</body>
+</html>

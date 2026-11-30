@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1f3a">
+<title>Subarachnoid Hemorrhage Interactive Simulator</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  background:#f4f7fb;
+  color:#17233c;
+}
+
+.app{
+  max-width:900px;
+  margin:auto;
+}
+
+.hero{
+  padding:28px 20px;
+  color:white;
+  background:linear-gradient(135deg,#0b1f3a,#174d8c,#8d1e35);
+}
+
+.hero h1{
+  margin:0 0 10px;
+  font-size:30px;
+  line-height:1.15;
+}
+
+.hero p{
+  margin:0;
+  font-size:15px;
+  line-height:1.55;
+  opacity:.95;
+}
+
+.tabs{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding:12px;
+  background:white;
+  position:sticky;
+  top:0;
+  z-index:5;
+  border-bottom:1px solid #dbe2ec;
+}
+
+.tabs button{
+  border:1px solid #ccd6e4;
+  background:white;
+  color:#7a2034;
+  border-radius:12px;
+  padding:12px 16px;
+  font-weight:700;
+  white-space:nowrap;
+}
+
+.tabs button.active{
+  background:#0b1f3a;
+  color:white;
+}
+
+.panel{
+  display:none;
+  padding:18px;
+}
+
+.panel.active{
+  display:block;
+}
+
+.card{
+  background:white;
+  border:1px solid #d9e1eb;
+  border-radius:18px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 3px 12px rgba(20,40,70,.06);
+}
+
+.card h2{
+  margin:0 0 14px;
+  font-size:22px;
+}
+
+.card h3{
+  margin:18px 0 8px;
+}
+
+label{
+  display:block;
+  font-weight:700;
+  color:#68758a;
+  margin:14px 0 7px;
+}
+
+input,select{
+  width:100%;
+  padding:14px;
+  border:1px solid #cbd6e3;
+  border-radius:12px;
+  font-size:17px;
+  background:white;
+}
+
+.check{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:13px;
+  border:1px solid #d8e0ea;
+  border-radius:12px;
+  margin:9px 0;
+  font-weight:600;
+}
+
+.check input{
+  width:22px;
+  height:22px;
+  margin-top:1px;
+}
+
+.primary{
+  width:100%;
+  border:0;
+  border-radius:13px;
+  padding:16px;
+  background:#0b1f3a;
+  color:white;
+  font-size:17px;
+  font-weight:800;
+  margin-top:16px;
+}
+
+.secondary{
+  width:100%;
+  border:0;
+  border-radius:13px;
+  padding:14px;
+  background:#e9eef6;
+  color:#174d8c;
+  font-weight:800;
+  margin-top:9px;
+}
+
+.result{
+  margin-top:16px;
+  padding:16px;
+  border-left:5px solid #1769aa;
+  background:#f0f6ff;
+  border-radius:12px;
+  line-height:1.55;
+}
+
+.warning{
+  padding:14px;
+  border-left:5px solid #d38b00;
+  background:#fff8df;
+  border-radius:10px;
+  margin:12px 0;
+}
+
+.danger{
+  padding:14px;
+  border-left:5px solid #a31d35;
+  background:#fff0f2;
+  border-radius:10px;
+  margin:12px 0;
+}
+
+.good{
+  padding:14px;
+  border-left:5px solid #18794e;
+  background:#effaf4;
+  border-radius:10px;
+  margin:12px 0;
+}
+
+.metric{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.metric div{
+  padding:13px;
+  background:#f6f8fb;
+  border-radius:12px;
+}
+
+.metric b{
+  display:block;
+  font-size:20px;
+  margin-top:4px;
+}
+
+.footer{
+  text-align:center;
+  padding:24px 18px 40px;
+  color:#6c788c;
+  font-size:13px;
+  line-height:1.6;
+}
+
+.small{
+  font-size:13px;
+  color:#6c788c;
+  line-height:1.5;
+}
+
+@media(max-width:600px){
+  .hero h1{font-size:26px}
+  .panel{padding:12px}
+  .metric{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header class="hero">
+  <h1>Subarachnoid Hemorrhage<br>Interactive Simulator</h1>
+  <p>
+    Acute aneurysmal SAH assessment, grading, blood-pressure strategy,
+    aneurysm treatment, nimodipine, DCI/vasospasm, hydrocephalus,
+    seizures and neurocritical-care escalation.
+  </p>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="showTab('clinical',this)">Clinical</button>
+  <button onclick="showTab('grading',this)">Grading</button>
+  <button onclick="showTab('diagnosis',this)">Diagnosis</button>
+  <button onclick="showTab('bp',this)">BP</button>
+  <button onclick="showTab('aneurysm',this)">Aneurysm</button>
+  <button onclick="showTab('dci',this)">DCI</button>
+  <button onclick="showTab('icu',this)">ICU</button>
+</nav>
+
+<!-- CLINICAL -->
+<section id="clinical" class="panel active">
+
+<div class="card">
+<h2>1. Clinical Entry</h2>
+
+<div class="warning">
+<b>Educational decision-support tool.</b>
+This simulator is designed for teaching and rapid bedside revision.
+It does not replace specialist neurocritical-care, neurosurgical,
+neurointerventional or local protocol decisions.
+</div>
+
+<label>Age (years)</label>
+<input id="age" type="number" value="55">
+
+<label>GCS</label>
+<input id="gcs" type="number" min="3" max="15" value="14">
+
+<label>SBP (mmHg)</label>
+<input id="sbp" type="number" value="170">
+
+<label>Time from symptom onset (hours)</label>
+<input id="onset" type="number" value="4">
+
+<label>Hydrocephalus</label>
+<select id="hydroState">
+<option value="">Not assessed</option>
+<option value="no">No</option>
+<option value="yes">Yes — consciousness stable</option>
+<option value="worse">Yes — consciousness falling</option>
+</select>
+
+<div class="check">
+<input id="thunder" type="checkbox" checked>
+<div>Thunderclap / sudden severe headache</div>
+</div>
+
+<div class="check">
+<input id="meningism" type="checkbox" checked>
+<div>Meningeal irritation / neck stiffness</div>
+</div>
+
+<div class="check">
+<input id="deficit" type="checkbox">
+<div>Focal neurological deficit</div>
+</div>
+
+<div class="check">
+<input id="seizure" type="checkbox">
+<div>Seizure at presentation</div>
+</div>
+
+<button class="primary" onclick="runClinical()">RUN / UPDATE</button>
+
+<div id="clinicalResult"></div>
+</div>
+
+</section>
+
+<!-- GRADING -->
+<section id="grading" class="panel">
+
+<div class="card">
+<h2>2. Clinical Grading</h2>
+<p class="small">GCS is taken from the clinical tab. Change it there.</p>
+
+<label>Motor deficit (hemiparesis, hemiplegia, or aphasia)</label>
+<select id="gradeDeficit">
+<option value="no">No</option>
+<option value="yes">Yes</option>
+</select>
+
+<label>Modified Fisher (Frontera 2006)</label>
+<select id="fisher">
+<option value="">Not entered</option>
+<option value="0">0 — no SAH and no IVH</option>
+<option value="1">1 — thin SAH, no IVH</option>
+<option value="2">2 — thin SAH, with any IVH</option>
+<option value="3">3 — thick SAH, no IVH</option>
+<option value="4">4 — thick SAH, with any IVH</option>
+</select>
+<p class="small">Thick means blood filling a cistern or fissure. Some calculators instead call thick anything of 1 mm or more. Those are not the same measurement. Any intraventricular blood counts.</p>
+
+<label>Original Fisher (1980), only if the report uses that numbering</label>
+<select id="fisherOld">
+<option value="">Not used</option>
+<option value="1">1 — no blood seen</option>
+<option value="2">2 — thin SAH, under 1 mm</option>
+<option value="3">3 — thick SAH, 1 mm or more, or a localized clot</option>
+<option value="4">4 — intracerebral or intraventricular clot, with little or no SAH</option>
+</select>
+
+<label>Hunt–Hess: consciousness</label>
+<select id="hhMind">
+<option value="alert">Alert</option>
+<option value="drowsy">Drowsy, lethargic, or confused</option>
+<option value="stupor">Stupor</option>
+<option value="coma">Coma</option>
+</select>
+
+<label>Hunt–Hess: headache and neck stiffness</label>
+<select id="hhHead">
+<option value="mild">None or mild</option>
+<option value="severe">Moderate or severe</option>
+</select>
+
+<label>Hunt–Hess: cranial-nerve palsy</label>
+<select id="hhCn">
+<option value="no">No</option>
+<option value="yes">Yes</option>
+</select>
+
+<label>Hunt–Hess: weakness</label>
+<select id="hhWeak">
+<option value="none">None</option>
+<option value="mild">Mild focal deficit</option>
+<option value="severe">Moderate or severe hemiparesis, or decerebrate</option>
+</select>
+
+<label>Serious systemic disease</label>
+<select id="hhSick">
+<option value="no">No</option>
+<option value="yes">Yes — hypertension, diabetes, severe atherosclerosis, or severe lung disease</option>
+</select>
+
+<button class="primary" onclick="runGrading()">CALCULATE CLINICAL GRADE</button>
+
+<div id="gradingResult"></div>
+</div>
+
+<div class="card">
+<h2>WFNS scale</h2>
+<p class="small">World Federation of Neurosurgical Societies grade. It uses the Glasgow Coma Scale plus a motor deficit. It is not the Hunt–Hess scale.</p>
+<div class="metric">
+<div>I<b>GCS 15, no motor deficit</b></div>
+<div>II<b>GCS 13–14, no motor deficit</b></div>
+<div>III<b>GCS 13–14, with a motor deficit</b></div>
+<div>IV<b>GCS 7–12, deficit or not</b></div>
+<div>V<b>GCS 3–6, deficit or not</b></div>
+</div>
+<p class="small">A motor deficit means hemiparesis, hemiplegia, or aphasia. An isolated cranial-nerve palsy, such as a third-nerve palsy, does not raise the grade. GCS uses the best limb, so a patient can be GCS 15 and still have weakness on the other side. That combination is not in the original table. Do not force it into grade I.</p>
+</div>
+
+<div class="card">
+<h2>Hunt–Hess scale</h2>
+<p class="small">This is a clinical description. It does not use the GCS. Report the worst feature.</p>
+<div class="metric">
+<div>I<b>Alert. Mild headache or none. No deficit.</b></div>
+<div>II<b>Severe headache or a cranial-nerve palsy. Alert.</b></div>
+<div>III<b>Drowsy or confused, or a mild focal deficit.</b></div>
+<div>IV<b>Stupor, or moderate to severe hemiparesis.</b></div>
+<div>V<b>Coma, decerebrate, or moribund.</b></div>
+</div>
+<p class="small">The 1968 description moves the patient one grade worse for serious systemic disease. Say the clinical grade first, then the adjustment. A third-nerve palsy makes this grade II, not WFNS III.</p>
+</div>
+
+</section>
+
+<!-- DIAGNOSIS -->
+<section id="diagnosis" class="panel">
+
+<div class="card">
+<h2>3. Diagnostic Pathway</h2>
+
+<label>Noncontrast CT result</label>
+<select id="ctResult">
+<option value="positive">Blood compatible with SAH</option>
+<option value="negative">No SAH identified</option>
+<option value="equivocal">Equivocal / uncertain</option>
+</select>
+
+<label>Clinical suspicion</label>
+<select id="suspicion">
+<option value="high">High</option>
+<option value="moderate">Moderate</option>
+<option value="low">Low</option>
+</select>
+<p class="small">Hours from onset and GCS are taken from the clinical tab.</p>
+
+<div class="check">
+<input id="cta" type="checkbox">
+<div>CTA performed / aneurysm evaluation available</div>
+</div>
+
+<div class="check">
+<input id="dsa" type="checkbox">
+<div>DSA available / considered</div>
+</div>
+
+<button class="primary" onclick="runDiagnosis()">RUN DIAGNOSTIC PATHWAY</button>
+
+<div id="diagnosisResult"></div>
+</div>
+
+</section>
+
+<!-- BP -->
+<section id="bp" class="panel">
+
+<div class="card">
+<h2>4. Pre-Aneurysm-Securing BP</h2>
+<p class="small">Systolic pressure is taken from the clinical tab.</p>
+
+<label>Neurological status</label>
+<select id="bpNeuro">
+<option value="stable">Stable</option>
+<option value="deteriorating">Deteriorating</option>
+</select>
+
+<button class="primary" onclick="runBP()">RUN BP PATHWAY</button>
+
+<div id="bpResult"></div>
+</div>
+
+<div class="card">
+<h2>Principles</h2>
+<ul>
+<li>Avoid severe hypertension and large BP variability.</li>
+<li>Avoid hypotension and compromised cerebral perfusion.</li>
+<li>Use a titratable IV strategy when clinically indicated.</li>
+<li>After aneurysm securing, BP goals become individualized according to
+neurological status and complications such as DCI.</li>
+</ul>
+</div>
+
+</section>
+
+<!-- ANEURYSM -->
+<section id="aneurysm" class="panel">
+
+<div class="card">
+<h2>5. Aneurysm Treatment</h2>
+
+<label>Ruptured aneurysm identified?</label>
+<select id="aneurysmFound">
+<option value="yes">Yes</option>
+<option value="no">No</option>
+</select>
+
+<label>Treatment strategy</label>
+<select id="aneurysmTreatment">
+<option value="coiling">Endovascular treatment / coiling</option>
+<option value="clipping">Microsurgical clipping</option>
+<option value="uncertain">Not yet determined</option>
+</select>
+<p class="small">Hours since onset are taken from the clinical tab.</p>
+
+<label>Location</label>
+<select id="anLoc">
+<option value="">Not entered</option>
+<option value="anterior">Anterior circulation, not MCA</option>
+<option value="mca">Middle cerebral artery</option>
+<option value="posterior">Posterior circulation</option>
+</select>
+
+<label>What the anatomy allows</label>
+<select id="anFit">
+<option value="">Not entered</option>
+<option value="both">Suitable for coiling or clipping</option>
+<option value="coil">Coilable, not a clipping aneurysm</option>
+<option value="clip">Needs clipping, not coilable without a stent</option>
+<option value="wide">Wide neck — a simple coil may not hold</option>
+</select>
+
+<label>Intraparenchymal hematoma with mass effect</label>
+<select id="anIch">
+<option value="no">No</option>
+<option value="yes">Yes — needs evacuation</option>
+</select>
+
+<button class="primary" onclick="runAneurysm()">RUN ANEURYSM PATHWAY</button>
+
+<div id="aneurysmResult"></div>
+</div>
+
+<div class="card">
+<h2>Key Principle</h2>
+
+<div class="good">
+<b>Do not delay definitive treatment unnecessarily.</b><br>
+Secure a ruptured aneurysm as early as feasible, preferably within 24 hours.
+If both coiling and clipping are possible, coiling is preferred for 1-year outcome.
+Clip when the aneurysm cannot be coiled, when it is an MCA aneurysm that the team would rather clip, or when a hematoma has to come out.
+Avoid an acute stent or flow diverter unless nothing else will secure it.
+</div>
+</div>
+
+</section>
+
+<!-- DCI -->
+<section id="dci" class="panel">
+
+<div class="card">
+<h2>6. Delayed Cerebral Ischemia</h2>
+
+<label>Days after hemorrhage</label>
+<input id="dciDay" type="number" value="7">
+
+<label>Aneurysm already secured?</label>
+<select id="secured">
+<option value="no">No</option>
+<option value="yes">Yes</option>
+<option value="unknown">Not known</option>
+</select>
+
+<div class="check">
+<input id="newDeficit" type="checkbox">
+<div>New focal neurological deficit</div>
+</div>
+
+<div class="check">
+<input id="dropGcs" type="checkbox">
+<div>Unexplained reduction in consciousness</div>
+</div>
+
+<div class="check">
+<input id="vasospasm" type="checkbox">
+<div>Imaging suggests cerebral vasospasm</div>
+</div>
+
+<div class="check">
+<input id="euvolemia" type="checkbox" checked>
+<div>Euvolemia maintained</div>
+</div>
+
+<button class="primary" onclick="runDCI()">ASSESS DCI</button>
+
+<div id="dciResult"></div>
+</div>
+
+<div class="card">
+<h2>Prevention / Management Principles</h2>
+
+<div class="good">
+<b>Nimodipine:</b> 60 mg enterally every 4 hours for 21 days, started early.
+If the blood pressure falls, give 30 mg every 2 hours. Do not stop it as the first move.
+</div>
+
+<div class="warning">
+Routine prophylactic hypervolemia is not recommended. Maintain
+euvolemia and monitor closely for neurological deterioration.
+</div>
+
+<div class="danger">
+For symptomatic DCI, after the aneurysm is secured and other causes are excluded,
+induced hypertension may be used under neurocritical-care supervision.
+Do not raise the blood pressure while the aneurysm is still open.
+</div>
+
+</div>
+
+</section>
+
+<!-- ICU -->
+<section id="icu" class="panel">
+
+<div class="card">
+<h2>7. Neurocritical-Care Bundle</h2>
+
+<div class="check">
+<input id="nimodipine" type="checkbox">
+<div>Nimodipine started</div>
+</div>
+
+<div class="check">
+<input id="neuroobs" type="checkbox">
+<div>Frequent neurological assessment</div>
+</div>
+
+<div class="check">
+<input id="volume" type="checkbox">
+<div>Euvolemia / hemodynamic monitoring</div>
+</div>
+
+<div class="check">
+<input id="eeg" type="checkbox">
+<div>EEG considered when clinically appropriate</div>
+</div>
+
+<div class="check">
+<input id="vte" type="checkbox">
+<div>VTE prevention strategy addressed</div>
+</div>
+
+<div class="check">
+<input id="rehab" type="checkbox">
+<div>Early rehabilitation / recovery planning</div>
+</div>
+
+<button class="primary" onclick="runICU()">RUN ICU CHECKLIST</button>
+
+<div id="icuResult"></div>
+</div>
+
+<div class="card">
+<h2>Hydrocephalus & Seizures</h2>
+
+<p>
+Acute symptomatic hydrocephalus requires urgent neurocritical and
+neurosurgical assessment and CSF diversion when indicated.
+</p>
+
+<p>
+New-onset seizures after aSAH are treated when present. Routine
+prophylactic antiseizure medication is not recommended for every patient,
+but selected high-risk patients may warrant consideration.
+</p>
+
+<p>
+Phenytoin should generally be avoided for seizure prophylaxis because of
+its association with excess morbidity.
+</p>
+
+<p>
+Do not give routine tranexamic acid. It does not improve outcome after aneurysmal SAH.
+</p>
+
+<p>
+Hyponatremia is common. Do not fluid-restrict. Distinguish SIADH from cerebral salt wasting and keep the patient euvolemic.
+</p>
+
+</div>
+
+</section>
+
+<div class="footer">
+<b>Subarachnoid Hemorrhage Interactive Simulator</b><br>
+Educational tool • Verify treatment decisions against current guidelines,
+local protocols and specialist assessment.<br><br>
+Guideline anchor: Hoh BL et al. 2023 AHA/ASA Guideline for the Management
+of Patients With Aneurysmal Subarachnoid Hemorrhage.
+</div>
+
+</div>
+
+<script>
+
+function showTab(id,button){
+  document.querySelectorAll(".panel").forEach(function(p){
+    p.classList.remove("active");
+  });
+
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.classList.remove("active");
+  });
+
+  document.getElementById(id).classList.add("active");
+  button.classList.add("active");
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function box(type,title,text){
+  return '<div class="'+type+'"><b>'+title+'</b><br>'+text+'</div>';
+}
+
+function num(id){
+  const raw=(document.getElementById(id).value||"").trim();
+  if(raw==="") return null;
+  const x=Number(raw);
+  return Number.isFinite(x)?x:null;
+}
+function gcsOk(g){return g!==null && g>=3 && g<=15}
+
+function runClinical(){
+  const gcs=num("gcs"), sbp=num("sbp"), onset=num("onset");
+  const thunder=document.getElementById("thunder").checked;
+  const seizure=document.getElementById("seizure").checked;
+  let html="";
+  if(!gcsOk(gcs)){
+    html+=box("danger","GCS not usable","Enter a GCS from 3 to 15. A blank or impossible score is not a mild SAH.");
+  }else if(gcs<=8){
+    html+=box("danger","High clinical severity","GCS ≤8 needs an airway decision and immediate neurocritical-care escalation.");
+  }else if(gcs<=12){
+    html+=box("warning","Moderate–severe neurological impairment","Frequent neurological reassessment and specialist neurocritical-care management are required.");
+  }else{
+    html+=box("good","Relatively preserved consciousness","Continue structured neurological assessment and urgent definitive diagnostic evaluation.");
+  }
+  if(sbp!==null && sbp>=160){
+    html+=box("warning","Elevated SBP","Before the aneurysm is secured, treat severe hypertension without causing hypotension. The 2023 guideline does not set one mandatory systolic number.");
+  }
+  if(onset===null){
+    html+=box("warning","Onset time missing","The CT rule and the 24-hour treatment window both depend on the clock.");
+  }else if(onset<=6){
+    html+=box("good","Inside 6 hours","A high-quality negative CT in this window can make SAH unlikely only if the patient is intact. A positive CT should go straight to aneurysm imaging. Secure a ruptured aneurysm preferably within 24 hours.");
+  }else if(onset<=24){
+    html+=box("warning","Past 6 hours, still inside 24","A negative CT no longer clears SAH. Aneurysm treatment is still preferred within 24 hours of onset.");
+  }else{
+    html+=box("warning","Later than 24 hours","Do not stop the work-up. Rebleeding risk continues until the aneurysm is secured, and a late negative CT is not reassurance.");
+  }
+  if(!thunder){
+    html+=box("warning","No thunderclap entered","Absence of a classic thunderclap does not exclude SAH.");
+  }
+  if(seizure){
+    html+=box("danger","Seizure at onset","Treat the seizure. Continue an antiseizure drug for about 7 days. Do not use phenytoin. This is treatment, not a reason to start prophylaxis in every other patient.");
+  }
+  html+=hydroBox();
+  document.getElementById("clinicalResult").innerHTML=html;
+}
+
+function hydroBox(){
+  const h=document.getElementById("hydroState").value;
+  const gcs=num("gcs");
+  if(h==="worse" || (h==="yes" && gcs!==null && gcs<=8)) return box("danger","Hydrocephalus needs a drain","Consciousness is falling, or the GCS is 8 or lower, and the ventricles are enlarged. Place an external ventricular drain. Do not wait for the checklist.");
+  if(h==="yes") return box("warning","Hydrocephalus present","Get an urgent neurosurgical review. Drain the ventricles if they obstruct or the conscious level falls. A stable patient is not a reason to forget it.");
+  if(h==="") return box("warning","Hydrocephalus not assessed","Look at the ventricles before you call the intensive-care list complete.");
+  return box("good","No hydrocephalus on the current scan","Recheck the CT if the conscious level falls.");
+}
+
+function runGrading(){
+  const gcs=num("gcs");
+  const deficit=document.getElementById("gradeDeficit").value;
+  const fisher=document.getElementById("fisher").value;
+  let wfns="";
+  if(!gcsOk(gcs)) wfns="Enter a GCS from 3 to 15.";
+  else if(gcs===15 && deficit==="no") wfns="WFNS I";
+  else if(gcs===15 && deficit==="yes") wfns="GCS 15 with a focal deficit does not fit WFNS I, which requires no motor deficit. Confirm that the motor exam really leaves the GCS at 15.";
+  else if((gcs===13||gcs===14) && deficit==="no") wfns="WFNS II";
+  else if((gcs===13||gcs===14) && deficit==="yes") wfns="WFNS III";
+  else if(gcs>=7 && gcs<=12) wfns="WFNS IV";
+  else wfns="WFNS V";
+  const risks={
+    "0":"Modified Fisher 0. No SAH and no IVH. Symptomatic vasospasm in the Frontera series was about 0%. This grade does not explain the headache by itself.",
+    "1":"Modified Fisher 1. Thin SAH, no IVH. Symptomatic vasospasm was about 24%.",
+    "2":"Modified Fisher 2. Thin SAH with IVH. Symptomatic vasospasm was about 33%, close to thick blood without IVH. Thin blood is not low risk once IVH is present.",
+    "3":"Modified Fisher 3. Thick SAH, no IVH. Symptomatic vasospasm was about 33%.",
+    "4":"Modified Fisher 4. Thick SAH with IVH. This is the highest grade, about 40% symptomatic vasospasm."
+  };
+  let fish="";
+  if(risks[fisher]) fish="<br>"+risks[fisher]+" The grade changes how closely you watch for delayed ischemia on days 3–14. It does not choose clipping or coiling. Give nimodipine for aneurysmal SAH at every grade above 0.";
+  else fish="<br>Modified Fisher was not entered.";
+  const old=document.getElementById("fisherOld").value;
+  if(old==="1") fish+="<br>Original Fisher 1 means no blood. On the modified scale that is 0, not 1.";
+  else if(old==="2") fish+="<br>Original Fisher 2 means thin SAH. On the modified scale that is 1 if there is no IVH, and 2 if there is IVH.";
+  else if(old==="3") fish+="<br>Original Fisher 3 means thick SAH. On the modified scale that is 3 without IVH, and 4 if IVH is also present.";
+  else if(old==="4") fish+="<br>Original Fisher 4 is an intracerebral or intraventricular clot with little or no subarachnoid blood. It is not modified Fisher 4. Do not copy the number across.";
+  const mind=document.getElementById("hhMind").value;
+  const head=document.getElementById("hhHead").value;
+  const cn=document.getElementById("hhCn").value;
+  const weak=document.getElementById("hhWeak").value;
+  let hh=1;
+  if(mind==="coma") hh=5;
+  else if(mind==="stupor" || weak==="severe") hh=4;
+  else if(mind==="drowsy" || weak==="mild") hh=3;
+  else if(cn==="yes" || head==="severe") hh=2;
+  const names=["","I","II","III","IV","V"];
+  let hhText="Hunt–Hess "+names[hh]+".";
+  if(document.getElementById("hhSick").value==="yes"){
+    const adj=Math.min(5, hh+1);
+    hhText+=" Serious systemic disease: the 1968 scale moves this to Hunt–Hess "+names[adj]+". Say both.";
+  }
+  document.getElementById("gradingResult").innerHTML=
+    box("result","Clinical grade",wfns+"<br>"+hhText+fish+"<br><span class='small'>WFNS uses GCS. Hunt–Hess uses the description. They do not have to match. A third-nerve palsy is Hunt–Hess II and does not change WFNS.</span>");
+}
+
+function runDiagnosis(){
+  const ct=document.getElementById("ctResult").value;
+  const suspicion=document.getElementById("suspicion").value;
+  const cta=document.getElementById("cta").checked;
+  const dsa=document.getElementById("dsa").checked;
+  const onset=num("onset");
+  const gcs=num("gcs");
+  const intact=gcs===15 && !document.getElementById("deficit").checked;
+  let html="";
+  if(onset===null){
+    html+=box("warning","Hours missing","Enter hours from onset. A negative CT means different things before and after 6 hours.");
+  }
+  if(ct==="positive"){
+    html+=box("danger","SAH on CT","This is aneurysmal SAH until the vessel study says otherwise. Go to CTA or DSA now. Do not wait on a lumbar puncture.");
+    if(!cta && !dsa) html+=box("danger","No vessel study","The aneurysm has not been looked for.");
+    if(dsa) html+=box("good","DSA","Catheter angiography is the reference study when CTA is negative or the anatomy is unclear.");
+    else if(cta) html+=box("result","CTA only","If CTA does not show an aneurysm and the blood is not a classic perimesencephalic pattern, the next study is DSA.");
+  }else if(ct==="equivocal"){
+    html+=box("warning","Equivocal CT","Do not clear SAH. Use the timing: within 6 hours, have an experienced reader review it; after 6 hours, add lumbar puncture or CTA.");
+  }else if(onset!==null && onset<=6 && intact && suspicion!=="high"){
+    html+=box("good","Negative CT within 6 hours, intact patient","A high-quality noncontrast CT, read by an experienced radiologist, makes aneurysmal SAH unlikely. This clearance fails if the scan is poor, the story is still a classic thunderclap you do not trust, or the patient is not neurologically intact.");
+  }else if(onset!==null && onset<=6 && intact && suspicion==="high"){
+    html+=box("warning","Negative early CT, but suspicion stays high","The 6-hour rule needs a trusted scan and a trusted read. If either is in doubt, do not send the patient out. Use CTA or lumbar puncture.");
+  }else if(onset!==null && onset<=6 && !intact){
+    html+=box("danger","Negative CT, patient not intact","The 6-hour clearance is for an intact patient. Reduced consciousness or a focal deficit still needs vessel imaging and a search for another cause.");
+  }else if(onset===null){
+    html+=box("warning","Negative CT, clock unknown","Do not clear SAH until you know whether the scan was within 6 hours and whether the patient is intact.");
+  }else{
+    html+=box("danger","Negative CT after 6 hours does not clear SAH","Next is lumbar puncture, looking for xanthochromia, or CTA if lumbar puncture cannot be done. Do not discharge a moderate or high suspicion on this scan.");
+    if(suspicion==="low") html+=box("warning","Suspicion was marked low","A low-suspicion label does not repair a late negative CT if the history is a sudden severe headache.");
+  }
+  document.getElementById("diagnosisResult").innerHTML=html;
+}
+
+function runBP(){
+  const sbp=num("sbp");
+  const deteriorating=document.getElementById("bpNeuro").value==="deteriorating";
+  let html="";
+  if(sbp===null){
+    html+=box("danger","No systolic pressure","Enter the SBP.");
+  }else if(sbp>=180){
+    html+=box("danger","Marked hypertension before securing","Lower it in a controlled way with a titratable IV drug. There is no mandatory 2023 target. Do not crash the pressure.");
+  }else if(sbp>=160){
+    html+=box("warning","SBP in the 160s or 170s","Avoid swings. A practical hold under 160 mmHg is common, but it is a unit practice, not a guideline number. Do not accept hypotension.");
+  }else if(sbp<100){
+    html+=box("danger","Hypotension","Find the cause and restore perfusion. A low pressure is not a successful blood-pressure strategy.");
+  }else{
+    html+=box("good","No marked abnormality on the pre-securing page","Keep watching. This page is for the unsecured aneurysm, not for delayed ischemia.");
+  }
+  if(deteriorating){
+    html+=box("danger","Deteriorating before the aneurysm is secured","Think rebleeding, hydrocephalus, and seizure before you attribute this to vasospasm. Do not start induced hypertension while the aneurysm is open.");
+  }
+  document.getElementById("bpResult").innerHTML=html;
+}
+
+function runAneurysm(){
+  const found=document.getElementById("aneurysmFound").value;
+  const treatment=document.getElementById("aneurysmTreatment").value;
+  const time=num("onset");
+  const loc=document.getElementById("anLoc").value;
+  const fit=document.getElementById("anFit").value;
+  const ich=document.getElementById("anIch").value;
+  let html="";
+  if(found!=="yes"){
+    html+=box("warning","No aneurysm identified yet","CT-positive SAH with a negative CTA still needs DSA unless the pattern is classic perimesencephalic and the study was adequate. A first negative DSA is often repeated. Do not choose clipping or coiling until there is an aneurysm to treat.");
+    document.getElementById("aneurysmResult").innerHTML=html;
+    return;
+  }
+  html+=box("danger","Ruptured aneurysm identified","Secure it. Rebleeding is the failure this step is trying to prevent.");
+  if(time===null) html+=box("warning","Clock missing","The preferred window is within 24 hours of onset.");
+  else if(time<=24) html+=box("good","Inside 24 hours","This is the preferred window. Do not add routine tranexamic acid while you wait.");
+  else html+=box("warning","Later than 24 hours","The preferred window has passed. Secure it as soon as it can be done. Rebleeding does not stop at 24 hours.");
+
+  let rec="", why="", strict=false;
+  if(ich==="yes"){
+    rec="clipping"; strict=true;
+    why="There is a hematoma with mass effect. Clip the aneurysm and evacuate the clot. Coiling alone leaves the mass.";
+  }else if(fit==="clip"){
+    rec="clipping"; strict=true;
+    why="This aneurysm is not safely coilable without a stent. Clip it rather than waiting on an endovascular plan the anatomy will not accept.";
+  }else if(fit==="coil"){
+    rec="coiling"; strict=true;
+    why="This aneurysm is suitable for coiling and not for clipping. Coil it.";
+  }else if(loc==="posterior" && fit==="both"){
+    rec="coiling";
+    why="Posterior circulation, and both methods can secure it. Coil it.";
+  }else if(loc==="posterior" && !fit){
+    why="Posterior-circulation aneurysms are often coiled, but only after the anatomy is shown to be coilable. An empty anatomy field is not that.";
+  }else if(loc==="mca" && fit){
+    rec="clipping";
+    why="MCA aneurysms are often clipped, particularly with a wide neck or a Sylvian hematoma. A narrow neck and no mass can still be coiled in experienced hands. That has to be an explicit team decision.";
+  }else if(fit==="wide"){
+    rec="clipping";
+    why="A wide neck often needs clipping, or balloon-assisted coiling. Avoid an acute stent or a flow diverter unless nothing else will secure the aneurysm. Dual antiplatelet drugs raise the bleeding risk in the rupture period.";
+  }else if(fit==="both" && loc==="anterior"){
+    rec="coiling";
+    why="Both methods can secure this anterior-circulation aneurysm, and it is not an MCA aneurysm. Coiling is then preferred for functional outcome at 1 year.";
+  }else if(fit==="both" && !loc){
+    why="Both methods are marked possible, but the location is blank. Do not lock in coiling until you know it is not an MCA aneurysm.";
+  }else{
+    why="Coiling is preferred only when both coiling and clipping can secure the aneurysm, and the location is anterior circulation other than the MCA. Enter the location and what the anatomy allows. An empty field is not a yes.";
+  }
+  html+=box(rec?"result":"warning", rec?("Usual recommendation: "+rec):"Anatomy incomplete", why);
+
+  if(rec && treatment==="uncertain"){
+    html+=box("warning","No method selected","The recommendation above is the plan to take to the neurovascular team. Leaving the method blank is not a plan.");
+  }else if(rec && treatment===rec){
+    html+=box("good","Selected plan matches this anatomy", rec==="coiling"?"After coiling, recurrence is more common than after clipping. Arrange follow-up imaging. The patient still needs nimodipine and DCI surveillance.":"Clipping is the more durable occlusion. It does not remove the need to watch for hydrocephalus and delayed ischemia.");
+  }else if(rec && treatment!==rec){
+    html+=box(strict?"danger":"warning", strict?"Selected plan conflicts with the anatomy":"Selected plan is not the usual lean",
+      "You selected "+treatment+". For this anatomy the usual method is "+rec+". "+(strict?"Do not proceed against a hard anatomical reason.":"It can still be right if the team has a reason. Write that reason down."));
+  }
+  if(fit==="wide" && treatment==="coiling" && ich!=="yes"){
+    html+=box("warning","Coiling a wide neck","If coiling is the plan, it should be a technique that can hold the neck, such as balloon assistance. Do not start with a stent or a flow diverter unless the aneurysm cannot be secured another way.");
+  }
+  document.getElementById("aneurysmResult").innerHTML=html;
+}
+
+function runDCI(){
+  const day=num("dciDay");
+  const deficit=document.getElementById("newDeficit").checked;
+  const drop=document.getElementById("dropGcs").checked;
+  const spasm=document.getElementById("vasospasm").checked;
+  const euvolemia=document.getElementById("euvolemia").checked;
+  const secured=document.getElementById("secured").value;
+  const clinical=deficit||drop;
+  let html="";
+  if(day===null){
+    html+=box("warning","Day missing","DCI is a day-3 to day-14 illness. A day-1 decline is usually rebleeding, hydrocephalus, or a seizure.");
+  }else if(clinical && day<3){
+    html+=box("danger","Too early for DCI","A new deficit in the first 2 days is rebleeding, hydrocephalus, seizure, or sodium until those are excluded. Do not treat day 1 as vasospasm, and do not raise the blood pressure for it.");
+  }else if(clinical && day<=14){
+    html+=box("danger","Clinical DCI window","New deficit or a drop in consciousness on days 3–14 can be delayed ischemia after hydrocephalus, rebleeding, seizure, and sodium are excluded.");
+    if(secured==="yes") html+=box("warning","Aneurysm secured","Induced hypertension can be considered. Keep euvolemia. Do not use prophylactic hypervolemia.");
+    else if(secured==="no") html+=box("danger","Aneurysm not secured","Do not induce hypertension. Secure the aneurysm first.");
+    else html+=box("warning","Securing status unknown","Do not raise the blood pressure until you know the aneurysm is closed.");
+  }else if(clinical && day>14){
+    html+=box("warning","Outside the usual DCI window","Delayed ischemia is uncommon after day 14. Look again for infection, sodium, hydrocephalus, and seizures.");
+  }else if(spasm && !clinical){
+    html+=box("warning","Picture of vasospasm without a new deficit","Radiographic vasospasm is not delayed cerebral ischemia. Watch the examination. Do not start induced hypertension for a picture alone.");
+  }else{
+    html+=box("good","No DCI trigger selected","Keep examining the patient. The risk is highest from day 3 to day 14.");
+  }
+  if(spasm && clinical && day!==null && day>=3 && day<=14){
+    html+=box("result","Vasospasm on imaging","Imaging supports the clinical diagnosis. It does not replace the examination.");
+  }
+  if(!euvolemia){
+    html+=box("warning","Not euvolemic","Avoid hypovolemia. Do not run prophylactic hypervolemia, and do not fluid-restrict hyponatremia.");
+  }
+  const h=document.getElementById("hydroState").value;
+  if((clinical || h==="worse") && h!=="no"){
+    html+=box(h==="worse"||h==="yes"?"danger":"warning","Check the ventricles before calling this DCI", h===""?"Hydrocephalus has not been assessed. A drain, not induced hypertension, is the treatment if the ventricles are obstructed.":"Hydrocephalus is already present. Treat that before you raise the blood pressure for vasospasm.");
+  }
+  document.getElementById("dciResult").innerHTML=html;
+}
+
+function runICU(){
+  const checks=[
+    ["neuroobs","Neurological monitoring"],
+    ["volume","Euvolemia / hemodynamic monitoring"],
+    ["eeg","EEG assessment"],
+    ["vte","VTE prevention"],
+    ["rehab","Recovery / rehabilitation planning"]
+  ];
+  const nimo=document.getElementById("nimodipine").checked;
+  let completed=nimo?1:0;
+  checks.forEach(function(item){ if(document.getElementById(item[0]).checked) completed++; });
+  const total=checks.length+1;
+  let html=hydroBox();
+  if(!nimo){
+    html+=box("danger","Nimodipine not started","This is the one drug that should be hard to miss. Give 60 mg enterally every 4 hours for 21 days unless it is truly not possible.");
+  }
+  if(document.getElementById("hydroState").value==="worse"){
+    html+=box("danger","Bundle is not the priority","Place the ventricular drain first.");
+  }else if(completed===total && document.getElementById("hydroState").value!==""){
+    html+=box("good","ICU bundle completed","Nimodipine and the checklist are addressed. This does not clear an unsecured aneurysm.");
+  }else{
+    html+=box("warning","ICU bundle incomplete",completed+" of "+total+" checklist items addressed. Hydrocephalus is a separate decision, not a tick.");
+  }
+  document.getElementById("icuResult").innerHTML=html;
+}
+
+runClinical();
+
+</script>
+
+<script src="icu-audio.js?v=20261115a"></script>
+</body>
+</html>

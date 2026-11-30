@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Critical Care Universe</title>
+    <meta
+      name="description"
+      content="Critical Care Universe. Live updates, a bay monitor, and a 360 degree human body."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="./brand/icons/favicon-32-v2.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./brand/icons/favicon-16-v2.png" />
+    <link rel="shortcut icon" href="./favicon-v2.ico" />
+    <meta name="theme-color" content="#050b16" />
+    <link rel="manifest" href="./manifest.webmanifest?v=20261129a" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./brand/icons/icon-180-v2.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CC Universe" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="modulepreload" href="./universe/three.module.js" />
+    <link rel="preload" as="image" href="./universe/command-centre.jpg" />
+    <link rel="prefetch" href="./universe/living-command.html?v=20261126r" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,500;0,600;0,700;1,700;1,800&family=Fraunces:opsz,wght@9..144,520;9..144,600&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <link rel="stylesheet" href="./assets/startup.css?v=20261127g" />
+    <script>(function(){try{if(!/[?&]to=auditorium/.test(location.search))return;var s=sessionStorage.getItem("ccu-snap"),t=+sessionStorage.getItem("ccu-snap-t")||0;if(!s||Date.now()-t>15000)return;var d=document.createElement("div");d.id="snapcut";d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#05070c url("+s+") center/cover no-repeat";document.documentElement.appendChild(d);window.ccuSnapOff=function(){var e=document.getElementById("snapcut");if(e)e.remove()};setTimeout(window.ccuSnapOff,9000)}catch(e){}})()</script>
+    <script>(function(){var base=window.ccuSnapOff;window.ccuSnapOff=function(){try{if(base)base()}catch(e){}try{if(window.parent!==window)window.parent.postMessage("ccu-aud-ready","*")}catch(e){}};addEventListener("message",function(e){if(e.data!=="ccu-shown")return;try{var f=document.querySelector("iframe");if(f&&f.contentWindow)f.contentWindow.postMessage("ccu-shown","*")}catch(x){}})})()</script>
+    <!-- Beta login gate: startup.js is loaded by auth/gate.js only after Supabase confirms access_status = approved. -->
+    <link rel="stylesheet" href="./auth/gate.css?v=20261127f" />
+    <link rel="stylesheet" href="./auth/delete.css?v=20261128a" />
+    <link rel="stylesheet" href="./auth/welcome.css?v=20261128c" />
+    <script src="./auth/config.js?v=20261127a"></script>
+    <script src="./auth/vendor/supabase.js?v=2.119.2"></script>
+    <script defer src="./auth/delete.js?v=20261128a"></script>
+    <script defer src="./auth/welcome.js?v=20261128c"></script>
+    <script defer src="./auth/gate.js?v=20261129e"></script>
+  </head>
+  <body>
+    <div class="startup" id="startup" role="status" aria-label="Critical Care Universe is starting">
+      <section class="legal" id="legal-1">
+        <p class="legal-kicker">Before you enter</p>
+        <h1>Important information</h1>
+        <div class="legal-body">
+          <h2>Medical disclaimer</h2>
+          <p>Critical Care Universe is an educational and simulation-based platform. All clinical content, treatment pathways, algorithms and simulated scenarios are intended for learning purposes only and do not replace professional medical judgment, individual patient assessment, institutional protocols or current clinical guidelines. Simulations do not represent actual patient care. Clinical decisions must be made by qualified healthcare professionals.</p>
+          <p>All patients, vital signs, results, scores and outcomes are simulated and may be simplified or inaccurate. Scripted or AI-generated team answers are teaching aids, not medical advice, and may contain errors; always verify drug choices, doses and decisions against authoritative sources. Nothing here is a diagnosis or treatment recommendation, and it creates no doctor&ndash;patient relationship. In an emergency, contact your local emergency services.</p>
+          <h2>Copyright and intellectual property</h2>
+          <p>© 2026 Dr. Apoorva Chandra. All rights reserved. Original educational content, clinical scenarios, simulation concepts, animations, graphics, designs and application materials are protected by applicable intellectual property laws. Unauthorized reproduction, distribution, modification or commercial use is prohibited. Third-party materials remain subject to their respective licences and ownership rights.</p>
+          <h2>Terms of use</h2>
+          <p>Users agree to use this platform responsibly and lawfully for educational purposes. Unauthorized copying, redistribution, commercial exploitation, reverse engineering or misuse of the platform is prohibited. The application may be updated or modified periodically.</p>
+          <h2>Privacy and data protection</h2>
+          <p>Personal information, if collected, will be handled according to the applicable Privacy Policy and data protection laws. Users should not enter identifiable patient information or confidential medical records into the platform unless an authorized, appropriately protected feature is provided. Read the full <a href="./legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. For help, see <a href="./legal/support.html" target="_blank" rel="noopener">Support</a>.</p>
+          <p class="legal-foot">Please read and acknowledge before proceeding.</p>
+        </div>
+      </section>
+      <section class="legal" id="legal-2" hidden>
+        <p class="legal-kicker">Before you enter</p>
+        <h1>User acknowledgement</h1>
+        <p class="legal-lead">By continuing to Critical Care Universe, you acknowledge and agree that:</p>
+        <ul>
+          <li>You understand that this platform is intended for medical education and simulation, not direct patient care.</li>
+          <li>You remain responsible for independent clinical judgment and verification of medical information.</li>
+          <li>You respect the intellectual property rights and permitted use of the platform.</li>
+          <li>You have read and agree to the Terms of Use and <a href="./legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</li>
+        </ul>
+        <p class="legal-agree">I have read and agree to the above.</p>
+        <button class="legal-go" id="legal-continue" type="button">Continue</button>
+        <p class="legal-foot">© 2026 Dr. Apoorva Chandra. All rights reserved.</p>
+      </section>
+      <video class="startup-video" src="./brand/critical-care-universe-intro-preview.mp4?v=20261129d" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+      <div class="startup-logo">
+        <div class="startup-title" aria-hidden="true">
+          <span class="startup-word startup-critical">Critical</span>
+          <span class="startup-word startup-care">Care</span>
+        </div>
+        <div class="startup-flare startup-flare-top" aria-hidden="true"></div>
+        <svg viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="su-titanium" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#708295" />
+              <stop offset=".17" stop-color="#f4fbff" />
+              <stop offset=".35" stop-color="#a9bac8" />
+              <stop offset=".51" stop-color="#fff" />
+              <stop offset=".68" stop-color="#8b9eaf" />
+              <stop offset=".84" stop-color="#f8fcff" />
+              <stop offset="1" stop-color="#7e8d9d" />
+            </linearGradient>
+            <linearGradient id="su-cobalt" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2ceaff" />
+              <stop offset=".18" stop-color="#13baff" />
+              <stop offset=".43" stop-color="#0872ff" />
+              <stop offset=".68" stop-color="#19c7ff" />
+              <stop offset=".86" stop-color="#087aff" />
+              <stop offset="1" stop-color="#1261d6" />
+            </linearGradient>
+            <filter id="su-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.3" /></filter>
+            <filter id="su-halo" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10" /></filter>
+          </defs>
+          <path class="startup-halo" d="M120 15 A105 105 0 1 0 120 225 A105 105 0 1 0 120 15" stroke="#1d8dff" stroke-width="15" filter="url(#su-halo)" />
+          <path class="startup-circle-blue" pathLength="1" d="M120 15 A105 105 0 1 0 120 225 A105 105 0 1 0 120 15" />
+          <path class="startup-circle" pathLength="1" d="M120 15 A105 105 0 1 0 120 225 A105 105 0 1 0 120 15" />
+          <path class="startup-circle-final" d="M120 15 A105 105 0 1 0 120 225 A105 105 0 1 0 120 15" />
+          <path class="startup-rim" d="M120 15 A105 105 0 1 0 120 225 A105 105 0 1 0 120 15" stroke="#63dcff" stroke-width="5.5" filter="url(#su-glow)" />
+          <g transform="translate(0 -10)">
+            <g class="startup-c startup-c-left">
+              <path d="M108 87 A32 32 0 1 0 108 153" transform="translate(0 2)" stroke="#334655" stroke-width="14" />
+              <path d="M108 87 A32 32 0 1 0 108 153" stroke="url(#su-titanium)" stroke-width="9" />
+            </g>
+            <g class="startup-c startup-c-right">
+              <path d="M132 87 A32 32 0 1 1 132 153" transform="translate(0 2)" stroke="#334655" stroke-width="14" />
+              <path d="M132 87 A32 32 0 1 1 132 153" stroke="url(#su-titanium)" stroke-width="9" />
+            </g>
+            <g class="startup-u">
+              <path d="M57 69 V129 C57 170 82 192 120 192 C158 192 183 170 183 129 V69" stroke="#168aff" stroke-opacity=".3" stroke-width="22" filter="url(#su-glow)" />
+              <path d="M57 69 V129 C57 170 82 192 120 192 C158 192 183 170 183 129 V69" stroke="url(#su-cobalt)" stroke-width="10" />
+              <path d="M59 70 V129 C59 168 84 190 120 190 C156 190 181 168 181 129 V70" stroke="#9befff" stroke-opacity=".64" stroke-width="1.35" />
+            </g>
+          </g>
+        </svg>
+        <div class="startup-flare startup-flare-middle" aria-hidden="true"></div>
+        <div class="startup-title startup-bottom" aria-hidden="true">
+          <span class="startup-word startup-universe">Universe</span>
+        </div>
+        <div class="startup-flare startup-flare-bottom" aria-hidden="true"></div>
+        <button class="startup-music" type="button" hidden>Tap to play the score</button>
+        <button class="startup-skip" type="button" hidden>Continue to app without intro</button>
+        <p class="startup-music-error" role="status" hidden></p>
+      </div>
+    <p class="score-credit score-credit-startup">Background score by @arctic_fox_music</p>
+    </div>
+    <noscript><p class="startup-noscript">JavaScript is required to start Critical Care Universe.</p></noscript>
+    <audio data-score-el loop playsinline webkit-playsinline preload="auto" src="./universe/theme.mp3"></audio>
+    <div id="app"></div>
+    <p class="score-credit score-credit-home">Background score by @arctic_fox_music</p>
+  </body>
+</html>
